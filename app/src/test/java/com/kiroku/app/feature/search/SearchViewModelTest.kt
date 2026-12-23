@@ -34,7 +34,7 @@ class SearchViewModelTest {
     fun query_isDebouncedWithoutArbitraryWaiting() = runTest {
         val repository = FakeCatalogueRepository()
         val networkMonitor = FakeNetworkMonitor()
-        val viewModel = SearchViewModel(repository, networkMonitor)
+        val viewModel = SearchViewModel(repository, networkMonitor, SavedStateHandle())
         collectInBackground(viewModel)
 
         viewModel.updateQuery("One Piece")
@@ -57,7 +57,7 @@ class SearchViewModelTest {
     @Test
     fun recentSearches_keepOnlyQueriesTheUserCommitsTo() = runTest {
         val repository = FakeCatalogueRepository()
-        val viewModel = SearchViewModel(repository, FakeNetworkMonitor())
+        val viewModel = SearchViewModel(repository, FakeNetworkMonitor(), SavedStateHandle())
         collectInBackground(viewModel)
 
         viewModel.updateQuery("One")
@@ -82,7 +82,7 @@ class SearchViewModelTest {
     @Test
     fun severalQuickFilterChanges_sendOneSearch() = runTest {
         val repository = FakeCatalogueRepository()
-        val viewModel = SearchViewModel(repository, FakeNetworkMonitor())
+        val viewModel = SearchViewModel(repository, FakeNetworkMonitor(), SavedStateHandle())
         collectInBackground(viewModel)
         viewModel.updateQuery("One Piece")
         viewModel.submitQuery()
@@ -141,7 +141,7 @@ class SearchViewModelTest {
                 }
             }
         }
-        val viewModel = SearchViewModel(repository, FakeNetworkMonitor())
+        val viewModel = SearchViewModel(repository, FakeNetworkMonitor(), SavedStateHandle())
         collectInBackground(viewModel)
 
         viewModel.updateQuery("One Piece")
@@ -158,7 +158,7 @@ class SearchViewModelTest {
     @Test
     fun networkState_isExposedWithoutChangingCachedResults() = runTest {
         val networkMonitor = FakeNetworkMonitor(initialOnline = true)
-        val viewModel = SearchViewModel(FakeCatalogueRepository(), networkMonitor)
+        val viewModel = SearchViewModel(FakeCatalogueRepository(), networkMonitor, SavedStateHandle())
         collectInBackground(viewModel)
         runCurrent()
 

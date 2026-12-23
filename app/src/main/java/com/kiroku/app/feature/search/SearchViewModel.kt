@@ -67,7 +67,7 @@ class SearchResultStream(
 class SearchViewModel(
     private val repository: CatalogueRepository,
     networkMonitor: NetworkMonitor,
-    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     // What the user has typed and selected so far.
     private val draft = MutableStateFlow(savedStateHandle.restoreSearch())
