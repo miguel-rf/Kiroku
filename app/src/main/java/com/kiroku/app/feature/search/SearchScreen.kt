@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -170,15 +171,20 @@ fun SearchScreen(
 }
 
 /**
+ * Takes the focus from the search field, and from nothing else: a result can have it
+ * too, while somebody moves through the list with a keyboard.
+ *
  * Before Android 9, the system passes a cleared focus on to the first field it finds.
- * That would be the search field again, and its keyboard would open once more. So the
- * field must not take the focus while it is being cleared.
+ * That would be the same one again, and its keyboard would open once more. So the field
+ * must not take the focus while it is being cleared.
  */
 private class FieldFocus {
+    var isFocused = false
     var isAllowed = true
         private set
 
     fun clear(focusManager: FocusManager) {
+        if (!isFocused) return
         isAllowed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
         focusManager.clearFocus()
         isAllowed = true
@@ -209,7 +215,11 @@ private fun SearchBar(
             isSearching = isSearching,
             onQueryChanged = onQueryChanged,
             onSubmitQuery = onSubmitQuery,
-            modifier = Modifier.weight(1f).focusProperties { canFocus = fieldFocus.isAllowed },
+            modifier =
+            Modifier
+                .weight(1f)
+                .onFocusChanged { fieldFocus.isFocused = it.isFocused }
+                .focusProperties { canFocus = fieldFocus.isAllowed },
         )
         SettingsButton(onClick = onOpenSettings)
     }
