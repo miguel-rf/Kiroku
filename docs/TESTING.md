@@ -36,9 +36,9 @@ When more than one device is attached, select the intended target explicitly:
         ./gradlew connectedDebugAndroidTest --no-daemon --console=plain
 
 `.github/workflows/ci.yml` runs the complete host command and the device tests on
-three emulators with Google APIs (x86_64): a phone (`compact`) and a tablet (`large`)
-with Android 16, and a phone with Android 7 (`oldest`), the oldest version that Kiroku
-supports. System animations are disabled and every workflow action is pinned to a full
+three emulators (x86_64): a phone (`compact`) and a tablet (`large`) with Android 16,
+and a phone with Android 7 (`oldest`), the oldest version that Kiroku supports. System
+animations are disabled and every workflow action is pinned to a full
 commit SHA. Each device job ends by printing how many tests ran. Tests that do not come
 to an end are stopped after 20 minutes, and the log then shows the last tests and what
 the app was doing.

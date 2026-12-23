@@ -61,9 +61,9 @@ Runs in between that did not pass:
   passed when it was started again.
 - `be5ae82`: one formatting rule. The device jobs passed.
 - `60ff0b4`: the tests on Android 7 did not come to an end, and the run was stopped by
-  hand. Nothing showed where they hung. Scrolling took the focus away from whatever had
-  it at that time, which the next commit changed, and it has not happened again. Should it
-  come back, the log now says which test it is.
+  hand. Most likely a dialog lay over them: the pictures of a later run show that one of
+  Google's apps on that system image had crashed. The job now uses the image without those
+  apps. Should tests hang again, the log says which one it is.
 - `586bf42` and `675d349`: Maven Central refused downloads of the host job. The device jobs
   of the second one passed. TESTING.md says what was done about it.
 
