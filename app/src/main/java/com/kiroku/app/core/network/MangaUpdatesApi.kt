@@ -12,6 +12,12 @@ interface MangaUpdatesApi {
         @Body request: SeriesSearchRequestDto,
     ): Response<SeriesSearchResponseDto>
 
+    /** Tag names that start with the given letters. The contract calls tags categories. */
+    @POST("categories/findByPrefix")
+    suspend fun findCategories(
+        @Body request: CategoryPrefixRequestDto,
+    ): Response<List<CategoryDto>>
+
     @GET("series/{id}")
     suspend fun getSeries(
         @Path("id") seriesId: Long,

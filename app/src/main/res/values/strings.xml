@@ -19,6 +19,7 @@
     <string name="rating_value">%1$.1f</string>
     <string name="rating_value_detailed">%1$.2f</string>
     <string name="rating_spoken">Rated %1$.1f</string>
+    <string name="rating_star">★ %1$s</string>
     <plurals name="rating_votes">
         <item quantity="one">%1$,d vote</item>
         <item quantity="other">%1$,d votes</item>
@@ -28,7 +29,20 @@
         <item quantity="other">Rated %1$.2f from %2$,d votes</item>
     </plurals>
 
-    <string name="search_title">Discover</string>
+    <string name="discover_title">Discover</string>
+    <string name="discover_see_all">See all</string>
+    <string name="discover_loading">Loading series</string>
+    <string name="discover_by_genre">Browse by genre</string>
+    <string name="discover_by_year">Browse by year</string>
+    <string name="discover_by_tag">Browse by tag</string>
+    <string name="discover_tag_label">Tag</string>
+    <string name="discover_tag_hint">Type the first letters, such as “time”, and choose a tag.</string>
+    <string name="chart_trending">Trending this month</string>
+    <string name="chart_most_read">Most read</string>
+    <string name="chart_top_rated">Top rated</string>
+    <string name="chart_newest">Recently added</string>
+
+    <string name="search_title">Search</string>
     <string name="search_hint">Search series by title</string>
     <string name="search_clear_query">Clear search query</string>
     <string name="search_recent">Recent searches</string>
@@ -58,6 +72,13 @@
     <string name="filter_completed">Completed</string>
     <string name="filter_some_releases">Has releases</string>
     <string name="filter_scanlated">Fully scanlated</string>
+    <string name="filter_genre">Genre</string>
+    <plurals name="filter_genres">
+        <item quantity="one">%1$d genre</item>
+        <item quantity="other">%1$d genres</item>
+    </plurals>
+    <string name="filter_year">Year</string>
+    <string name="filter_year_any">Any year</string>
 
     <string name="offline_banner">Offline · showing saved content</string>
     <string name="cached_summary_banner">Showing a saved summary. The full details could not be loaded.</string>

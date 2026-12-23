@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -64,6 +65,8 @@ class FakeCatalogueRepository : CatalogueRepository {
     val searchSpecs = mutableListOf<SearchSpec>()
     val recordedRecentSearches = mutableListOf<String>()
     val requestedSeriesIds = mutableListOf<Long>()
+    val topResultRequests = mutableListOf<Pair<SearchSpec, Boolean>>()
+    val topResults = MutableStateFlow<Map<String, List<SeriesSummary>>>(emptyMap())
     val recentSearches = MutableStateFlow<List<RecentSearch>>(emptyList())
     val series = MutableStateFlow<SeriesDetails?>(null)
 
@@ -71,6 +74,8 @@ class FakeCatalogueRepository : CatalogueRepository {
         flowOf(PagingData.empty())
     }
     var seriesFlow: () -> Flow<SeriesDetails?> = { series }
+    var refreshTopResultsBlock: suspend (SearchSpec) -> Unit = {}
+    var tagsBlock: suspend (String) -> List<String> = { emptyList() }
     var isSeriesFresh = false
     var refreshBlock: suspend (Long) -> Unit = {}
 
@@ -78,6 +83,21 @@ class FakeCatalogueRepository : CatalogueRepository {
         searchSpecs += spec
         return searchFlow(spec)
     }
+
+    override fun observeTopResults(
+        spec: SearchSpec,
+        limit: Int,
+    ): Flow<List<SeriesSummary>> = topResults.map { it[spec.cacheKey].orEmpty().take(limit) }
+
+    override suspend fun refreshTopResults(
+        spec: SearchSpec,
+        force: Boolean,
+    ) {
+        topResultRequests += spec to force
+        refreshTopResultsBlock(spec)
+    }
+
+    override suspend fun suggestTags(prefix: String): List<String> = tagsBlock(prefix)
 
     override fun observeRecentSearches(): Flow<List<RecentSearch>> = recentSearches
 
@@ -102,3 +122,22 @@ class FakeCatalogueRepository : CatalogueRepository {
         refreshBlock(seriesId)
     }
 }
+
+fun seriesSummary(
+    id: Long,
+    title: String = "Series $id",
+    genres: List<String> = listOf("Action"),
+): SeriesSummary = SeriesSummary(
+    id = id,
+    title = title,
+    url = null,
+    description = null,
+    cover = null,
+    type = "Manga",
+    year = null,
+    rating = null,
+    ratingVotes = null,
+    genres = genres,
+    latestChapter = null,
+    lastUpdatedEpochSeconds = null,
+)

@@ -140,6 +140,7 @@ class KirokuAppJourneyTest {
         .isNotEmpty()
 
     private fun openCachedResult() {
+        composeRule.onNode(hasText("Search") and hasClickAction()).performClick()
         composeRule.onNode(hasSetTextAction()).performTextInput("One Piece")
         composeRule.onNode(hasSetTextAction()).performImeAction()
         composeRule.waitUntil(timeoutMillis = 5_000L) {
@@ -248,6 +249,18 @@ class KirokuAppJourneyTest {
             check(spec.filters.isEmpty()) { "Unexpected search filters: ${spec.filters}" }
             return flowOf(PagingData.from(listOf(summary)))
         }
+
+        override fun observeTopResults(
+            spec: SearchSpec,
+            limit: Int,
+        ): Flow<List<SeriesSummary>> = flowOf(emptyList())
+
+        override suspend fun refreshTopResults(
+            spec: SearchSpec,
+            force: Boolean,
+        ) = Unit
+
+        override suspend fun suggestTags(prefix: String): List<String> = emptyList()
 
         override fun observeRecentSearches(): Flow<List<RecentSearch>> = flowOf(emptyList())
 

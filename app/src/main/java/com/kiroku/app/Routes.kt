@@ -1,0 +1,92 @@
+package com.kiroku.app
+
+import androidx.navigation3.runtime.NavKey
+import com.kiroku.app.core.model.SearchSpec
+import com.kiroku.app.core.model.SeriesChart
+import kotlinx.serialization.Serializable
+
+/** A main screen, reached from the navigation bar. */
+sealed interface TopLevelRoute : NavKey
+
+@Serializable
+data object DiscoverRoute : TopLevelRoute
+
+@Serializable
+data object SearchRoute : TopLevelRoute
+
+@Serializable
+data class SeriesRoute(
+    val seriesId: Long,
+) : NavKey {
+    init {
+        require(seriesId > 0L) { "A positive series ID is required" }
+    }
+}
+
+/** A list of series that starts from one ranking, genre, tag, or year. */
+@Serializable
+data class BrowseRoute(
+    val chart: SeriesChart? = null,
+    val genre: String? = null,
+    val tag: String? = null,
+    val year: Int? = null,
+) : NavKey {
+    fun toSearchSpec(): SearchSpec = SearchSpec(
+        chart = chart,
+        genres = setOfNotNull(genre),
+        tags = setOfNotNull(tag),
+        year = year,
+    )
+}
+
+@Serializable
+data object SettingsRoute : NavKey
+
+/** The main screen whose tab is selected. */
+internal fun List<NavKey>.currentTab(): TopLevelRoute = filterIsInstance<TopLevelRoute>().lastOrNull() ?: DiscoverRoute
+
+/**
+ * Shows a main screen and closes everything above it. Discover stays below the
+ * other tabs, so Back returns there before it leaves the app.
+ */
+internal fun MutableList<NavKey>.openTab(tab: TopLevelRoute) {
+    val target = listOf(DiscoverRoute, tab).distinct()
+    // Changed in place: the back stack must never be empty, not even briefly.
+    for ((index, key) in target.withIndex()) {
+        if (index >= size) {
+            add(key)
+        } else if (this[index] != key) {
+            this[index] = key
+        }
+    }
+    while (size > target.size) removeAt(lastIndex)
+}
+
+/** Opens [route] from a main screen. Next to a list it takes the place of what was open there. */
+internal fun MutableList<NavKey>.openFromTab(route: NavKey) {
+    val tabIndex = indexOfLast { it is TopLevelRoute }
+    if (tabIndex >= 0 && getOrNull(tabIndex + 1) == route && size == tabIndex + 2) return
+    while (tabIndex >= 0 && size > tabIndex + 1) removeAt(lastIndex)
+    add(route)
+}
+
+/** Opens [route] on top of the current screen, so Back returns to it. */
+internal fun MutableList<NavKey>.openOnTop(route: NavKey) {
+    if (lastOrNull() != route) add(route)
+}
+
+/**
+ * Closes [route] only while it is the top screen. A closed screen keeps reacting
+ * to taps until its exit animation ends, so a quick second tap on its Back
+ * button arrives here too. Without the check, that tap would close the screen
+ * below as well.
+ */
+internal fun MutableList<NavKey>.closeIfOnTop(route: NavKey) {
+    if (lastOrNull() == route) removeAt(lastIndex)
+}
+
+/** Whether [route] was opened from another screen in the same pane, so Back leads somewhere visible. */
+internal fun List<NavKey>.hasScreenBelow(route: NavKey): Boolean {
+    val index = lastIndexOf(route)
+    return index > 0 && this[index - 1] !is TopLevelRoute
+}

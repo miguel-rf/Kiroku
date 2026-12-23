@@ -17,6 +17,9 @@ class MangaUpdatesRemoteDataSource(
 ) {
     suspend fun searchSeries(request: SeriesSearchRequestDto): SeriesSearchResponseDto = execute(isSearch = true) { api.searchSeries(request) }
 
+    // Counted as a search because it is sent while the user is typing.
+    suspend fun findCategories(prefix: String): List<CategoryDto> = execute(isSearch = true) { api.findCategories(CategoryPrefixRequestDto(category = prefix)) }
+
     suspend fun getSeries(seriesId: Long): SeriesDetailDto = execute { api.getSeries(seriesId) }
 
     private suspend fun <T> execute(

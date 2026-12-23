@@ -6,10 +6,14 @@ import kotlinx.serialization.json.JsonElement
 
 @Serializable
 data class SeriesSearchRequestDto(
-    val search: String,
+    // Left out when browsing: the server rejects an empty text.
+    val search: String? = null,
     val stype: String = "title",
     val type: List<String>? = null,
     val filters: List<String>? = null,
+    val year: String? = null,
+    val genre: List<String>? = null,
+    val category: List<String>? = null,
     @SerialName("exclude_genre")
     val excludeGenre: List<String>? = null,
     val orderby: String? = null,
@@ -109,6 +113,11 @@ data class AssociatedTitleDto(
 @Serializable
 data class CategoryDto(
     val category: String? = null,
+)
+
+@Serializable
+data class CategoryPrefixRequestDto(
+    val category: String,
 )
 
 @Serializable

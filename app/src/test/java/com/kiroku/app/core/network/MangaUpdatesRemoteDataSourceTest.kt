@@ -10,8 +10,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import retrofit2.Response
-import java.net.ConnectException
 import java.util.concurrent.TimeUnit
 
 class MangaUpdatesRemoteDataSourceTest {
@@ -144,19 +142,11 @@ class MangaUpdatesRemoteDataSourceTest {
 
     @Test
     fun refusedConnection_isMappedToOffline() = runTest {
-        val failingApi =
-            object : MangaUpdatesApi {
-                override suspend fun searchSeries(
-                    request: SeriesSearchRequestDto,
-                ): Response<SeriesSearchResponseDto> = throw ConnectException("Connection refused")
+        val dataSource = dataSource()
+        // Nothing listens on the port any more.
+        server.close()
 
-                override suspend fun getSeries(seriesId: Long): Response<SeriesDetailDto> = throw ConnectException("Connection refused")
-            }
-
-        val failure =
-            captureAppFailure {
-                MangaUpdatesRemoteDataSource(failingApi, json).getSeries(42L)
-            }
+        val failure = captureAppFailure { dataSource.getSeries(42L) }
 
         assertEquals(FailureKind.OFFLINE, failure.kind)
     }

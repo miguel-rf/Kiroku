@@ -157,6 +157,28 @@ class SearchViewModelTest {
     }
 
     @Test
+    fun genreOrYear_isEnoughToSearchUntilATitleIsBeingTyped() = runTest {
+        val repository = FakeCatalogueRepository()
+        val viewModel = SearchViewModel(repository, FakeNetworkMonitor(), FakeSettingsStore(), SavedStateHandle())
+        collectInBackground(viewModel)
+
+        viewModel.toggleGenre("Mystery")
+        advanceTimeBy(500L)
+        runCurrent()
+        assertTrue(viewModel.uiState.value.canSearch)
+        assertEquals(setOf("Mystery"), repository.searchSpecs.single().genres)
+
+        viewModel.updateQuery("O")
+        advanceTimeBy(500L)
+        runCurrent()
+        assertFalse(viewModel.uiState.value.canSearch)
+        assertEquals(1, repository.searchSpecs.size)
+        viewModel.onResultOpened()
+        runCurrent()
+        assertTrue(repository.recordedRecentSearches.isEmpty())
+    }
+
+    @Test
     fun adultSetting_repeatsTheSearchWhenItChanges() = runTest {
         val repository = FakeCatalogueRepository()
         val settings = FakeSettingsStore()

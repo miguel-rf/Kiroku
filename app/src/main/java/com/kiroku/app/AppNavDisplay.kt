@@ -1,0 +1,182 @@
+package com.kiroku.app
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import androidx.paging.compose.collectAsLazyPagingItems
+import com.kiroku.app.feature.browse.BrowseScreen
+import com.kiroku.app.feature.browse.BrowseViewModel
+import com.kiroku.app.feature.discover.titleRes
+import com.kiroku.app.feature.search.SeriesFilterActions
+import com.kiroku.app.feature.series.SeriesScreen
+import com.kiroku.app.feature.series.SeriesSelectionPrompt
+import com.kiroku.app.feature.series.SeriesViewModel
+import com.kiroku.app.feature.settings.SettingsScreen
+
+/**
+ * Shows the top of the back stack. With one pane this includes the main
+ * screens. With two panes those are next to it, and it starts with a prompt.
+ */
+@Composable
+internal fun AppNavDisplay(
+    backStack: NavBackStack<NavKey>,
+    container: AppContainer,
+    isListDetail: Boolean,
+    tabScreen: @Composable (TopLevelRoute) -> Unit,
+    onBack: () -> Unit,
+) {
+    // Next to a list, Back is only useful when it leads to another screen in this pane.
+    fun showsBack(route: NavKey): Boolean = !isListDetail || backStack.hasScreenBelow(route)
+
+    fun backAction(route: NavKey): (() -> Unit)? = if (showsBack(route)) {
+        { backStack.closeIfOnTop(route) }
+    } else {
+        null
+    }
+
+    val tabEntry: @Composable (TopLevelRoute) -> Unit = { tab ->
+        if (isListDetail) {
+            SeriesSelectionPrompt(modifier = Modifier.fillMaxSize())
+        } else {
+            tabScreen(tab)
+        }
+    }
+
+    NavDisplay(
+        backStack = backStack,
+        onBack = onBack,
+        entryDecorators =
+        listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator(),
+        ),
+        entryProvider =
+        entryProvider {
+            entry<DiscoverRoute> { route -> tabEntry(route) }
+            entry<SearchRoute> { route -> tabEntry(route) }
+            entry<SeriesRoute> { route ->
+                SeriesEntry(
+                    route = route,
+                    container = container,
+                    showBackButton = showsBack(route),
+                    onBack = { backStack.closeIfOnTop(route) },
+                    onOpen = { next -> backStack.openOnTop(next) },
+                )
+            }
+            entry<BrowseRoute> { route ->
+                BrowseEntry(
+                    route = route,
+                    container = container,
+                    onBack = backAction(route),
+                    onOpen = { next -> backStack.openOnTop(next) },
+                )
+            }
+            entry<SettingsRoute> { route ->
+                val settings by container.settings.current.collectAsStateWithLifecycle()
+                SettingsScreen(
+                    settings = settings,
+                    onShowAdultTitlesChanged = container.settings::setShowAdultTitles,
+                    onBack = { backStack.closeIfOnTop(route) },
+                )
+            }
+        },
+        modifier = Modifier.fillMaxSize(),
+    )
+}
+
+@Composable
+private fun SeriesEntry(
+    route: SeriesRoute,
+    container: AppContainer,
+    showBackButton: Boolean,
+    onBack: () -> Unit,
+    onOpen: (NavKey) -> Unit,
+) {
+    val factory =
+        remember(route.seriesId, container) {
+            SeriesViewModel.Factory(
+                seriesId = route.seriesId,
+                repository = container.catalogueRepository,
+                networkMonitor = container.networkMonitor,
+                settings = container.settings,
+            )
+        }
+    val seriesViewModel: SeriesViewModel = viewModel(factory = factory)
+    val state by seriesViewModel.uiState.collectAsStateWithLifecycle()
+    SeriesScreen(
+        state = state,
+        onBack = onBack,
+        onRefresh = seriesViewModel::refresh,
+        showBackButton = showBackButton,
+        onOpenSettings = { onOpen(SettingsRoute) },
+    )
+}
+
+@Composable
+private fun BrowseEntry(
+    route: BrowseRoute,
+    container: AppContainer,
+    onBack: (() -> Unit)?,
+    onOpen: (NavKey) -> Unit,
+) {
+    val browseViewModel: BrowseViewModel =
+        viewModel(factory = remember(route, container) { browseFactory(route, container) })
+    val state by browseViewModel.uiState.collectAsStateWithLifecycle()
+    val resultStream by browseViewModel.results.collectAsStateWithLifecycle()
+    BrowseScreen(
+        title = route.title(),
+        state = state,
+        results = resultStream.pages.collectAsLazyPagingItems(),
+        filterActions =
+        SeriesFilterActions(
+            onTypeToggled = browseViewModel::toggleType,
+            onFilterToggled = browseViewModel::toggleFilter,
+            onSortSelected = browseViewModel::selectSort,
+            onGenreToggled = browseViewModel::toggleGenre,
+            onYearSelected = browseViewModel::selectYear,
+        ),
+        onClearFilters = browseViewModel::clearFilters,
+        onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
+        onBack = onBack,
+        // Keyed by the search, so a new one starts at the top.
+        listState = key(resultStream.spec.cacheKey) { rememberLazyListState() },
+    )
+}
+
+@Composable
+private fun BrowseRoute.title(): String = when {
+    chart != null -> stringResource(chart.titleRes)
+    genre != null -> genre
+    tag != null -> tag
+    year != null -> year.toString()
+    else -> stringResource(R.string.discover_title)
+}
+
+private fun browseFactory(
+    route: BrowseRoute,
+    container: AppContainer,
+) = viewModelFactory {
+    initializer {
+        BrowseViewModel(
+            start = route.toSearchSpec(),
+            repository = container.catalogueRepository,
+            networkMonitor = container.networkMonitor,
+            settings = container.settings,
+        )
+    }
+}
