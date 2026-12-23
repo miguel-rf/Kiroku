@@ -28,6 +28,12 @@ fun formatReleaseDay(
     return DateFormat.getDateInstance(DateFormat.MEDIUM, locale).apply { timeZone = UTC }.format(date)
 }
 
+/** The day of a moment in the user's own date format and time zone. */
+fun formatDate(
+    epochSeconds: Long,
+    locale: Locale = Locale.getDefault(),
+): String = DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(epochSeconds * MILLIS_PER_SECOND))
+
 private fun parseReleaseDay(text: String): Date? {
     // The length keeps out days such as 2026-1-5, whose text would not sort by date.
     if (text.length != RELEASE_DAY_PATTERN.length) return null
@@ -40,5 +46,6 @@ private fun releaseDayFormat(): SimpleDateFormat = SimpleDateFormat(RELEASE_DAY_
     isLenient = false
 }
 
+private const val MILLIS_PER_SECOND = 1_000L
 private const val RELEASE_DAY_PATTERN = "yyyy-MM-dd"
 private val UTC: TimeZone = TimeZone.getTimeZone("UTC")

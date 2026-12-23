@@ -28,6 +28,10 @@ import com.kiroku.app.feature.credits.PublisherActions
 import com.kiroku.app.feature.credits.PublisherScreen
 import com.kiroku.app.feature.credits.PublisherViewModel
 import com.kiroku.app.feature.discover.titleRes
+import com.kiroku.app.feature.history.ReleaseHistoryScreen
+import com.kiroku.app.feature.history.ReleaseHistoryViewModel
+import com.kiroku.app.feature.reviews.ReviewsScreen
+import com.kiroku.app.feature.reviews.ReviewsViewModel
 import com.kiroku.app.feature.search.SeriesFilterActions
 import com.kiroku.app.feature.series.SeriesActions
 import com.kiroku.app.feature.series.SeriesExtrasViewModel
@@ -35,6 +39,7 @@ import com.kiroku.app.feature.series.SeriesScreen
 import com.kiroku.app.feature.series.SeriesSelectionPrompt
 import com.kiroku.app.feature.series.SeriesViewModel
 import com.kiroku.app.feature.settings.SettingsScreen
+import kotlinx.coroutines.flow.catch
 
 /**
  * Shows the top of the back stack. With one pane this includes the main
@@ -111,6 +116,35 @@ internal fun AppNavDisplay(
                     onOpen = { next -> backStack.openOnTop(next) },
                 )
             }
+            entry<ReleaseHistoryRoute> { route ->
+                val factory =
+                    remember(route, container) {
+                        viewModelFactory {
+                            initializer { ReleaseHistoryViewModel(route.seriesId, container.onlineCatalogue) }
+                        }
+                    }
+                val historyViewModel: ReleaseHistoryViewModel = viewModel(factory = factory)
+                ReleaseHistoryScreen(
+                    releases = historyViewModel.releases.collectAsLazyPagingItems(),
+                    isOffline = rememberIsOffline(container),
+                    onBack = backAction(route),
+                )
+            }
+            entry<ReviewsRoute> { route ->
+                val factory =
+                    remember(route, container) {
+                        viewModelFactory { initializer { ReviewsViewModel(route.seriesId, container.onlineCatalogue) } }
+                    }
+                val reviewsViewModel: ReviewsViewModel = viewModel(factory = factory)
+                val texts by reviewsViewModel.texts.collectAsStateWithLifecycle()
+                ReviewsScreen(
+                    reviews = reviewsViewModel.reviews.collectAsLazyPagingItems(),
+                    texts = texts,
+                    isOffline = rememberIsOffline(container),
+                    onReadAll = reviewsViewModel::loadText,
+                    onBack = backAction(route),
+                )
+            }
             entry<SettingsRoute> { route ->
                 val settings by container.settings.current.collectAsStateWithLifecycle()
                 SettingsScreen(
@@ -123,6 +157,14 @@ internal fun AppNavDisplay(
         },
         modifier = Modifier.fillMaxSize(),
     )
+}
+
+@Composable
+private fun rememberIsOffline(container: AppContainer): Boolean {
+    val isOnline by remember(container) {
+        container.networkMonitor.isOnline.catch { emit(true) }
+    }.collectAsStateWithLifecycle(initialValue = true)
+    return !isOnline
 }
 
 @Composable
@@ -167,6 +209,9 @@ private fun SeriesEntry(
                 if (isFollowed && container.settings.current.value.chapterAlerts) requestNotifications()
             },
             onOfficialSourcesNeeded = extrasViewModel::loadOfficialSources,
+            onScoreVotesNeeded = extrasViewModel::loadScoreVotes,
+            onHistoryOpened = { onOpen(ReleaseHistoryRoute(route.seriesId)) },
+            onReviewsOpened = { onOpen(ReviewsRoute(route.seriesId)) },
             onReconnected = extrasViewModel::retryFailed,
         ),
         showBackButton = showBackButton,

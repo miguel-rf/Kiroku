@@ -250,6 +250,18 @@ data class PublisherStatsDto(
 )
 
 @Serializable
+data class ReleaseSearchRequestDto(
+    // The identifier of the series, as text.
+    val search: String,
+    @SerialName("search_type")
+    val searchType: String = "series",
+    @SerialName("include_metadata")
+    val includeMetadata: Boolean = true,
+    val page: Int,
+    val perpage: Int,
+)
+
+@Serializable
 data class ReleaseListDto(
     @SerialName("total_hits")
     val totalHits: Int? = null,
@@ -293,6 +305,63 @@ data class ReleaseMetadataDto(
 data class ReleaseSeriesDto(
     @SerialName("series_id")
     val seriesId: Long? = null,
+)
+
+@Serializable
+data class ReviewSearchRequestDto(
+    @SerialName("series_id")
+    val seriesId: Long,
+    val page: Int,
+    val perpage: Int,
+)
+
+@Serializable
+data class ReviewListDto(
+    @SerialName("total_hits")
+    val totalHits: Int? = null,
+    val results: List<ReviewResultDto>? = null,
+)
+
+@Serializable
+data class ReviewResultDto(
+    val record: ReviewRecordDto? = null,
+)
+
+/** The name of the member who wrote the review is left out: Kiroku does not collect it. */
+@Serializable
+data class ReviewRecordDto(
+    val id: Long? = null,
+    @SerialName("body_excerpt")
+    val bodyExcerpt: String? = null,
+    val review: ReviewScoresDto? = null,
+    @SerialName("time_added")
+    val timeAdded: ApiTimeDto? = null,
+)
+
+@Serializable
+data class ReviewScoresDto(
+    val overall: Double? = null,
+    val plot: Double? = null,
+    val drawing: Double? = null,
+    val characters: Double? = null,
+    val enjoy: Double? = null,
+)
+
+@Serializable
+data class ReviewDto(
+    val body: String? = null,
+)
+
+/** How many members gave each score from 1 to 10. */
+@Serializable
+data class ScoreVotesListDto(
+    val rainbow: List<ScoreVotesDto>? = null,
+)
+
+@Serializable
+data class ScoreVotesDto(
+    val rating: Int? = null,
+    val count: Int? = null,
 )
 
 @Serializable

@@ -21,8 +21,11 @@ import com.kiroku.app.core.model.Publisher
 import com.kiroku.app.core.model.PublisherCatalogue
 import com.kiroku.app.core.model.PublisherProfile
 import com.kiroku.app.core.model.RecentSearch
+import com.kiroku.app.core.model.Review
+import com.kiroku.app.core.model.ScoreVotes
 import com.kiroku.app.core.model.SearchSpec
 import com.kiroku.app.core.model.SeriesDetails
+import com.kiroku.app.core.model.SeriesRelease
 import com.kiroku.app.core.model.SeriesSummary
 import com.kiroku.app.core.network.AppFailure
 import com.kiroku.app.core.network.FailureKind
@@ -189,6 +192,14 @@ class KirokuAppJourneyTest {
                 override suspend fun publisher(publisherId: Long): PublisherProfile = error("Not opened in these tests")
 
                 override suspend fun publisherCatalogue(publisherId: Long): PublisherCatalogue = error("Not opened in these tests")
+
+                override fun releaseHistory(seriesId: Long): Flow<PagingData<SeriesRelease>> = flowOf(PagingData.empty())
+
+                override fun reviews(seriesId: Long): Flow<PagingData<Review>> = flowOf(PagingData.empty())
+
+                override suspend fun reviewText(reviewId: Long): String = error("Not opened in these tests")
+
+                override suspend fun scoreVotes(seriesId: Long): List<ScoreVotes> = emptyList()
             }
         override val networkMonitor: NetworkMonitor =
             object : NetworkMonitor {

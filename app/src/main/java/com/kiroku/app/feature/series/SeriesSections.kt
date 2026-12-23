@@ -9,15 +9,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.RateReview
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -31,7 +36,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -50,6 +57,7 @@ import com.kiroku.app.core.designsystem.Tag
 import com.kiroku.app.core.designsystem.WrappingRow
 import com.kiroku.app.core.model.OfficialSource
 import com.kiroku.app.core.model.Popularity
+import com.kiroku.app.core.model.ScoreVotes
 
 @Composable
 internal fun InformationSection(content: SeriesDetailsUiModel) {
@@ -138,6 +146,96 @@ internal fun PopularitySection(popularity: Popularity) {
                 LabelValue(stringResource(R.string.series_list_unfinished), stringResource(R.string.count_value, it))
             }
         }
+    }
+}
+
+/** Leads to the lists that have a screen of their own. */
+@Composable
+internal fun MoreSection(
+    onHistoryOpened: () -> Unit,
+    onReviewsOpened: () -> Unit,
+) {
+    Section(title = stringResource(R.string.series_more)) {
+        RowGroup {
+            DetailRow(
+                title = stringResource(R.string.series_history),
+                supportingText = stringResource(R.string.series_history_description),
+                leadingIcon = Icons.Outlined.History,
+                onClick = onHistoryOpened,
+            )
+            DetailRow(
+                title = stringResource(R.string.series_reviews),
+                supportingText = stringResource(R.string.series_reviews_description),
+                leadingIcon = Icons.Outlined.RateReview,
+                onClick = onReviewsOpened,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun ScoreVotesSection(
+    state: SectionState<List<ScoreVotes>>?,
+    onLoad: () -> Unit,
+) {
+    Section(title = stringResource(R.string.series_score_votes)) {
+        SelfLoadingContent(
+            state = state,
+            loadingRes = R.string.series_score_votes_loading,
+            onLoad = onLoad,
+        ) { scores ->
+            val mostVotes = scores.maxOfOrNull { it.votes } ?: 0
+            if (mostVotes == 0) {
+                QuietText(stringResource(R.string.series_score_votes_empty))
+            } else {
+                FactGroup {
+                    scores.forEach { score -> ScoreBar(score, share = score.votes / mostVotes.toFloat()) }
+                }
+            }
+        }
+    }
+}
+
+/** One score with a bar as long as its [share] of the most frequent score. Screen readers get one sentence. */
+@Composable
+private fun ScoreBar(
+    score: ScoreVotes,
+    share: Float,
+) {
+    val spokenText = pluralStringResource(R.plurals.score_votes_spoken, score.votes, score.score, score.votes)
+    Row(
+        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spokenText },
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = score.score.toString(),
+            modifier = Modifier.widthIn(min = 24.dp),
+            style = MaterialTheme.typography.labelLarge,
+        )
+        Box(
+            modifier =
+            Modifier
+                .weight(1f)
+                .height(8.dp)
+                .clip(MaterialTheme.shapes.small)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        ) {
+            Box(
+                modifier =
+                Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(share)
+                    .background(MaterialTheme.colorScheme.primary),
+            )
+        }
+        Text(
+            text = stringResource(R.string.count_value, score.votes),
+            modifier = Modifier.widthIn(min = 48.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.End,
+        )
     }
 }
 

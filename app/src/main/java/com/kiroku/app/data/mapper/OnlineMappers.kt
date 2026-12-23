@@ -6,9 +6,17 @@ import com.kiroku.app.core.model.Magazine
 import com.kiroku.app.core.model.OfficialSource
 import com.kiroku.app.core.model.PublisherCatalogue
 import com.kiroku.app.core.model.PublisherProfile
+import com.kiroku.app.core.model.Review
+import com.kiroku.app.core.model.ReviewScores
+import com.kiroku.app.core.model.ScoreVotes
+import com.kiroku.app.core.model.SeriesRelease
 import com.kiroku.app.core.network.CreditedSeriesDto
 import com.kiroku.app.core.network.PublisherProfileDto
 import com.kiroku.app.core.network.PublisherSeriesDto
+import com.kiroku.app.core.network.ReleaseResultDto
+import com.kiroku.app.core.network.ReviewDto
+import com.kiroku.app.core.network.ReviewRecordDto
+import com.kiroku.app.core.network.ScoreVotesListDto
 import com.kiroku.app.core.network.SeriesGroupsDto
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -60,5 +68,46 @@ fun PublisherSeriesDto.toCatalogue(): PublisherCatalogue = PublisherCatalogue(
         .sortedByDescending { it.seriesCount ?: 0 },
     series = series.toCreditedSeries(),
 )
+
+/** Null for a release that cannot be shown or that belongs to another series. */
+fun ReleaseResultDto.toSeriesRelease(expectedSeriesId: Long): SeriesRelease? {
+    val release = record ?: return null
+    val seriesId = metadata?.series?.seriesId
+    if (seriesId != null && seriesId != expectedSeriesId) return null
+    return SeriesRelease(
+        id = release.id.positiveLongOrNull() ?: return null,
+        volume = release.volume.cleanText(),
+        chapter = release.chapter.cleanText(),
+        groups = release.groupNames(),
+        day = release.releaseDate.cleanText() ?: return null,
+    )
+}
+
+fun ReviewRecordDto.toReview(): Review? {
+    val reviewId = id.positiveLongOrNull() ?: return null
+    return Review(
+        id = reviewId,
+        excerpt = bodyExcerpt.orEmpty().let(::markdownToPlainText),
+        scores =
+        ReviewScores(
+            overall = review?.overall.validRatingOrNull(),
+            plot = review?.plot.validRatingOrNull(),
+            drawing = review?.drawing.validRatingOrNull(),
+            characters = review?.characters.validRatingOrNull(),
+            enjoyment = review?.enjoy.validRatingOrNull(),
+        ),
+        writtenAtEpochSeconds = timeAdded?.timestamp.positiveLongOrNull(),
+    )
+}
+
+fun ReviewDto.toPlainText(): String = markdownToPlainText(body.requiredText("Review text"))
+
+fun ScoreVotesListDto.toScoreVotes(): List<ScoreVotes> = rainbow
+    .orEmpty()
+    .mapNotNull { entry ->
+        val score = entry.rating.positiveOrNull()
+        val votes = entry.count.nonNegativeOrNull()
+        if (score == null || votes == null) null else ScoreVotes(score = score, votes = votes)
+    }.sortedByDescending { it.score }
 
 private const val YEAR_LENGTH = 4

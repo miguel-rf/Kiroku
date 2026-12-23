@@ -46,6 +46,27 @@ interface MangaUpdatesApi {
         @Path("id") publisherId: Long,
     ): Response<PublisherSeriesDto>
 
+    /** The releases of one series, newest first. */
+    @POST("releases/search")
+    suspend fun searchReleases(
+        @Body request: ReleaseSearchRequestDto,
+    ): Response<ReleaseListDto>
+
+    @POST("reviews/search")
+    suspend fun searchReviews(
+        @Body request: ReviewSearchRequestDto,
+    ): Response<ReviewListDto>
+
+    @GET("reviews/{id}")
+    suspend fun getReview(
+        @Path("id") reviewId: Long,
+    ): Response<ReviewDto>
+
+    @GET("series/{id}/ratingrainbow")
+    suspend fun getScoreVotes(
+        @Path("id") seriesId: Long,
+    ): Response<ScoreVotesListDto>
+
     /** Every release of two days, newest first. Page 1 holds today and yesterday. */
     @GET("releases/days")
     suspend fun getReleaseDays(

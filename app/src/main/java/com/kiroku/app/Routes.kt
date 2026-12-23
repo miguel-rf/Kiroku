@@ -58,6 +58,18 @@ data class PublisherRoute(
     val name: String,
 ) : NavKey
 
+/** Every release of one series. */
+@Serializable
+data class ReleaseHistoryRoute(
+    val seriesId: Long,
+) : NavKey
+
+/** What members wrote about one series. */
+@Serializable
+data class ReviewsRoute(
+    val seriesId: Long,
+) : NavKey
+
 @Serializable
 data object SettingsRoute : NavKey
 

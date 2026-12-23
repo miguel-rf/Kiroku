@@ -24,7 +24,6 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +53,7 @@ import androidx.paging.compose.itemKey
 import com.kiroku.app.R
 import com.kiroku.app.core.common.UiError
 import com.kiroku.app.core.common.toUiError
+import com.kiroku.app.core.designsystem.AppendProgress
 import com.kiroku.app.core.designsystem.ErrorPane
 import com.kiroku.app.core.designsystem.InlineErrorBanner
 import com.kiroku.app.core.designsystem.MessagePane
@@ -282,22 +282,6 @@ private fun SeriesResultList(
                     .semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
-    }
-}
-
-@Composable
-internal fun AppendProgress() {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(12.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CircularProgressIndicator(modifier = Modifier.size(24.dp))
-        Spacer(Modifier.width(12.dp))
-        Text(
-            text = stringResource(R.string.search_append_loading),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

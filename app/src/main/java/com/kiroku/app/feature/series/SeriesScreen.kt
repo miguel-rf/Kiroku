@@ -71,6 +71,9 @@ class SeriesActions(
     val onMagazineSelected: (String) -> Unit = {},
     val onFollowChanged: (Boolean) -> Unit = {},
     val onOfficialSourcesNeeded: () -> Unit = {},
+    val onScoreVotesNeeded: () -> Unit = {},
+    val onHistoryOpened: () -> Unit = {},
+    val onReviewsOpened: () -> Unit = {},
     val onReconnected: () -> Unit = {},
 )
 
@@ -291,8 +294,19 @@ private fun SeriesContent(
             if (content.hasInformation) {
                 item(key = "information") { InformationSection(content) }
             }
+            item(key = "more") {
+                MoreSection(
+                    onHistoryOpened = actions.onHistoryOpened,
+                    onReviewsOpened = actions.onReviewsOpened,
+                )
+            }
             content.popularity?.let { popularity ->
                 item(key = "popularity") { PopularitySection(popularity) }
+            }
+            if (content.rating != null) {
+                item(key = "score-votes") {
+                    ScoreVotesSection(state = extras.scoreVotes, onLoad = actions.onScoreVotesNeeded)
+                }
             }
             if (content.relatedSeries.isNotEmpty()) {
                 item(key = "related") {

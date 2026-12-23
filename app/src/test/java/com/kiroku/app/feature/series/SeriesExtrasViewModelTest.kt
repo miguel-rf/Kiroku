@@ -3,6 +3,7 @@ package com.kiroku.app.feature.series
 import com.kiroku.app.core.common.SectionState
 import com.kiroku.app.core.common.UiError
 import com.kiroku.app.core.model.OfficialSource
+import com.kiroku.app.core.model.ScoreVotes
 import com.kiroku.app.core.network.AppFailure
 import com.kiroku.app.core.network.FailureKind
 import com.kiroku.app.test.FakeOnlineCatalogue
@@ -39,6 +40,18 @@ class SeriesExtrasViewModelTest {
 
         assertEquals(SectionState.Loaded(sources), viewModel.sections.value.officialSources)
         assertEquals(listOf("sources 42"), catalogue.requests)
+    }
+
+    @Test
+    fun sections_loadIndependently() = runTest {
+        catalogue.scoreVotesBlock = { listOf(ScoreVotes(score = 10, votes = 3)) }
+
+        viewModel.loadScoreVotes()
+        advanceUntilIdle()
+
+        assertEquals(SectionState.Loaded(listOf(ScoreVotes(score = 10, votes = 3))), viewModel.sections.value.scoreVotes)
+        assertNull(viewModel.sections.value.officialSources)
+        assertEquals(listOf("votes 42"), catalogue.requests)
     }
 
     @Test

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.kiroku.app.core.common.SectionState
 import com.kiroku.app.core.common.loadSection
 import com.kiroku.app.core.model.OfficialSource
+import com.kiroku.app.core.model.ScoreVotes
 import com.kiroku.app.data.repository.OnlineCatalogue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +16,7 @@ import kotlinx.coroutines.launch
 /** The sections of a series page that load themselves. Each is null until it came into view. */
 data class SeriesExtras(
     val officialSources: SectionState<List<OfficialSource>>? = null,
+    val scoreVotes: SectionState<List<ScoreVotes>>? = null,
 )
 
 /** The parts of a series page that take a request of their own and are not saved. */
@@ -35,9 +37,18 @@ class SeriesExtrasViewModel(
         )
     }
 
+    fun loadScoreVotes() {
+        load(
+            current = sections.value.scoreVotes,
+            request = { catalogue.scoreVotes(seriesId) },
+            show = { copy(scoreVotes = it) },
+        )
+    }
+
     /** Repeats the sections that could not be loaded, for example once the device is online again. */
     fun retryFailed() {
         if (sections.value.officialSources is SectionState.Failed) loadOfficialSources()
+        if (sections.value.scoreVotes is SectionState.Failed) loadScoreVotes()
     }
 
     private fun <T> load(

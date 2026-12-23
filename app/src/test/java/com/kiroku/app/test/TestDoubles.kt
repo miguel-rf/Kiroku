@@ -8,6 +8,8 @@ import com.kiroku.app.core.model.OfficialSource
 import com.kiroku.app.core.model.PublisherCatalogue
 import com.kiroku.app.core.model.PublisherProfile
 import com.kiroku.app.core.model.RecentSearch
+import com.kiroku.app.core.model.Review
+import com.kiroku.app.core.model.ScoreVotes
 import com.kiroku.app.core.model.SearchSpec
 import com.kiroku.app.core.model.SeriesDetails
 import com.kiroku.app.core.model.SeriesRelease
@@ -172,6 +174,8 @@ class FakeOnlineCatalogue : OnlineCatalogue {
     var authorBlock: suspend () -> List<CreditedSeries> = { emptyList() }
     var publisherBlock: suspend () -> PublisherProfile = { publisherProfile() }
     var catalogueBlock: suspend () -> PublisherCatalogue = { PublisherCatalogue(emptyList(), emptyList()) }
+    var reviewTextBlock: suspend () -> String = { "" }
+    var scoreVotesBlock: suspend () -> List<ScoreVotes> = { emptyList() }
 
     override suspend fun officialSources(seriesId: Long): List<OfficialSource> {
         requests += "sources $seriesId"
@@ -191,6 +195,20 @@ class FakeOnlineCatalogue : OnlineCatalogue {
     override suspend fun publisherCatalogue(publisherId: Long): PublisherCatalogue {
         requests += "catalogue $publisherId"
         return catalogueBlock()
+    }
+
+    override fun releaseHistory(seriesId: Long): Flow<PagingData<SeriesRelease>> = flowOf(PagingData.empty())
+
+    override fun reviews(seriesId: Long): Flow<PagingData<Review>> = flowOf(PagingData.empty())
+
+    override suspend fun reviewText(reviewId: Long): String {
+        requests += "review $reviewId"
+        return reviewTextBlock()
+    }
+
+    override suspend fun scoreVotes(seriesId: Long): List<ScoreVotes> {
+        requests += "votes $seriesId"
+        return scoreVotesBlock()
     }
 }
 

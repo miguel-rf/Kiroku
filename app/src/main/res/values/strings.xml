@@ -3,6 +3,8 @@
     <string name="app_name">Kiroku</string>
     <string name="unofficial_attribution">Unofficial MangaUpdates client</string>
 
+    <string name="append_loading">Loading more</string>
+
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_close">Close</string>
@@ -58,7 +60,6 @@
     <string name="search_empty_title">No matching series</string>
     <string name="search_empty_message">Try a different title or remove a filter.</string>
     <string name="search_clear_filters">Clear filters</string>
-    <string name="search_append_loading">Loading more series</string>
     <string name="search_selected">Selected</string>
     <string name="search_sort">Sort</string>
     <string name="search_sort_selected">Sort: %1$s</string>
@@ -170,6 +171,18 @@
     <string name="series_list_wish">On wish lists</string>
     <string name="series_list_complete">Finished reading</string>
     <string name="series_list_unfinished">Stopped reading</string>
+    <string name="series_more">More about this series</string>
+    <string name="series_history">Release history</string>
+    <string name="series_history_description">Every chapter and who released it</string>
+    <string name="series_reviews">Reviews</string>
+    <string name="series_reviews_description">What members wrote about it</string>
+    <string name="series_score_votes">Votes per score</string>
+    <string name="series_score_votes_loading">Loading votes</string>
+    <string name="series_score_votes_empty">Nobody has voted yet.</string>
+    <plurals name="score_votes_spoken">
+        <item quantity="one">Score %1$d: %2$,d vote</item>
+        <item quantity="other">Score %1$d: %2$,d votes</item>
+    </plurals>
     <string name="series_related">Related series</string>
     <string name="series_recommendations">Readers also recommend</string>
     <string name="series_yes">Yes</string>
@@ -183,6 +196,19 @@
     <string name="series_adult_hidden_message">Adult titles are turned off in settings.</string>
     <string name="series_blocked_title">This title is not available</string>
     <string name="series_blocked_message">Kiroku does not show titles of this kind.</string>
+
+    <string name="history_loading">Loading release history</string>
+    <string name="history_empty">No releases are listed yet</string>
+    <string name="reviews_loading">Loading reviews</string>
+    <string name="reviews_empty">Nobody has written a review yet</string>
+    <string name="reviews_credit">Written by members of MangaUpdates</string>
+    <string name="review_read_all">Read the whole review</string>
+    <string name="review_text_loading">Loading the review</string>
+    <string name="review_overall">Overall %1$.1f of 5</string>
+    <string name="review_plot">Plot %1$.1f</string>
+    <string name="review_drawing">Drawing %1$.1f</string>
+    <string name="review_characters">Characters %1$.1f</string>
+    <string name="review_enjoyment">Enjoyment %1$.1f</string>
 
     <plurals name="credits_series_count">
         <item quantity="one">%1$,d series</item>
