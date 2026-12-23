@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Kiroku" parent="android:style/Theme.Material.Light.NoActionBar">
+    <!-- Only the light/dark parent differs; see values-night/theme.xml. -->
+    <style name="Base.Theme.Kiroku" parent="android:style/Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.Kiroku" parent="Base.Theme.Kiroku">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowActionModeOverlay">true</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <!-- Shown from the tap on the icon until the first Compose frame. -->
+        <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:windowLightStatusBar">@bool/use_light_system_bars</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowNoTitle">true</item>
     </style>
 </resources>
-

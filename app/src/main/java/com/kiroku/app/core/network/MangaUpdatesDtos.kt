@@ -10,6 +10,7 @@ data class SeriesSearchRequestDto(
     val stype: String = "title",
     val type: List<String>? = null,
     val filters: List<String>? = null,
+    val orderby: String? = null,
     val page: Int,
     val perpage: Int = 25,
 )

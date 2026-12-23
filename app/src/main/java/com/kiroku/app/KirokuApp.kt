@@ -2,13 +2,22 @@ package com.kiroku.app
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -55,12 +64,16 @@ fun KirokuApp(
         }
     val searchViewModel: SearchViewModel = viewModel(factory = searchFactory)
     val searchState by searchViewModel.uiState.collectAsStateWithLifecycle()
-    val searchResults = searchViewModel.searchResults.collectAsLazyPagingItems()
-    val isListDetail =
-        currentWindowAdaptiveInfo()
-            .windowSizeClass
-            .isListDetailLayout()
-    val selectedSeriesId = (backStack.lastOrNull() as? SeriesRoute)?.seriesId
+    val resultStream by searchViewModel.searchResults.collectAsStateWithLifecycle()
+    val searchResults = resultStream.pages.collectAsLazyPagingItems()
+    // Remembered here, above the switch between one and two panes, so rotating
+    // keeps the position. Keyed by the search, so a new one starts at the top.
+    val searchListState = key(resultStream.spec.cacheKey) { rememberLazyListState() }
+    val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
+    val isListDetail = windowSizeClass.isListDetailLayout()
+    // With a single pane there is no open series next to the list to mark.
+    val selectedSeriesId =
+        (backStack.lastOrNull() as? SeriesRoute)?.seriesId.takeIf { isListDetail }
 
     fun selectSeries(seriesId: Long) {
         val route = SeriesRoute(seriesId)
@@ -79,46 +92,61 @@ fun KirokuApp(
         }
     }
 
+    // The same search screen is either the list pane or a navigation
+    // destination, so it is declared once and placed where the layout needs it.
+    val searchContent: @Composable () -> Unit = {
+        SearchScreen(
+            state = searchState.copy(query = searchViewModel.queryText),
+            results = searchResults,
+            selectedSeriesId = selectedSeriesId,
+            onQueryChanged = searchViewModel::updateQuery,
+            onSubmitQuery = searchViewModel::submitQuery,
+            onRecentSearchSelected = searchViewModel::selectRecentSearch,
+            onRecentSearchRemoved = searchViewModel::removeRecentSearch,
+            onClearRecentSearches = searchViewModel::clearRecentSearches,
+            onTypeToggled = searchViewModel::toggleType,
+            onFilterToggled = searchViewModel::toggleFilter,
+            onSortSelected = searchViewModel::selectSort,
+            onClearFilters = searchViewModel::clearFilters,
+            onSeriesSelected = { seriesId ->
+                searchViewModel.onResultOpened()
+                selectSeries(seriesId)
+            },
+            onDismissError = searchViewModel::dismissError,
+            listState = searchListState,
+        )
+    }
+
     Row(modifier = modifier.fillMaxSize()) {
         if (isListDetail) {
-            Box(modifier = Modifier.weight(LIST_PANE_WEIGHT)) {
-                SearchScreen(
-                    state = searchState,
-                    results = searchResults,
-                    selectedSeriesId = selectedSeriesId,
-                    onQueryChanged = searchViewModel::updateQuery,
-                    onSubmitQuery = searchViewModel::submitQuery,
-                    onRecentSearchSelected = searchViewModel::selectRecentSearch,
-                    onClearRecentSearches = searchViewModel::clearRecentSearches,
-                    onTypeToggled = searchViewModel::toggleType,
-                    onFilterToggled = searchViewModel::toggleFilter,
-                    onSeriesSelected = ::selectSeries,
-                    onDismissError = searchViewModel::dismissError,
-                )
+            // Halves suit a small window. A wide one gives the extra room to the
+            // details, because the list gains nothing from longer rows.
+            val listPaneSize =
+                if (windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)) {
+                    Modifier.width(LIST_PANE_WIDTH)
+                } else {
+                    Modifier.weight(1f)
+                }
+            // Each pane touches only one side of the window. Without this, both
+            // would keep clear of the camera cutout and system bars on both.
+            Box(modifier = listPaneSize.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.End))) {
+                searchContent()
             }
             VerticalDivider()
         }
 
-        Box(modifier = Modifier.weight(if (isListDetail) DETAIL_PANE_WEIGHT else 1f)) {
+        val detailPaneInsets =
+            if (isListDetail) {
+                Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
+            } else {
+                Modifier
+            }
+        Box(modifier = Modifier.weight(1f).then(detailPaneInsets)) {
             AppNavDisplay(
                 backStack = backStack,
                 container = container,
                 isListDetail = isListDetail,
-                searchContent = {
-                    SearchScreen(
-                        state = searchState,
-                        results = searchResults,
-                        selectedSeriesId = selectedSeriesId,
-                        onQueryChanged = searchViewModel::updateQuery,
-                        onSubmitQuery = searchViewModel::submitQuery,
-                        onRecentSearchSelected = searchViewModel::selectRecentSearch,
-                        onClearRecentSearches = searchViewModel::clearRecentSearches,
-                        onTypeToggled = searchViewModel::toggleType,
-                        onFilterToggled = searchViewModel::toggleFilter,
-                        onSeriesSelected = ::selectSeries,
-                        onDismissError = searchViewModel::dismissError,
-                    )
-                },
+                searchContent = searchContent,
                 onBack = ::navigateBack,
             )
         }
@@ -163,7 +191,7 @@ private fun AppNavDisplay(
                 val state by seriesViewModel.uiState.collectAsStateWithLifecycle()
                 SeriesScreen(
                     state = state,
-                    onBack = onBack,
+                    onBack = { backStack.closeIfOnTop(route) },
                     onRefresh = seriesViewModel::refresh,
                     showBackButton = !isListDetail,
                 )
@@ -173,7 +201,16 @@ private fun AppNavDisplay(
     )
 }
 
-private const val LIST_PANE_WEIGHT = 0.42f
-private const val DETAIL_PANE_WEIGHT = 0.58f
+private val LIST_PANE_WIDTH = 400.dp
+
+/**
+ * Closes [route] only while it is the top screen. A closed screen keeps reacting
+ * to taps until its exit animation ends, so a quick second tap on its Back
+ * button arrives here too. Without the check, that tap found just the search
+ * screen left and closed the whole app.
+ */
+internal fun MutableList<NavKey>.closeIfOnTop(route: NavKey) {
+    if (lastOrNull() == route) removeLastOrNull()
+}
 
 internal fun WindowSizeClass.isListDetailLayout(): Boolean = isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)

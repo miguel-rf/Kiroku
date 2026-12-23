@@ -1,6 +1,7 @@
 package com.kiroku.app.feature.series
 
 import com.kiroku.app.core.common.markdownToPlainText
+import com.kiroku.app.core.model.Contributor
 import com.kiroku.app.core.model.SeriesDetails
 
 data class SeriesPublisherUiModel(
@@ -30,7 +31,15 @@ data class SeriesDetailsUiModel(
     val licensed: Boolean?,
     val completed: Boolean?,
     val isFullDetailCached: Boolean,
-)
+    // The validated HTTPS catalogue page for this series, when the API supplied one.
+    val webUrl: String? = null,
+) {
+    val hasStats: Boolean
+        get() = rating != null || latestChapter != null
+
+    val hasInformation: Boolean
+        get() = status != null || licensed != null || completed != null
+}
 
 fun SeriesDetails.toUiModel(): SeriesDetailsUiModel = SeriesDetailsUiModel(
     id = summary.id,
@@ -39,26 +48,22 @@ fun SeriesDetails.toUiModel(): SeriesDetailsUiModel = SeriesDetailsUiModel(
     description = summary.description?.let(::markdownToPlainText)?.takeIf(String::isNotBlank),
     type = summary.type,
     year = summary.year,
-    rating = summary.rating,
+    // Zero means "none yet" for a rating or chapter, so it is not shown as one.
+    rating = summary.rating?.takeIf { it > 0.0 },
     ratingVotes = summary.ratingVotes,
     genres = summary.genres,
-    latestChapter = summary.latestChapter,
+    latestChapter = summary.latestChapter?.takeIf { it > 0 },
     alternativeTitles = alternativeTitles,
     categories = categories,
-    authors =
-    contributors
-        .filter { it.role.equals("Author", ignoreCase = true) }
-        .map { it.name },
-    artists =
-    contributors
-        .filter { it.role.equals("Artist", ignoreCase = true) }
-        .map { it.name },
+    authors = contributors.namesWithRole(AUTHOR_ROLE),
+    artists = contributors.namesWithRole(ARTIST_ROLE),
     otherContributors =
     contributors
         .filterNot {
-            it.role.equals("Author", ignoreCase = true) ||
-                it.role.equals("Artist", ignoreCase = true)
-        }.map { it.name },
+            it.role.equals(AUTHOR_ROLE, ignoreCase = true) ||
+                it.role.equals(ARTIST_ROLE, ignoreCase = true)
+        }.map { it.name }
+        .distinct(),
     publishers =
     publishers.map {
         SeriesPublisherUiModel(
@@ -71,4 +76,14 @@ fun SeriesDetails.toUiModel(): SeriesDetailsUiModel = SeriesDetailsUiModel(
     licensed = licensed,
     completed = completed,
     isFullDetailCached = isFullDetailCached,
+    webUrl = summary.url,
 )
+
+// A contributor credited twice in the same role would otherwise render twice.
+private fun List<Contributor>.namesWithRole(role: String): List<String> = this
+    .filter { it.role.equals(role, ignoreCase = true) }
+    .map { it.name }
+    .distinct()
+
+private const val AUTHOR_ROLE = "Author"
+private const val ARTIST_ROLE = "Artist"

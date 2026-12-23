@@ -1,5 +1,6 @@
 package com.kiroku.app
 
+import androidx.navigation3.runtime.NavKey
 import androidx.window.core.layout.WindowSizeClass
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -23,5 +24,16 @@ class KirokuAppTest {
         val restored = Json.decodeFromString(SeriesRoute.serializer(), encoded)
 
         assertEquals(route, restored)
+    }
+
+    @Test
+    fun closingTheSameScreenTwice_keepsTheScreenBelowIt() {
+        val route = SeriesRoute(seriesId = 42L)
+        val backStack = mutableListOf<NavKey>(SearchRoute, route)
+
+        backStack.closeIfOnTop(route)
+        backStack.closeIfOnTop(route)
+
+        assertEquals(listOf<NavKey>(SearchRoute), backStack)
     }
 }

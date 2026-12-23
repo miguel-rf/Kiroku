@@ -49,6 +49,22 @@ jobs:
             "platforms;android-36" \
             "build-tools;35.0.0"
 
+      # Built and published before the gate so a formatting, lint, or test
+      # failure still leaves an installable build for manual checking. The gate
+      # below reuses these outputs, so nothing is compiled twice.
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --no-daemon --console=plain
+
+      # archive: false publishes the .apk itself rather than a zip, so it can
+      # be downloaded and opened directly on an Android device.
+      - name: Upload debug APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: app/build/outputs/apk/debug/app-debug.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Run host quality gate
         run: |
           ./gradlew spotlessCheck testDebugUnitTest lintDebug assembleDebug \

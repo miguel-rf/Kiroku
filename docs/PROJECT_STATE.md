@@ -1,10 +1,182 @@
 # Kiroku project state
 
-Last updated: 2026-07-14
+Last updated: 2026-12-23 (section 0 only; sections 1-12 were last verified on
+2026-07-14)
 
 This is the authoritative, self-contained handoff. It distinguishes the
 completed Plan 001 local and hosted validation baseline from later work blocked
 on additional MangaUpdates contracts.
+
+## 0. Review changes of 2026-11-11 and 2026-12-22
+
+Two code reviews changed production source, resources, and tests. Both were
+written by editing only: the owner allowed no installation and no local testing.
+They were built and tested for the first time on GitHub-hosted runners on
+2026-12-23, through pull request 1 (branch `bug-fixes-and-ui-improvements`).
+Sections 1-12 below describe the state before these edits.
+
+### 0.0 First hosted results (2026-12-23)
+
+- Run
+  [`51278320860`](https://github.com/miguel-rf/Kiroku/actions/runs/51278320860)
+  at commit `c990ddb`: `assembleDebug` and then the complete host command
+  (`spotlessCheck testDebugUnitTest lintDebug assembleDebug
+  assembleDebugAndroidTest assembleRelease`) ended with `BUILD SUCCESSFUL`. The
+  large profile finished 13/13 tests. The compact job stopped before building
+  the app, because Gradle could not resolve the KSP plugin 2.3.9.
+- Run
+  [`51279734459`](https://github.com/miguel-rf/Kiroku/actions/runs/51279734459)
+  at commit `8e883b1`: the host command succeeded again and the compact profile
+  finished 13/13 tests. This time the large job stopped with the same KSP
+  resolution failure, so it moves between jobs and does not come from the code.
+- No test failed in either run, and each profile passed once. Later runs are
+  listed on the pull request.
+- The host job still ends red at "Verify reports and APKs", which requires the
+  lint report to say exactly `No issues found.` The report holds 16 notices that
+  a newer library version exists (`GradleDependency`, `NewerVersionAvailable`).
+  They depend on the date, not on these edits: `main` pins the same versions.
+- Two other lint findings were caused by these edits and are fixed in `8e883b1`:
+  `SearchViewModel` used the test-only empty `SavedStateHandle` constructor as a
+  default argument.
+- Open decision for the owner: upgrade the reported libraries, or leave those
+  two checks out of the zero-findings rule, as was done for `OldTargetApi`.
+
+### 0.1 Review of 2026-12-22
+
+Context7 was not available. Version-sensitive behaviour was checked against the
+Android Developers reference and guides and AOSP instead.
+
+Bug fixes:
+
+- A second quick tap on Back in the details screen closed the whole app. A
+  popped Navigation 3 entry stays on screen and keeps reacting to taps while it
+  animates out. The button now only closes its own screen (`closeIfOnTop`).
+- `list_separator` and `metadata_separator` lost their outer spaces, because
+  aapt2 strips them from unquoted strings; the UI showed "Manga·1997".
+- One search record with a blank title, a missing identifier, or a repeated
+  identifier failed the entire result page, and one blank genre, category,
+  title, contributor, or publisher failed the entire series. Such rows are now
+  left out. A page without any usable record is still an error.
+- The search text field was fed through a combined `StateFlow`, which returns
+  typed text late and can drop or reorder characters. It now reads
+  `SearchViewModel.queryText` synchronously.
+- Every pause in typing was saved as a recent search. Only submitted searches
+  and searches whose result was opened are saved now.
+- The query, filters, and sort order were lost when the system ended the
+  process in the background. They are kept in `SavedStateHandle`.
+- "Show less" disappeared from an expanded description after scrolling away or
+  rotating, so it could not be collapsed again.
+- After a failed read of the cached details, a successful refresh left the
+  screen loading forever. The cache is read again after every such refresh.
+- Loading a further result page made the whole cached search count as new.
+  Freshness is now measured from the refresh.
+- Error, empty, and loading panes were cut off in landscape or with large text,
+  including the "Try again" button. They scroll now.
+- The launch window was white in dark mode (`values-night/theme.xml`).
+- With two panes, both kept clear of the camera cutout and system bars on both
+  sides of the window instead of only on their own side.
+- Release builds shortened the navigation key class names that Navigation 3
+  writes into saved state, so an update could crash when restoring a screen
+  saved by the previous version. The names are now kept.
+- A device that starts or resumes offline is no longer reported as online for a
+  moment (`onStart { emit(true) }` was removed from both ViewModels).
+
+Behaviour and UI changes:
+
+- Sort order (contract field `orderby`: rating, title, year, date added) and a
+  "Fully scanlated" filter. Both add no table or column.
+- Changing several filters within 350 ms sends one request. A partly loaded
+  search is reused for one hour, and details for one hour; explicit refresh
+  always asks the API.
+- Failed loads are repeated once when the device comes back online while their
+  screen is visible. Being offline shows one banner with a retry instead of two.
+- Each search has its own paging stream (`SearchResultStream`). Results stay
+  readable while the user types, a new search starts at the top, and stand-in
+  cards replace the spinner. "No matching series" waits 200 ms, because paging
+  briefly reports zero rows between storing and reading the first page.
+- Recent searches are a list with a remove action per entry. The title bar
+  slides away while results scroll. Scrolling hides the keyboard, and the search
+  field no longer autocorrects.
+- The details screen shows type, year, rating, and latest chapter under the
+  title, places the cover beside them from 560 dp, limits text to 720 dp, shows
+  the series title in the app bar once it has scrolled away, collapses long
+  category and title lists, merges identical author and artist lists, and ends
+  with a MangaUpdates credit, a link, and a share action.
+- The list pane is half the window up to 839 dp and 400 dp wide from there.
+- `androidx.lifecycle:lifecycle-viewmodel-savedstate` is now declared directly,
+  at the version the other Lifecycle artifacts already use.
+- The database is still version 1 with the same identity hash: two queries were
+  added, but no entity changed.
+
+Test changes (first executed on 2026-12-23):
+
+- There are 52 JVM tests in twelve classes, counted in the source, and thirteen
+  device tests in the same four classes, as reported by the hosted runs.
+- `KirokuAppJourneyTest` retries while still offline and covers the automatic
+  retry separately. `SearchViewModelTest` no longer expects a pause in typing to
+  be recorded as a recent search.
+- Formatting was written by hand; `spotlessCheck` accepted it.
+
+Not done, and worth deciding on:
+
+- `related_series` and `hit_title` (why a result matched) are in the contract
+  and would help users, but both need new columns or tables. They were left for
+  the coordinated version 2 migration described in plans 003 and 004.
+
+### 0.2 Review of 2026-11-11
+
+Bug fixes:
+
+- Coroutine cancellation is no longer converted into `AppFailure(UNKNOWN)` by
+  `MangaUpdatesRemoteDataSource`, `SeriesSearchRemoteMediator`,
+  `SearchViewModel`, or `SeriesViewModel`; `CancellationException` is rethrown.
+- An unreadable HTTP error body can no longer replace the status-code failure
+  classification with a raw `IOException`.
+- `AndroidNetworkMonitor` tracks networks reported by its callback instead of
+  synchronously querying `ConnectivityManager` inside `onLost`/`onAvailable`,
+  which the platform documents as racy.
+- `markdownToPlainText` no longer swallows the blank line before a heading and
+  now reduces legacy HTML line breaks, a fixed allow-list of inline tags, and
+  character entities to plain text. Single-asterisk emphasis is removed.
+- The same contributor credited twice in one role is listed once.
+
+Behaviour and UI changes:
+
+- A successful search refresh prunes query mappings (and, by cascade, their
+  result rows and remote keys) not refreshed for 30 days, as ARCHITECTURE.md
+  already described. Series summaries are never deleted. No schema change:
+  the database is still version 1 with the same identity hash.
+- The details screen has an "Open on MangaUpdates" action using the already
+  cached, HTTPS-validated series URL, a collapsible long description, genre and
+  contributor tags, and a refresh indicator pinned under the app bar.
+- The search screen uses a pill search field, edge-to-edge chip rows, keyboard
+  dismissal on submit/selection, IME-aware padding (`adjustResize` in the
+  manifest), and a pinned refresh indicator. The "Filters" heading and the
+  field's supporting text were removed with their string resources.
+- The fallback (non-dynamic) colour schemes now define every Material 3 role.
+- Only stable APIs were added. Pull-to-refresh was deliberately not added
+  because `PullToRefreshBox` could not be confirmed stable for the pinned BOM;
+  the explicit refresh actions remain. No dependency changed.
+
+CI change (first executed on 2026-12-23):
+
+- The host job in `.github/workflows/ci.yml` now runs `assembleDebug` and
+  uploads `app-debug.apk` as a run artifact before the unchanged host gate,
+  using `actions/upload-artifact` 7.0.2 pinned to full SHA
+  `cf430e030ddbb5b0abf93d22962f4752f3646cd9` (read from the GitHub API on
+  2026-11-11). The workflow therefore has eight `uses:` entries. No permission
+  was widened; `contents: read` is sufficient for artifact upload.
+
+Test changes (first executed on 2026-12-23):
+
+- Added `MarkdownPlainTextTest` (6 JVM tests) and one stale-query pruning test
+  in `SeriesSearchRemoteMediatorTest`. The expected JVM total is therefore 35
+  across eleven classes instead of 28 across ten.
+- `SeriesScreenTest.compactDetailShowsMetadataAndBackAction` scrolls to the
+  description by content (`performScrollToNode`) instead of by index because
+  the description now precedes the information section.
+- Formatting was written by hand to match the existing ktlint style;
+  `spotlessCheck` accepted it.
 
 ## 1. Current project objective
 

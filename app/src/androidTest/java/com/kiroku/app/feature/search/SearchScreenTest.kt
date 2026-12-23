@@ -6,14 +6,18 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.kiroku.app.core.designsystem.KirokuTheme
+import com.kiroku.app.core.model.RecentSearch
+import com.kiroku.app.core.model.SearchSort
 import com.kiroku.app.core.model.SeriesSummary
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 
@@ -23,25 +27,7 @@ class SearchScreenTest {
 
     @Test
     fun initialStateExplainsHowToSearch() {
-        composeRule.setContent {
-            val flow = remember { flowOf(PagingData.empty<SeriesSummary>()) }
-            val results = flow.collectAsLazyPagingItems()
-            KirokuTheme(dynamicColor = false) {
-                SearchScreen(
-                    state = SearchUiState(),
-                    results = results,
-                    selectedSeriesId = null,
-                    onQueryChanged = {},
-                    onSubmitQuery = {},
-                    onRecentSearchSelected = {},
-                    onClearRecentSearches = {},
-                    onTypeToggled = {},
-                    onFilterToggled = {},
-                    onSeriesSelected = {},
-                    onDismissError = {},
-                )
-            }
-        }
+        setScreen(state = SearchUiState(), pages = PagingData.empty())
 
         composeRule
             .onNodeWithText("Find your next series")
@@ -51,29 +37,11 @@ class SearchScreenTest {
     @Test
     fun cachedResultCanBeSelectedWhileOffline() {
         var selectedId: Long? = null
-        composeRule.setContent {
-            val flow = remember { flowOf(PagingData.from(listOf(summary()))) }
-            val results = flow.collectAsLazyPagingItems()
-            KirokuTheme(dynamicColor = false) {
-                SearchScreen(
-                    state =
-                    SearchUiState(
-                        query = "One Piece",
-                        isOffline = true,
-                    ),
-                    results = results,
-                    selectedSeriesId = null,
-                    onQueryChanged = {},
-                    onSubmitQuery = {},
-                    onRecentSearchSelected = {},
-                    onClearRecentSearches = {},
-                    onTypeToggled = {},
-                    onFilterToggled = {},
-                    onSeriesSelected = { selectedId = it },
-                    onDismissError = {},
-                )
-            }
-        }
+        setScreen(
+            state = SearchUiState(query = "One Piece", isOffline = true),
+            pages = PagingData.from(listOf(summary())),
+            onSeriesSelected = { selectedId = it },
+        )
 
         composeRule.onNodeWithText("Offline · showing saved content").assertIsDisplayed()
         composeRule
@@ -86,6 +54,76 @@ class SearchScreenTest {
 
         composeRule.runOnIdle {
             assertEquals(SERIES_ID, selectedId)
+        }
+    }
+
+    @Test
+    fun recentSearchCanBeRepeatedAndRemoved() {
+        var selected: String? = null
+        var removed: String? = null
+        setScreen(
+            state =
+            SearchUiState(
+                recentSearches = listOf(RecentSearch(query = "One Piece", searchedAtEpochMillis = 1L)),
+            ),
+            pages = PagingData.empty(),
+            onRecentSearchSelected = { selected = it },
+            onRecentSearchRemoved = { removed = it },
+        )
+
+        composeRule.onNodeWithContentDescription("Remove One Piece from recent searches").performClick()
+        composeRule.runOnIdle {
+            assertEquals("One Piece", removed)
+            assertNull(selected)
+        }
+
+        composeRule.onNodeWithText("One Piece").performClick()
+        composeRule.runOnIdle { assertEquals("One Piece", selected) }
+    }
+
+    @Test
+    fun sortOrderCanBeChosenFromTheMenu() {
+        var selectedSort: SearchSort? = null
+        setScreen(
+            state = SearchUiState(),
+            pages = PagingData.empty(),
+            onSortSelected = { selectedSort = it },
+        )
+
+        composeRule.onNodeWithText("Sort").performClick()
+        composeRule.onNodeWithText("Rating").performClick()
+
+        composeRule.runOnIdle { assertEquals(SearchSort.RATING, selectedSort) }
+    }
+
+    private fun setScreen(
+        state: SearchUiState,
+        pages: PagingData<SeriesSummary>,
+        onRecentSearchSelected: (String) -> Unit = {},
+        onRecentSearchRemoved: (String) -> Unit = {},
+        onSortSelected: (SearchSort) -> Unit = {},
+        onSeriesSelected: (Long) -> Unit = {},
+    ) {
+        composeRule.setContent {
+            val flow = remember { flowOf(pages) }
+            KirokuTheme(dynamicColor = false) {
+                SearchScreen(
+                    state = state,
+                    results = flow.collectAsLazyPagingItems(),
+                    selectedSeriesId = null,
+                    onQueryChanged = {},
+                    onSubmitQuery = {},
+                    onRecentSearchSelected = onRecentSearchSelected,
+                    onRecentSearchRemoved = onRecentSearchRemoved,
+                    onClearRecentSearches = {},
+                    onTypeToggled = {},
+                    onFilterToggled = {},
+                    onSortSelected = onSortSelected,
+                    onClearFilters = {},
+                    onSeriesSelected = onSeriesSelected,
+                    onDismissError = {},
+                )
+            }
         }
     }
 

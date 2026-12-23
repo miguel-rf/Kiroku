@@ -34,8 +34,9 @@ been made. PROJECT_STATE.md records the exact state and commands.
 - Clients must space requests reasonably and use caching.
 - The service provides no availability or stability warranty.
 
-Kiroku identifies itself as unofficial, credits MangaUpdates, debounces search,
-persists responses in Room, and does not prefetch unrelated records.
+Kiroku identifies itself as unofficial, credits MangaUpdates on the search and
+detail screens, debounces search and filter changes, persists responses in Room,
+reuses recent ones, and does not prefetch unrelated records.
 
 ## Authentication
 
@@ -100,7 +101,14 @@ Kiroku will use filters.
 Confirmed stype values: title and description.
 
 Confirmed filter values: scanlated, completed, oneshots, no_oneshots,
-some_releases, and no_releases.
+some_releases, and no_releases. Kiroku offers scanlated, completed, and
+some_releases.
+
+Confirmed orderby values: score, title, rank, rating, year, date_added,
+week_pos, month1_pos, month3_pos, month6_pos, year_pos, list_reading, list_wish,
+list_complete, and list_unfinished. The contract states neither the default nor
+the direction of any order. Kiroku offers title, rating, year, and date_added,
+and leaves the field out for the default order.
 
 The response contains total_hits, page, per_page, and results. Each result may
 contain record, hit_title, and authenticated-user metadata.
@@ -147,9 +155,12 @@ non-null primitive:
 - optional properties such as latest_chapter may be absent.
 
 DTOs model these confirmed optional or null values safely. Domain mapping
-requires a positive series_id and non-blank title; invalid records fail mapping
-instead of receiving invented values. Response type values remain strings so a
-new server value does not become a serialization failure.
+requires a positive series_id and non-blank title; invalid records never receive
+invented values. In a search response they are skipped, as are repeated records,
+and paging still counts what the server sent; a page without any usable record
+is an error. In a detail response an invalid identity is an error, while child
+rows without their required text are left out. Response type values remain
+strings so a new server value does not become a serialization failure.
 
 ## Errors
 

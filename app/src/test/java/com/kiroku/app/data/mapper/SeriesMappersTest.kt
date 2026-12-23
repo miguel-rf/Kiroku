@@ -3,7 +3,12 @@ package com.kiroku.app.data.mapper
 import com.kiroku.app.core.database.SeriesDetailRecord
 import com.kiroku.app.core.database.SeriesSummaryEntity
 import com.kiroku.app.core.network.AppFailure
+import com.kiroku.app.core.network.AssociatedTitleDto
+import com.kiroku.app.core.network.CategoryDto
+import com.kiroku.app.core.network.ContributorDto
 import com.kiroku.app.core.network.FailureKind
+import com.kiroku.app.core.network.GenreDto
+import com.kiroku.app.core.network.PublisherDto
 import com.kiroku.app.core.network.SeriesDetailDto
 import com.kiroku.app.core.network.SeriesRecordDto
 import com.kiroku.app.core.network.createNetworkJson
@@ -74,6 +79,35 @@ class SeriesMappersTest {
 
         assertEquals(FailureKind.SERIALIZATION, failure.kind)
         assertTrue(failure.message.orEmpty().contains("positive integer"))
+    }
+
+    @Test
+    fun incompleteChildRows_areLeftOutWithoutLosingTheSeries() {
+        val mapped =
+            SeriesDetailDto(
+                seriesId = 42L,
+                title = "Complete enough",
+                genres = listOf(GenreDto(genre = null), GenreDto(genre = "Action")),
+                associated = listOf(AssociatedTitleDto(title = " "), AssociatedTitleDto(title = "Alias")),
+                categories = listOf(CategoryDto(category = "Pirates"), CategoryDto(category = null)),
+                authors =
+                listOf(
+                    ContributorDto(name = null, type = "Author"),
+                    ContributorDto(name = "Eiichiro Oda", type = "Author"),
+                ),
+                publishers =
+                listOf(
+                    PublisherDto(publisherName = "Shueisha", type = null),
+                    PublisherDto(publisherName = "Viz", type = "English"),
+                ),
+            ).toMappedDetail(cachedAtEpochMillis = 1L)
+
+        assertEquals("Complete enough", mapped.summary.title)
+        assertEquals(listOf("Action"), mapped.summary.genres)
+        assertEquals(listOf("Alias"), mapped.alternativeTitles.map { it.title })
+        assertEquals(listOf("Pirates"), mapped.categories.map { it.name })
+        assertEquals(listOf("Eiichiro Oda"), mapped.contributors.map { it.name })
+        assertEquals(listOf("Viz"), mapped.publishers.map { it.name })
     }
 
     private fun summaryEntity(description: String): SeriesSummaryEntity = SeriesSummaryEntity(

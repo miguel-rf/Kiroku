@@ -5,29 +5,49 @@
 
     <string name="action_back">Back</string>
     <string name="action_close">Close</string>
+    <string name="action_open_in_browser">Open on MangaUpdates</string>
     <string name="action_refresh">Refresh</string>
     <string name="action_retry">Try again</string>
-    <string name="list_separator">, </string>
-    <string name="metadata_separator"> · </string>
+    <string name="action_share">Share</string>
+    <!-- The quotes keep the outer spaces, which Android otherwise strips. -->
+    <string name="list_separator">", "</string>
+    <string name="metadata_separator">" · "</string>
+
+    <string name="latest_chapter_value">Latest chapter %1$d</string>
+    <string name="rating_value">%1$.1f</string>
+    <string name="rating_value_detailed">%1$.2f</string>
+    <string name="rating_spoken">Rated %1$.1f</string>
+    <plurals name="rating_votes">
+        <item quantity="one">%1$,d vote</item>
+        <item quantity="other">%1$,d votes</item>
+    </plurals>
+    <plurals name="rating_spoken_with_votes">
+        <item quantity="one">Rated %1$.2f from %2$,d vote</item>
+        <item quantity="other">Rated %1$.2f from %2$,d votes</item>
+    </plurals>
 
     <string name="search_title">Discover</string>
-    <string name="search_hint">Search series</string>
-    <string name="search_supporting_text">Titles from the MangaUpdates catalogue</string>
+    <string name="search_hint">Search series by title</string>
     <string name="search_clear_query">Clear search query</string>
-    <string name="search_filters">Filters</string>
     <string name="search_recent">Recent searches</string>
-    <string name="search_clear_recent">Clear recent searches</string>
+    <string name="search_clear_recent">Clear all</string>
+    <string name="search_remove_recent">Remove %1$s from recent searches</string>
     <string name="search_prompt_title">Find your next series</string>
     <string name="search_prompt_message">Search manga, manhwa, manhua, and novels by title.</string>
     <string name="search_minimum">Enter at least two characters.</string>
     <string name="search_loading">Searching MangaUpdates</string>
     <string name="search_empty_title">No matching series</string>
     <string name="search_empty_message">Try a different title or remove a filter.</string>
+    <string name="search_clear_filters">Clear filters</string>
     <string name="search_append_loading">Loading more series</string>
-    <string name="search_result_cover">Cover for %1$s</string>
-    <string name="search_result_latest_chapter">Latest chapter %1$d</string>
-    <string name="search_result_rating">Rated %1$.1f</string>
     <string name="search_selected">Selected</string>
+    <string name="search_sort">Sort</string>
+    <string name="search_sort_selected">Sort: %1$s</string>
+    <string name="search_sort_default">Default order</string>
+    <string name="search_sort_rating">Rating</string>
+    <string name="search_sort_title">Title</string>
+    <string name="search_sort_year">Year</string>
+    <string name="search_sort_date_added">Date added</string>
 
     <string name="series_type_manga">Manga</string>
     <string name="series_type_manhwa">Manhwa</string>
@@ -35,9 +55,10 @@
     <string name="series_type_novel">Novel</string>
     <string name="filter_completed">Completed</string>
     <string name="filter_some_releases">Has releases</string>
+    <string name="filter_scanlated">Fully scanlated</string>
 
     <string name="offline_banner">Offline · showing saved content</string>
-    <string name="cached_summary_banner">Showing saved summary while full details load</string>
+    <string name="cached_summary_banner">Showing a saved summary. The full details could not be loaded.</string>
     <string name="error_offline_title">You are offline</string>
     <string name="error_offline_message">Reconnect and try again. Saved content remains available.</string>
     <string name="error_timeout_title">The request timed out</string>
@@ -64,22 +85,17 @@
     <string name="series_cover">Cover for %1$s</string>
     <string name="series_no_cover">No cover available</string>
     <string name="series_description">Description</string>
+    <string name="series_description_expand">Read more</string>
+    <string name="series_description_collapse">Show less</string>
     <string name="series_alternative_titles">Alternative titles</string>
-    <string name="series_genres">Genres</string>
     <string name="series_categories">Categories</string>
     <string name="series_authors">Authors</string>
     <string name="series_artists">Artists</string>
+    <string name="series_authors_and_artists">Authors and artists</string>
     <string name="series_contributors">Contributors</string>
     <string name="series_publishers">Publishers</string>
     <string name="series_status">Status</string>
-    <string name="series_type">Type</string>
-    <string name="series_year">Year</string>
     <string name="series_rating">Rating</string>
-    <plurals name="series_rating_value">
-        <item quantity="one">%1$.2f from %2$d vote</item>
-        <item quantity="other">%1$.2f from %2$d votes</item>
-    </plurals>
-    <string name="series_rating_only">%1$.2f</string>
     <string name="series_information">Information</string>
     <string name="series_latest_chapter">Latest chapter</string>
     <string name="series_licensed">Licensed</string>
@@ -87,10 +103,8 @@
     <string name="series_yes">Yes</string>
     <string name="series_no">No</string>
     <string name="series_select_prompt">Select a series to see its details</string>
-    <plurals name="series_categories_collapsed">
-        <item quantity="one">Show %1$d category</item>
-        <item quantity="other">Show all %1$d categories</item>
-    </plurals>
-    <string name="series_categories_expanded">Show fewer categories</string>
+    <string name="series_show_all">Show all %1$d</string>
+    <string name="series_show_fewer">Show fewer</string>
     <string name="series_publisher_value">%1$s · %2$s</string>
+    <string name="series_data_credit">Series data provided by MangaUpdates</string>
 </resources>

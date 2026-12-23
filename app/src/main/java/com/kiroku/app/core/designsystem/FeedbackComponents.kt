@@ -8,29 +8,44 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kiroku.app.R
 import com.kiroku.app.core.common.UiError
 
+/**
+ * Says that saved content is on screen. Pass [onRetry] when a request also
+ * failed, so one banner covers both facts instead of two saying the same thing.
+ */
 @Composable
-fun OfflineBanner(modifier: Modifier = Modifier) {
+fun OfflineBanner(
+    modifier: Modifier = Modifier,
+    onRetry: (() -> Unit)? = null,
+) {
     Card(
         modifier =
         modifier
@@ -43,15 +58,27 @@ fun OfflineBanner(modifier: Modifier = Modifier) {
         ),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.padding(start = 16.dp, end = if (onRetry == null) 16.dp else 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(imageVector = Icons.Outlined.CloudOff, contentDescription = null)
             Text(
-                text = androidx.compose.ui.res.stringResource(R.string.offline_banner),
+                text = stringResource(R.string.offline_banner),
+                modifier = Modifier.weight(1f).padding(vertical = 12.dp),
                 style = MaterialTheme.typography.bodyMedium,
             )
+            if (onRetry != null) {
+                TextButton(
+                    onClick = onRetry,
+                    colors =
+                    ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    ),
+                ) {
+                    Text(stringResource(R.string.action_retry))
+                }
+            }
         }
     }
 }
@@ -63,18 +90,68 @@ fun LoadingPane(
 ) {
     Column(
         modifier =
-        modifier.semantics {
-            liveRegion = LiveRegionMode.Polite
-        },
+        modifier
+            .verticalScroll(rememberScrollState())
+            .padding(32.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         CircularProgressIndicator()
         Spacer(Modifier.height(16.dp))
         Text(
-            text = androidx.compose.ui.res.stringResource(messageRes),
+            text = stringResource(messageRes),
             style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
+    }
+}
+
+/**
+ * A centred icon, title, and optional message and action for empty and prompt
+ * states. Like the other panes it scrolls, because on a phone in landscape or
+ * with large text the content is taller than the space left for it.
+ */
+@Composable
+fun MessagePane(
+    icon: ImageVector,
+    @StringRes titleRes: Int,
+    modifier: Modifier = Modifier,
+    @StringRes messageRes: Int? = null,
+    action: (@Composable () -> Unit)? = null,
+) {
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()).padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(56.dp),
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.height(16.dp))
+        Text(
+            modifier = Modifier.semantics { heading() },
+            text = stringResource(titleRes),
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+        )
+        if (messageRes != null) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(messageRes),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+        if (action != null) {
+            Spacer(Modifier.height(24.dp))
+            action()
+        }
     }
 }
 
@@ -87,7 +164,8 @@ fun ErrorPane(
     Column(
         modifier =
         modifier
-            .padding(24.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(32.dp)
             .semantics { liveRegion = LiveRegionMode.Assertive },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -95,22 +173,26 @@ fun ErrorPane(
         Icon(
             imageVector = Icons.Outlined.ErrorOutline,
             contentDescription = null,
+            modifier = Modifier.size(56.dp),
             tint = MaterialTheme.colorScheme.error,
         )
         Spacer(Modifier.height(16.dp))
         Text(
             modifier = Modifier.semantics { heading() },
-            text = androidx.compose.ui.res.stringResource(error.titleRes),
-            style = MaterialTheme.typography.titleLarge,
+            text = stringResource(error.titleRes),
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = androidx.compose.ui.res.stringResource(error.messageRes),
+            text = stringResource(error.messageRes),
             style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(24.dp))
         Button(onClick = onRetry) {
-            Text(androidx.compose.ui.res.stringResource(R.string.action_retry))
+            Text(stringResource(R.string.action_retry))
         }
     }
 }
@@ -133,26 +215,31 @@ fun InlineErrorBanner(
             contentColor = MaterialTheme.colorScheme.onErrorContainer,
         ),
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        Row(
+            modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(imageVector = Icons.Outlined.ErrorOutline, contentDescription = null)
+            Icon(imageVector = Icons.Outlined.ErrorOutline, contentDescription = null)
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = androidx.compose.ui.res.stringResource(error.titleRes),
+                    text = stringResource(error.titleRes),
                     style = MaterialTheme.typography.titleSmall,
                 )
-            }
-            Text(
-                text = androidx.compose.ui.res.stringResource(error.messageRes),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Button(onClick = onAction) {
-                Text(androidx.compose.ui.res.stringResource(actionLabelRes))
+                Text(
+                    text = stringResource(error.messageRes),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                TextButton(
+                    onClick = onAction,
+                    modifier = Modifier.align(Alignment.End),
+                    colors =
+                    ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    ),
+                ) {
+                    Text(stringResource(actionLabelRes))
+                }
             }
         }
     }

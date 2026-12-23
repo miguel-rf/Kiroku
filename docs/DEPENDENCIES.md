@@ -56,6 +56,10 @@ incomplete:
   but selected Kotlin stdlib 2.4.0 and produced an R8 compatibility warning
   under AGP 8.13.2; 3.4.0 keeps the verified Kotlin 2.3 toolchain coherent.
 
+- `lifecycle-viewmodel-savedstate` was declared directly on 2026-12-22 for
+  `SavedStateHandle`. It shares the Lifecycle 2.10.0 pin. Context7 was not
+  available during that review; the Android Developers reference was used.
+
 Primary fallback pages:
 
 - https://developer.android.com/build/releases/agp-8-13-0-release-notes
@@ -68,11 +72,12 @@ Primary fallback pages:
 ## Experimental API policy
 
 No alpha, beta, or release-candidate dependency is selected. The vertical slice
-has two narrow experimental API opt-ins: Paging's `RemoteMediator`, because
-durable network-to-Room pagination is the documented mechanism for the large
-offline result set, and Flow's `flatMapLatest`, because stale query streams must
-be cancelled. Each opt-in is placed at its use site and covered by mediator or
-ViewModel tests.
+has three narrow experimental API opt-ins. Paging's `RemoteMediator` is the
+documented mechanism for durable network-to-Room pagination of the large offline
+result set. Flow's `transformLatest` and `flatMapLatest` cancel stale query and
+cache streams. The two screens opt in to `ExperimentalMaterial3Api` for the top
+app bar and, since 2026-12-22, its scroll behaviours. Each opt-in is placed at its
+use site; the first two are covered by mediator or ViewModel tests.
 
 Experimental adaptive scaffolds, Navigation 3 scene integrations, and
 experimental serialization exception APIs are deliberately avoided.
