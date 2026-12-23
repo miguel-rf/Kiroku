@@ -159,3 +159,13 @@ jobs:
             -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
           script: sh scripts/ci-device-test.sh
+
+      # What ScreenPicturesTest saw, to judge the design without a device.
+      - name: Upload pictures of the screens
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screen-pictures-${{ matrix.form-factor }}
+          path: app/build/outputs/connected_android_test_additional_output/**/*.png
+          if-no-files-found: error
+          retention-days: 14
