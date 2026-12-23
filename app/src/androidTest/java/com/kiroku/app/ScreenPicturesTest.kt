@@ -59,7 +59,6 @@ import java.util.concurrent.atomic.AtomicInteger
  * hand. A screen that cannot be shown, or that has a control without a name for
  * screen readers, fails its test.
  */
-@SdkSuppress(minSdkVersion = Build.VERSION_CODES.O)
 class ScreenPicturesTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
@@ -268,6 +267,7 @@ class ScreenPicturesTest {
     }
 
     @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.S)
     fun wallpaperColours() {
         show(route = SeriesRoute(SampleContainer.FULL_SERIES), usesWallpaperColors = true)
         takeInBothThemes("wallpaper-series")
@@ -355,8 +355,12 @@ class ScreenPicturesTest {
         composeRule.waitUntil(timeoutMillis = 10_000L) { loadingImages.get() == 0 }
         settle()
         assertEveryControlHasAName(name)
-        // Returns once the display shows everything up to here.
-        composeRule.onAllNodes(isRoot()).onFirst().captureToImage(timeoutMillis = 10_000L)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // Returns once the display shows everything up to here.
+            composeRule.onAllNodes(isRoot()).onFirst().captureToImage(timeoutMillis = 10_000L)
+        } else {
+            SystemClock.sleep(SETTLE_MILLIS)
+        }
         val picture = checkNotNull(instrumentation.uiAutomation.takeScreenshot()) { "No picture of $name" }
         if (folder != null) {
             File(folder, "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }

@@ -225,14 +225,20 @@ Record unavailable hardware separately; do not report compilation as execution.
   recorded the need for a version-specific stable implementation audit.
 - [ ] Inventory the integrated post-plans-002-through-004 routes, settings,
   caches, strings, adaptive behavior, and accessibility gaps.
-- [ ] Implement theme and density settings.
 - [x] (2026-12-23) Implemented the top-level navigation: a bar, or a rail in wide
   windows and on phones in landscape, for Discover, Search, Following, and My
   lists.
 - [x] (2026-12-23) Implemented settings for adult titles, new chapter alerts, and
   the account, with credit, version, and contact (`feature/settings`).
+- [x] (2026-12-23) Redesigned every screen with Material 3 Expressive, and added the
+  setting for wallpaper colours. Dynamic colour was always on before and could not be
+  turned off.
+- [x] (2026-12-23) Added `ScreenPicturesTest`. The hosted run keeps pictures of every
+  screen on a phone and a tablet, in light and dark, at 200% text, from right to left,
+  and turned. They were looked at, and what they showed was fixed.
+- [ ] Implement a choice of light, dark, or system theme, and density.
 - [ ] Implement clearing caches and showing open source licences.
-- [ ] Complete the accessibility/adaptive review and all host/device gates.
+- [ ] Complete the accessibility review with TalkBack, a keyboard, and real devices.
 
 ## Decision log
 
@@ -259,8 +265,29 @@ Record unavailable hardware separately; do not report compilation as execution.
   drawn. A store that loads later would show a hidden title for a moment.
   Date/Author: 2026-12-23, Claude.
 
+- Decision: Raise the oldest supported version to Android 7 (API 24).
+  Rationale: Material 3 1.5, the first stable release with the expressive components,
+  needs libraries that no longer support Android 6. The owner agreed.
+  Date/Author: 2026-12-23, Claude.
+- Decision: Take the colours from the wallpaper unless the user turns that off.
+  Rationale: The owner's choice. Android offers wallpaper colours from version 12 on.
+  Date/Author: 2026-12-23, Claude.
+- Decision: Pull to refresh always has a button beside it.
+  Rationale: Not everybody can or wants to use the gesture. The stable
+  `PullToRefreshBox` replaced the earlier rule to avoid the gesture.
+  Date/Author: 2026-12-23, Claude.
+- Decision: Judge the design by pictures from the hosted devices.
+  Rationale: Nothing may be built or tested on the owner's computer, and tests that
+  only check for content cannot see a cut-off title. The pictures are not compared
+  with earlier ones, so they never fail because of a pixel.
+  Date/Author: 2026-12-23, Claude.
+
 ## Unexpected discoveries
 
+- Observation: A bare `Typography()` of Material 3 1.5 makes the emphasized styles
+  equal to the normal ones, so strong headings were not strong.
+  Evidence: the first pictures, and the second public constructor in the library's
+  `Typography.kt`.
 - Observation: Material 3 Adaptive is already present, but the first slice uses
   only window classification plus an explicit two-pane `Row`.
   Evidence: `KirokuApp.kt` calls `currentWindowAdaptiveInfo()` and constructs
@@ -276,16 +303,23 @@ Record unavailable hardware separately; do not report compilation as execution.
 ## Outcomes & Retrospective
 
 The navigation shell and a first settings screen exist, because the new features
-needed them. The accessibility review of the new screens has not been done.
+needed them.
+
+The redesign of 2026-12-23 replaced the look of every screen. The pictures from the
+hosted devices were worth their effort: they showed a tab label that broke in the
+middle of a word at 200% text, headings without weight, lists that stopped above the
+system bar, and covers that left no room for a title in landscape. None of the
+existing tests could have noticed. A review with TalkBack has still not been done.
 
 ## Remaining work
 
-Theme and density settings, clearing caches, licences, and a review of every new
-screen with TalkBack, 200% text, and a real tablet.
+A choice of theme and density, clearing caches, licences, and a review of every screen
+with TalkBack, a keyboard, and real devices.
 
 Revision note (2026-07-14): Initial self-contained settings, adaptive-shell,
 and accessibility plan created from the Phase 2 app. No application
 implementation was changed.
 
 Revision note (2026-12-23): Recorded the navigation shell and the settings that
-came with the features of that day, and what is left.
+came with the features of that day, and what is left. Later the same day, recorded the
+redesign with Material 3 Expressive, the wallpaper setting, and the pictures.

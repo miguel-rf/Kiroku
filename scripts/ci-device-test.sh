@@ -18,4 +18,7 @@ if [ "${width_dp}" -lt "${MIN_WIDTH_DP}" ] || [ "${width_dp}" -gt "${MAX_WIDTH_D
   exit 1
 fi
 
-exec ./gradlew connectedDebugAndroidTest --no-daemon --console=plain
+./gradlew connectedDebugAndroidTest --no-daemon --console=plain
+
+# Gradle does not say how many tests ran, and without any it succeeds as well.
+find app/build -path '*androidTest-results*' -name 'TEST-*.xml' -exec grep -ho '<testsuite [^>]*' {} +

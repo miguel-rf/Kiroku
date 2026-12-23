@@ -36,7 +36,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -153,7 +152,7 @@ private fun CoverCard(
                 modifier = Modifier.padding(horizontal = 6.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = supportingLines(),
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -268,12 +267,16 @@ fun Tag(
 /** How many lines a title may take. Large text needs more of them for the same words. */
 @Composable
 @ReadOnlyComposable
-internal fun titleLines(): Int = if (LocalDensity.current.fontScale > LARGE_TEXT) 4 else 2
+internal fun titleLines(): Int = if (isTextLarge()) 4 else 2
+
+/** The same for the short line below the title on a cover. */
+@Composable
+@ReadOnlyComposable
+internal fun supportingLines(): Int = if (isTextLarge()) 2 else 1
 
 internal const val COVER_ASPECT_RATIO = 0.69f
 internal val PAGE_PADDING = 16.dp
 internal val COVER_SPACING = 8.dp
 private val COVER_CARD_WIDTH = 140.dp
-private const val LARGE_TEXT = 1.3f
 private const val PLACEHOLDER_COUNT = 6
 private const val PULSE_MILLIS = 900

@@ -12,10 +12,14 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
 
 // A bare `Typography()` makes the emphasized styles equal to the normal ones.
 // Only the constructor that names a font sets them as the design system does.
@@ -36,6 +40,16 @@ val LocalIsMotionReduced = staticCompositionLocalOf { false }
 /** Whether Android offers colours taken from the wallpaper. */
 @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)
 fun hasWallpaperColors(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+/** Whether the window is as low as a phone in landscape, which has no room for large titles and covers. */
+@Composable
+@ReadOnlyComposable
+internal fun isWindowLow(): Boolean = LocalWindowInfo.current.containerDpSize.height < 480.dp
+
+/** Whether the device uses text so large that the same words need clearly more room. */
+@Composable
+@ReadOnlyComposable
+internal fun isTextLarge(): Boolean = LocalDensity.current.fontScale > 1.3f
 
 @Composable
 fun KirokuTheme(

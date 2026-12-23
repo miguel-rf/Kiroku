@@ -70,7 +70,9 @@ decisions remain in force unless a numbered plan records new evidence.
 
 Update of 2026-12-23: the public features of plan 004, the navigation shell of
 plan 005, and signing in and online lists of plans 002 and 003 are implemented.
-`docs/PROJECT_STATE.md` section 0 has the evidence. Each plan lists what is left.
+`docs/PROJECT_STATE.md` section 0a has the evidence. Each plan lists what is left.
+Later the same day every screen was redesigned with Material 3 Expressive, with
+Android 7 as the new minimum. Section 0 of the same file has the evidence.
 
 ## Plan order and dependencies
 
@@ -130,4 +132,4 @@ commit `99f68c9cf73f3422bc3b138928899ea50701cb55` in run `29335569517`.
 Plan 001 is complete with no remaining work.
 
 Revision note (2026-12-23): Updated the order and the next step after signing in,
-online lists, following, and alerts were implemented.
+online lists, following, and alerts were implemented. Later recorded the redesign.

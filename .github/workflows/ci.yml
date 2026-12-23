@@ -101,13 +101,21 @@ jobs:
       matrix:
         include:
           - form-factor: compact
+            api-level: 36
             profile: pixel_2
             min_width_dp: 0
             max_width_dp: 599
           - form-factor: large
+            api-level: 36
             profile: pixel_tablet
             min_width_dp: 600
             max_width_dp: 10000
+          # The oldest Android version that Kiroku supports (minSdk).
+          - form-factor: oldest
+            api-level: 24
+            profile: pixel_2
+            min_width_dp: 0
+            max_width_dp: 599
 
     steps:
       - name: Check out repository
@@ -150,7 +158,7 @@ jobs:
           MIN_WIDTH_DP: ${{ matrix.min_width_dp }}
           MAX_WIDTH_DP: ${{ matrix.max_width_dp }}
         with:
-          api-level: 36
+          api-level: ${{ matrix.api-level }}
           target: google_apis
           arch: x86_64
           profile: ${{ matrix.profile }}
@@ -167,5 +175,6 @@ jobs:
         with:
           name: screen-pictures-${{ matrix.form-factor }}
           path: app/build/outputs/connected_android_test_additional_output/**/*.png
-          if-no-files-found: error
+          # Before Android 10, Gradle does not always find a folder for them on the device.
+          if-no-files-found: ${{ matrix.api-level >= 29 && 'error' || 'warn' }}
           retention-days: 14

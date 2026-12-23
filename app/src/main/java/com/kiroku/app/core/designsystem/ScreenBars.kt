@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.PlainTooltip
@@ -34,7 +36,6 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -116,7 +117,7 @@ fun TabTopBar(
     if (isWindowLow()) {
         TopAppBar(
             title = { BarTitle(title) },
-            subtitle = { if (subtitle != null) BarTitle(subtitle) },
+            subtitle = { if (subtitle != null) BarSubtitle(subtitle) },
             modifier = modifier,
             actions = actions,
             colors = pageBarColors(),
@@ -126,12 +127,25 @@ fun TabTopBar(
         LargeFlexibleTopAppBar(
             title = { BarTitle(title) },
             modifier = modifier,
-            subtitle = subtitle?.let { { BarTitle(it) } },
+            subtitle = subtitle?.let { { BarSubtitle(it) } },
             actions = actions,
+            expandedHeight = largeBarHeight(hasSubtitle = subtitle != null),
             colors = pageBarColors(),
             scrollBehavior = scrollBehavior,
         )
     }
+}
+
+/** The usual height leaves no space below large text. */
+@Composable
+private fun largeBarHeight(hasSubtitle: Boolean): Dp {
+    val usualHeight =
+        if (hasSubtitle) {
+            TopAppBarDefaults.LargeFlexibleAppBarWithSubtitleExpandedHeight
+        } else {
+            TopAppBarDefaults.LargeFlexibleAppBarWithoutSubtitleExpandedHeight
+        }
+    return if (isTextLarge()) usualHeight + 20.dp else usualHeight
 }
 
 /** The bar of a screen that was opened from another one. A null [onBack] hides the Back button. */
@@ -264,8 +278,14 @@ private fun BarTitle(
     Text(text = text, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 }
 
-/** Whether the window is as low as a phone in landscape, which has no room for large titles and covers. */
+/** Gets a little smaller before it is cut off, which large text would otherwise do to most of them. */
 @Composable
-internal fun isWindowLow(): Boolean = LocalWindowInfo.current.containerDpSize.height < LOW_WINDOW_HEIGHT
-
-private val LOW_WINDOW_HEIGHT = 480.dp
+private fun BarSubtitle(text: String) {
+    val usualSize = LocalTextStyle.current.fontSize
+    Text(
+        text = text,
+        autoSize = TextAutoSize.StepBased(minFontSize = usualSize * 0.75f, maxFontSize = usualSize),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}

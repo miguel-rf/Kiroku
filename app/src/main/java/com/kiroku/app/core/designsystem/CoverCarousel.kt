@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -90,32 +91,61 @@ private fun CarouselItemScope.CarouselCover(
                     // Keeps the text at the visible edge while the cover is cut off there.
                     translationX = carouselItemDrawInfo.maskRect.left
                 }
-                .background(Brush.verticalGradient(listOf(Color.Transparent, scrim.copy(alpha = 0.8f))))
-                .padding(start = 16.dp, top = 40.dp, end = 16.dp, bottom = 16.dp)
                 .clearAndSetSemantics {},
         ) {
-            // Light on the dark scrim in both themes.
-            Text(
-                text = item.title,
-                color = MaterialTheme.colorScheme.primaryFixed,
-                style = MaterialTheme.typography.titleMediumEmphasized,
-                maxLines = titleLines(),
-                overflow = TextOverflow.Ellipsis,
+            // The shade is strong where the text begins, or a bright cover would swallow the first line.
+            Spacer(
+                modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(40.dp)
+                    .background(shade(scrim, from = 0f, to = TEXT_SHADE)),
             )
-            if (item.supportingText != null) {
-                Text(
-                    text = item.supportingText,
-                    color = MaterialTheme.colorScheme.primaryFixedDim,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            CoverText(
+                item = item,
+                modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(shade(scrim, from = TEXT_SHADE, to = 0.8f))
+                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            )
         }
     }
 }
 
-/** Full on a large cover, and gone long before the cover gets too narrow for text. */
+@Composable
+private fun CoverText(
+    item: CoverCardItem,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        // Light on the dark shade in both themes.
+        Text(
+            text = item.title,
+            color = MaterialTheme.colorScheme.primaryFixed,
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            maxLines = titleLines(),
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (item.supportingText != null) {
+            Text(
+                text = item.supportingText,
+                color = MaterialTheme.colorScheme.primaryFixedDim,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = supportingLines(),
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+private fun shade(
+    color: Color,
+    from: Float,
+    to: Float,
+): Brush = Brush.verticalGradient(listOf(color.copy(alpha = from), color.copy(alpha = to)))
+
+/** Full on a large cover, and gone as soon as the cover is clearly cut off, because its text would be too. */
 private fun CarouselItemDrawInfo.titleAlpha(): Float {
     val range = maxSize - minSize
     if (range <= 0f) return 1f
@@ -123,4 +153,5 @@ private fun CarouselItemDrawInfo.titleAlpha(): Float {
     return ((largeness - FADED_AT) / (1f - FADED_AT)).coerceIn(0f, 1f)
 }
 
-private const val FADED_AT = 0.6f
+private const val FADED_AT = 0.85f
+private const val TEXT_SHADE = 0.65f

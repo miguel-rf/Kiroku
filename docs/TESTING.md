@@ -35,11 +35,11 @@ When more than one device is attached, select the intended target explicitly:
     ANDROID_SERIAL=emulator-5556 \
         ./gradlew connectedDebugAndroidTest --no-daemon --console=plain
 
-`.github/workflows/ci.yml` runs the complete host command and a two-entry API 36
-Google APIs x86_64 device matrix. The `pixel_2` entry exercises a compact
-profile; `pixel_tablet` independently exercises a 600 dp-or-wider profile.
-System animations are disabled and every workflow action is pinned to a full
-commit SHA.
+`.github/workflows/ci.yml` runs the complete host command and the device tests on
+three emulators with Google APIs (x86_64): a phone (`compact`) and a tablet (`large`)
+with Android 16, and a phone with Android 7 (`oldest`), the oldest version that Kiroku
+supports. System animations are disabled and every workflow action is pinned to a full
+commit SHA. Each device job ends by printing how many tests ran.
 
 Before the host gate runs, the host job builds the debug APK and publishes it as
 the `app-debug.apk` artifact on the workflow run (kept 14 days), so a build can
@@ -48,7 +48,7 @@ signs with its own generated debug key, so an APK from a newer run cannot
 update one installed from an older run: uninstall `com.kiroku.app.debug` first.
 This step was added on 2026-11-11 and first ran on 2026-12-23.
 
-On 2026-12-23 the project has 159 JVM tests in 32 classes, counted in the source,
+On 2026-12-23 the project has 160 JVM tests in 32 classes, counted in the source,
 and 40 device tests in six classes. PROJECT_STATE.md section 0 lists the hosted runs
 and what was not checked. The counts and results further below are from 2026-07-14.
 
@@ -60,9 +60,10 @@ those of the wallpaper, at 200% text, from right to left, and with the device tu
 A screen that cannot be shown, or a control without a name for screen readers, fails
 the test. How a screen looks is for a person to judge.
 
-Each device job publishes its pictures as `screen-pictures-compact` or
-`screen-pictures-large` on the workflow run, kept for 14 days. On a computer, Gradle
-puts them into `app/build/outputs/connected_android_test_additional_output/`.
+Each device job publishes its pictures as `screen-pictures-compact`,
+`screen-pictures-large`, or `screen-pictures-oldest` on the workflow run, kept for 14
+days. On a computer, Gradle puts them into
+`app/build/outputs/connected_android_test_additional_output/`.
 
 How the newer parts are tested:
 

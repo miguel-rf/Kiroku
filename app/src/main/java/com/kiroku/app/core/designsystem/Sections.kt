@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -81,7 +79,7 @@ fun <T> CollapsibleSection(
     ) {
         content(if (isExpanded) values else values.take(collapsedCount))
         if (values.size > collapsedCount) {
-            ExpandButton(
+            MoreButton(
                 text =
                 if (isExpanded) {
                     stringResource(R.string.series_show_fewer)
@@ -136,19 +134,11 @@ fun ExpandableText(text: String) {
     // The expanded state outlives scrolling away and rotating, but the measured
     // answer does not. Expanded text therefore always offers a way back.
     if (isExpanded || isTruncated) {
-        ExpandButton(
+        MoreButton(
             text = stringResource(if (isExpanded) R.string.series_description_collapse else R.string.series_description_expand),
             onClick = { isExpanded = !isExpanded },
         )
     }
-}
-
-@Composable
-private fun ExpandButton(
-    text: String,
-    onClick: () -> Unit,
-) {
-    TextButton(onClick = onClick, shapes = ButtonDefaults.shapes()) { Text(text) }
 }
 
 /** Says something in passing, such as why a section is empty. */

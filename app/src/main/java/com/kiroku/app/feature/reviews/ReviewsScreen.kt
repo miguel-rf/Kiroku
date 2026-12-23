@@ -8,12 +8,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,6 +25,7 @@ import com.kiroku.app.R
 import com.kiroku.app.core.common.SectionState
 import com.kiroku.app.core.common.formatDate
 import com.kiroku.app.core.designsystem.LoadingPart
+import com.kiroku.app.core.designsystem.MoreButton
 import com.kiroku.app.core.designsystem.OpenOnWebButton
 import com.kiroku.app.core.designsystem.PageScaffold
 import com.kiroku.app.core.designsystem.PagedList
@@ -122,11 +121,7 @@ private fun ReviewCard(
                 style = MaterialTheme.typography.bodyLarge,
             )
             when (text) {
-                null -> {
-                    TextButton(onClick = onReadAll, shapes = ButtonDefaults.shapes()) {
-                        Text(stringResource(R.string.review_read_all))
-                    }
-                }
+                null -> MoreButton(text = stringResource(R.string.review_read_all), onClick = onReadAll)
 
                 SectionState.Loading -> LoadingPart(R.string.review_text_loading)
 

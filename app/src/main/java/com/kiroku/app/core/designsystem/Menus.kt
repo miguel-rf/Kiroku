@@ -57,6 +57,8 @@ fun ChoiceMenu(
                     },
                     text = { Text(choice.text) },
                     shapes = MenuDefaults.itemShape(index = index, count = choices.size),
+                    // Keeps the texts below each other, whichever of them has the tick.
+                    leadingIcon = { Spacer(Modifier.size(MenuDefaults.LeadingIconSize)) },
                     selectedLeadingIcon = { MenuIcon(R.drawable.ic_check) },
                 )
             }

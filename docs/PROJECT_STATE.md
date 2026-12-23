@@ -1,19 +1,86 @@
 # Kiroku project state
 
-Last updated: 2026-12-23 (sections 0 and 0a; sections 1-12 were last verified on
-2026-07-14 and describe the state of that day)
+Last updated: 2026-12-23 (sections 0, 0a, and 0b; sections 1-12 were last verified
+on 2026-07-14 and describe the state of that day)
 
 This is the authoritative, self-contained handoff. Section 0 describes the newest
-work. Where an older section disagrees with it, section 0 is right.
+work. Where an older section disagrees with a newer one, the newer one is right.
 
-## 0. Features of 2026-12-23
+## 0. Redesign of 2026-12-23
+
+The owner asked for a new design of every screen with the skill
+[`kacigaya/material-3-skill`](https://github.com/kacigaya/material-3-skill), and for a
+review of the code with [`chrisbanes/skills`](https://github.com/chrisbanes/skills).
+As before, nothing may be built or tested on the owner's computer. Everything ran on
+GitHub-hosted runners, through pull request 3 (branch `material-3-redesign`), which
+builds on pull request 2.
+
+The owner made three choices: Android 7 is the oldest supported version, colours come
+from the wallpaper with a setting to turn that off, and the style is the expressive
+one.
+
+### 0.1 What changed
+
+- **Libraries and build tools.** Material 3 1.5 and everything it needs. DEPENDENCIES.md
+  has the table. This also settles the open question about the notices of newer
+  versions: lint reports `No issues found.` again.
+- **Design.** Every screen is new. ARCHITECTURE.md, "Design system", says how it is put
+  together. The database, the requests, and what the app can do stayed the same, apart
+  from the new colour setting.
+- **What the review turned up**, all fixed:
+  - Reading lists that were already shown disappeared when loading them again failed.
+  - A failed refresh said nothing while older rows were still shown.
+  - Pull to refresh had no button on three screens, so it needed the gesture.
+  - Seven places turned a failed request into a message, each in its own way. One
+    function does it now (`errorOf`), and it never swallows a cancellation.
+  - The titles of a publisher, which can be hundreds, were converted on the main thread.
+  - The number on the Following tab made the whole app redraw during every check for
+    new chapters.
+  - The predictive Back gesture of Android 13 was not turned on.
+- **Pictures.** `ScreenPicturesTest` keeps pictures of every screen. They showed what no
+  other test can see, for example a tab label broken in the middle of a word at 200%
+  text. TESTING.md says where to find them.
+- **Pipeline.** The device tests also run on Android 7, the oldest supported version.
+
+### 0.2 Hosted results
+
+| Step | Commit | Run | Result |
+| --- | --- | --- | --- |
+| Libraries and build tools | `ffe49bc` | [51341438516](https://github.com/miguel-rf/Kiroku/actions/runs/51341438516) | all three jobs passed |
+| Redesign | `8582f18` | [51347839827](https://github.com/miguel-rf/Kiroku/actions/runs/51347839827) | all three jobs passed |
+| Pictures of every screen | `46b6bf3` | [51349863411](https://github.com/miguel-rf/Kiroku/actions/runs/51349863411) | all three jobs passed |
+| Fixes from the pictures and the review | `5b68f82` | [51355210097](https://github.com/miguel-rf/Kiroku/actions/runs/51355210097) | all three jobs passed, the tablet on its second try |
+
+The tablet job of the last run first stopped because a build plugin could not be
+downloaded. The device tests of `02421d2` did not compile, and `90cc26d` was replaced
+before its run had finished. Later runs are listed on the pull request. They have a
+fourth job, which runs the device tests on Android 7.
+
+### 0.3 What was not checked
+
+- Everything in section 0a.3 except the look of the screens is still open: a real
+  account, the background check on a phone, and a notification.
+- Everything was tried on emulators only: a phone and a tablet with Android 16, and a
+  phone with Android 7. No real device was used, and no foldable.
+- TalkBack, a keyboard, and a mouse were not tried. A test only checks that every
+  control has a name for screen readers.
+- Animations are turned off on the hosted devices, so nobody has seen them move.
+
+### 0.4 Next steps
+
+1. Install the debug build from the newest run on a phone. Look at it, use it with
+   TalkBack once, and watch the animations.
+2. Sign in with a real account once and use a list.
+3. Then the offline part of plan 003, with database version 3.
+
+## 0a. Features of 2026-12-23
 
 The owner asked for four corrections and seven features, based on an analysis of
 the API. They were written by editing only: the owner allowed no installation and
 no local build or test. Everything was compiled and tested on GitHub-hosted
 runners, through pull request 2 (branch `discover-alerts-and-lists`).
 
-### 0.1 What was added
+### 0a.1 What was added
 
 Corrections:
 
@@ -41,7 +108,7 @@ A navigation bar, or a rail in wide windows, switches between Discover, Search,
 Following, and My lists. ARCHITECTURE.md describes how the parts work, and
 API_NOTES.md which requests they use.
 
-### 0.2 Hosted results
+### 0a.2 Hosted results
 
 Each step was pushed on its own. In every run below the complete host command
 ended with `BUILD SUCCESSFUL`, and the tests passed on the compact and the large
@@ -65,13 +132,13 @@ A run can also fail for a reason outside the project. In run
 not download its Android files. The same can happen with the KSP plugin. Running the
 job again helps.
 
-The host job still ends red at "Verify reports and APKs" for the reason given in
-section 0a.0: the lint report holds 16 notices that a newer library version
-exists. The decision about them is still open. Run `51298865029` also reported one
+The host job ended red at "Verify reports and APKs" for the reason given in
+section 0b.0: the lint report held 16 notices that a newer library version
+exists. The redesign settled that. Run `51298865029` also reported one
 finding of these changes, a text that lint wants as a plural. It is fixed, and run
 `51301325343` reports the 16 notices only.
 
-### 0.3 What was not checked
+### 0a.3 What was not checked
 
 - Signing in, the lists, ratings, and import were never used with a real account.
   API_NOTES.md names the login field that is not part of the contract.
@@ -80,21 +147,19 @@ finding of these changes, a text that lint wants as a plural. It is fixed, and r
 - Nobody looked at the new screens on a device. The tests check that content is
   there, not how it looks. TalkBack and 200% text were not tried.
 
-### 0.4 Database
+### 0a.4 Database
 
 Version 2, migrated automatically from version 1 by Room. ARCHITECTURE.md lists the
 additions. `DatabaseMigrationTest` opens a version 1 database with content, and the
 device test checks fifteen tables, version 2, and the identity hash
 `a70515c3a1722fc439a40654c38eb32b`.
 
-### 0.5 Next steps
+### 0a.5 Next steps
 
-1. Sign in with a real account once and use a list.
-2. Decide about the version notices (section 0a.0).
-3. Look at the new screens on a phone and a tablet, with TalkBack and large text.
-4. Then the offline part of plan 003, with database version 3.
+Section 0.4 has the current ones. The version notices were settled by the redesign,
+which raised the versions.
 
-## 0a. Review changes of 2026-11-11 and 2026-12-22
+## 0b. Review changes of 2026-11-11 and 2026-12-22
 
 Two code reviews changed production source, resources, and tests. Both were
 written by editing only: the owner allowed no installation and no local testing.
@@ -102,7 +167,7 @@ They were built and tested for the first time on GitHub-hosted runners on
 2026-12-23, through pull request 1 (branch `bug-fixes-and-ui-improvements`).
 Sections 1-12 below describe the state before these edits.
 
-### 0a.0 First hosted results (2026-12-23)
+### 0b.0 First hosted results (2026-12-23)
 
 - Run
   [`51278320860`](https://github.com/miguel-rf/Kiroku/actions/runs/51278320860)
@@ -125,10 +190,9 @@ Sections 1-12 below describe the state before these edits.
 - Two other lint findings were caused by these edits and are fixed in `8e883b1`:
   `SearchViewModel` used the test-only empty `SavedStateHandle` constructor as a
   default argument.
-- Open decision for the owner: upgrade the reported libraries, or leave those
-  two checks out of the zero-findings rule, as was done for `OldTargetApi`.
+- The libraries were upgraded later the same day, see section 0.1.
 
-### 0a.1 Review of 2026-12-22
+### 0b.1 Review of 2026-12-22
 
 Context7 was not available. Version-sensitive behaviour was checked against the
 Android Developers reference and guides and AOSP instead.
@@ -210,7 +274,7 @@ Not done, and worth deciding on:
 - `hit_title` (why a result matched) is in the contract and would help users, but
   needs a new column. Related series were added on 2026-12-23.
 
-### 0a.2 Review of 2026-11-11
+### 0b.2 Review of 2026-11-11
 
 Bug fixes:
 

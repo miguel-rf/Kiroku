@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -31,17 +32,20 @@ import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -189,11 +193,7 @@ private fun TabBar(
                 selected = tab.route == currentTab,
                 onClick = { onTabSelected(tab.route) },
                 icon = { TabIcon(tab, isSelected = tab.route == currentTab, updatedCount = updatedCount) },
-                label = {
-                    // Next to the icon, the label has to make room for the number on it.
-                    val isBesideBadge = isWide && tab.hasBadge(updatedCount)
-                    TabLabel(tab, modifier = if (isBesideBadge) Modifier.padding(start = 6.dp) else Modifier)
-                },
+                label = { TabLabel(tab, isBelowIcon = !isWide, hasBadge = tab.hasBadge(updatedCount)) },
                 iconPosition = if (isWide) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top,
             )
         }
@@ -215,7 +215,7 @@ private fun TabRail(
                 selected = tab.route == currentTab,
                 onClick = { onTabSelected(tab.route) },
                 icon = { TabIcon(tab, isSelected = tab.route == currentTab, updatedCount = updatedCount) },
-                label = { TabLabel(tab) },
+                label = { TabLabel(tab, isBelowIcon = true, hasBadge = tab.hasBadge(updatedCount)) },
                 railExpanded = false,
             )
         }
@@ -235,24 +235,36 @@ private fun TabIcon(
         return
     }
     val description = pluralStringResource(R.plurals.alert_title, updatedCount, updatedCount)
+    val density = LocalDensity.current
+    // Very large text would let the number cover the icon.
+    val badgeDensity = Density(density.density, fontScale = density.fontScale.coerceAtMost(1.3f))
     BadgedBox(
         badge = {
-            Badge(modifier = Modifier.semantics { contentDescription = description }) { Text(updatedCount.toString()) }
+            CompositionLocalProvider(LocalDensity provides badgeDensity) {
+                Badge(modifier = Modifier.semantics { contentDescription = description }) { Text(updatedCount.toString()) }
+            }
         },
     ) {
         Icon(painter = icon, contentDescription = null)
     }
 }
 
-/** Gets smaller where very large text would otherwise break a word in the middle. */
+/** Gets smaller where very large text would otherwise break a word in the middle, or touch the label beside it. */
 @Composable
 private fun TabLabel(
     tab: TopLevelTab,
-    modifier: Modifier = Modifier,
+    isBelowIcon: Boolean,
+    hasBadge: Boolean,
 ) {
+    val space =
+        when {
+            isBelowIcon -> PaddingValues(horizontal = 4.dp)
+            hasBadge -> PaddingValues(start = 6.dp)
+            else -> PaddingValues()
+        }
     Text(
         text = stringResource(tab.labelRes),
-        modifier = modifier,
+        modifier = Modifier.padding(space),
         autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = LocalTextStyle.current.fontSize),
         maxLines = 1,
     )
