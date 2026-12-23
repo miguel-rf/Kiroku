@@ -1,6 +1,7 @@
 package com.kiroku.app.feature.series
 
 import com.kiroku.app.core.common.UiError
+import com.kiroku.app.core.model.ContentRestriction
 import com.kiroku.app.core.model.Contributor
 import com.kiroku.app.core.model.CoverImage
 import com.kiroku.app.core.model.Publisher
@@ -10,6 +11,7 @@ import com.kiroku.app.core.network.AppFailure
 import com.kiroku.app.core.network.FailureKind
 import com.kiroku.app.test.FakeCatalogueRepository
 import com.kiroku.app.test.FakeNetworkMonitor
+import com.kiroku.app.test.FakeSettingsStore
 import com.kiroku.app.test.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
@@ -43,7 +45,7 @@ class SeriesViewModelTest {
                 }
             }
         val networkMonitor = FakeNetworkMonitor(initialOnline = false)
-        val viewModel = SeriesViewModel(SERIES_ID, repository, networkMonitor)
+        val viewModel = SeriesViewModel(SERIES_ID, repository, networkMonitor, FakeSettingsStore())
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect()
         }
@@ -70,7 +72,7 @@ class SeriesViewModelTest {
                     if (failRefresh) throw AppFailure(FailureKind.SERVER)
                 }
             }
-        val viewModel = SeriesViewModel(SERIES_ID, repository, FakeNetworkMonitor())
+        val viewModel = SeriesViewModel(SERIES_ID, repository, FakeNetworkMonitor(), FakeSettingsStore())
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect()
         }
@@ -94,7 +96,7 @@ class SeriesViewModelTest {
                 series.value = sampleDetails()
                 isSeriesFresh = true
             }
-        val viewModel = SeriesViewModel(SERIES_ID, repository, FakeNetworkMonitor())
+        val viewModel = SeriesViewModel(SERIES_ID, repository, FakeNetworkMonitor(), FakeSettingsStore())
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect()
         }
@@ -122,7 +124,7 @@ class SeriesViewModelTest {
                     }
                 }
             }
-        val viewModel = SeriesViewModel(SERIES_ID, repository, FakeNetworkMonitor())
+        val viewModel = SeriesViewModel(SERIES_ID, repository, FakeNetworkMonitor(), FakeSettingsStore())
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect()
         }
@@ -139,7 +141,28 @@ class SeriesViewModelTest {
         assertFalse(viewModel.uiState.value.isLoading)
     }
 
-    private fun sampleDetails(): SeriesDetails = SeriesDetails(
+    @Test
+    fun adultTitle_isRestrictedUntilTheSettingAllowsIt() = runTest {
+        val repository =
+            FakeCatalogueRepository().apply {
+                series.value = sampleDetails(genres = listOf("Drama", "Adult"))
+                isSeriesFresh = true
+            }
+        val settings = FakeSettingsStore()
+        val viewModel = SeriesViewModel(SERIES_ID, repository, FakeNetworkMonitor(), settings)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+        advanceUntilIdle()
+        assertEquals(ContentRestriction.ADULT_HIDDEN, viewModel.uiState.value.restriction)
+
+        settings.setShowAdultTitles(true)
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.restriction)
+    }
+
+    private fun sampleDetails(genres: List<String> = listOf("Action")): SeriesDetails = SeriesDetails(
         summary =
         SeriesSummary(
             id = SERIES_ID,
@@ -151,7 +174,7 @@ class SeriesViewModelTest {
             year = "1997",
             rating = 8.9,
             ratingVotes = 100,
-            genres = listOf("Action"),
+            genres = genres,
             latestChapter = 1120,
             lastUpdatedEpochSeconds = null,
         ),

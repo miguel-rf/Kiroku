@@ -22,6 +22,8 @@ import com.kiroku.app.core.model.SeriesSummary
 import com.kiroku.app.core.network.AppFailure
 import com.kiroku.app.core.network.FailureKind
 import com.kiroku.app.core.network.NetworkMonitor
+import com.kiroku.app.core.settings.AppSettings
+import com.kiroku.app.core.settings.SettingsStore
 import com.kiroku.app.data.repository.CatalogueRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -172,6 +174,12 @@ class KirokuAppJourneyTest {
         override val networkMonitor: NetworkMonitor =
             object : NetworkMonitor {
                 override val isOnline: Flow<Boolean> = isOnline
+            }
+        override val settings: SettingsStore =
+            object : SettingsStore {
+                override val current = MutableStateFlow(AppSettings())
+
+                override fun setShowAdultTitles(show: Boolean) = Unit
             }
     }
 

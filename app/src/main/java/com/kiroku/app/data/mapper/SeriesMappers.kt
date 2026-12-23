@@ -31,6 +31,8 @@ data class MappedSeriesDetail(
 /** Whether a search record can be stored without inventing its identifier or title. */
 fun SeriesRecordDto.hasRequiredIdentity(): Boolean = (seriesId ?: 0L) > 0L && !title.isNullOrBlank()
 
+fun SeriesRecordDto.genreNames(): List<String> = genres?.mapNotNull { it.genre.cleanText() }.orEmpty()
+
 fun SeriesRecordDto.toSearchSummaryEntity(
     cachedAtEpochMillis: Long,
     existing: SeriesSummaryEntity?,

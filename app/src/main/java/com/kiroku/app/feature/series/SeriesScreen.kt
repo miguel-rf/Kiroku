@@ -30,8 +30,10 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -86,6 +88,7 @@ import com.kiroku.app.core.designsystem.ReconnectEffect
 import com.kiroku.app.core.designsystem.SeriesCover
 import com.kiroku.app.core.designsystem.Tag
 import com.kiroku.app.core.designsystem.WrappingRow
+import com.kiroku.app.core.model.ContentRestriction
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,11 +98,14 @@ fun SeriesScreen(
     onRefresh: () -> Unit,
     showBackButton: Boolean,
     modifier: Modifier = Modifier,
+    onOpenSettings: () -> Unit = {},
 ) {
     val uriHandler = LocalUriHandler.current
     // A device without a browser must not crash the app.
     val openOnWeb: (String) -> Unit = { url -> runCatching { uriHandler.openUri(url) } }
-    val webUrl = state.content?.webUrl
+    // A title that may not be shown must not leak through the app bar either.
+    val visibleContent = state.content?.takeIf { state.restriction == null }
+    val webUrl = visibleContent?.webUrl
     val listState = rememberLazyListState()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val isTitleScrolledAway by remember(listState) {
@@ -117,8 +123,8 @@ fun SeriesScreen(
                 title = {
                     Text(
                         text =
-                        if (state.content != null && isTitleScrolledAway) {
-                            state.content.title
+                        if (visibleContent != null && isTitleScrolledAway) {
+                            visibleContent.title
                         } else {
                             stringResource(R.string.series_details_title)
                         },
@@ -160,10 +166,18 @@ fun SeriesScreen(
         },
     ) { contentPadding ->
         when {
-            state.content != null -> {
+            state.restriction != null -> {
+                RestrictedTitlePane(
+                    restriction = state.restriction,
+                    onOpenSettings = onOpenSettings,
+                    modifier = Modifier.fillMaxSize().padding(contentPadding),
+                )
+            }
+
+            visibleContent != null -> {
                 SeriesContent(
                     state = state,
-                    content = state.content,
+                    content = visibleContent,
                     listState = listState,
                     onRefresh = onRefresh,
                     onOpenOnWeb = openOnWeb,
@@ -197,6 +211,38 @@ fun SeriesSelectionPrompt(modifier: Modifier = Modifier) {
         titleRes = R.string.series_select_prompt,
         modifier = modifier,
     )
+}
+
+@Composable
+private fun RestrictedTitlePane(
+    restriction: ContentRestriction,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    when (restriction) {
+        ContentRestriction.ADULT_HIDDEN -> {
+            MessagePane(
+                icon = Icons.Outlined.VisibilityOff,
+                titleRes = R.string.series_adult_hidden_title,
+                modifier = modifier,
+                messageRes = R.string.series_adult_hidden_message,
+                action = {
+                    OutlinedButton(onClick = onOpenSettings) {
+                        Text(stringResource(R.string.action_open_settings))
+                    }
+                },
+            )
+        }
+
+        ContentRestriction.BLOCKED -> {
+            MessagePane(
+                icon = Icons.Outlined.Block,
+                titleRes = R.string.series_blocked_title,
+                modifier = modifier,
+                messageRes = R.string.series_blocked_message,
+            )
+        }
+    }
 }
 
 @Composable

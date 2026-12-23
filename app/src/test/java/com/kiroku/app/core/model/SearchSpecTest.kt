@@ -46,6 +46,13 @@ class SearchSpecTest {
     }
 
     @Test
+    fun cacheKey_changesWithTheAdultSetting() {
+        val general = SearchSpec(query = "One Piece")
+
+        assertNotEquals(general.cacheKey, general.copy(includesAdult = true).cacheKey)
+    }
+
+    @Test
     fun normalized_ignoresOuterSpacesOnly() {
         assertEquals(SearchSpec(query = "One Piece"), SearchSpec(query = " One Piece ").normalized())
         assertNotEquals(SearchSpec(query = "One Piece"), SearchSpec(query = "OnePiece").normalized())

@@ -11,14 +11,17 @@ import com.kiroku.app.core.database.SearchQueryEntity
 import com.kiroku.app.core.database.SearchRemoteKeyEntity
 import com.kiroku.app.core.database.SearchResultEntity
 import com.kiroku.app.core.database.SeriesSummaryEntity
+import com.kiroku.app.core.model.Genres
 import com.kiroku.app.core.model.SearchFilter
 import com.kiroku.app.core.model.SearchSpec
 import com.kiroku.app.core.model.SeriesTypeFilter
+import com.kiroku.app.core.model.contentRestriction
 import com.kiroku.app.core.network.AppFailure
 import com.kiroku.app.core.network.FailureKind
 import com.kiroku.app.core.network.MangaUpdatesRemoteDataSource
 import com.kiroku.app.core.network.SeriesSearchRequestDto
 import com.kiroku.app.core.network.invalidPayload
+import com.kiroku.app.data.mapper.genreNames
 import com.kiroku.app.data.mapper.hasRequiredIdentity
 import com.kiroku.app.data.mapper.toSearchSummaryEntity
 import kotlinx.coroutines.CancellationException
@@ -91,6 +94,7 @@ class SeriesSearchRemoteMediator(
                         search = spec.normalizedQuery,
                         type = spec.types.typeApiValuesOrNull(),
                         filters = spec.filters.filterApiValuesOrNull(),
+                        excludeGenre = Genres.excluded(spec.includesAdult),
                         orderby = spec.sort.apiValue,
                         page = page,
                         perpage = NETWORK_PAGE_SIZE,
@@ -121,14 +125,20 @@ class SeriesSearchRemoteMediator(
 
             // One unusable or repeated record must not hide the rest of the page.
             // A page with nothing usable still fails: the contract has changed.
-            val records =
+            val usableRecords =
                 responseResults
                     .mapNotNull { result -> result.record }
                     .filter { record -> record.hasRequiredIdentity() }
                     .distinctBy { record -> record.seriesId }
-            if (records.isEmpty() && responseResults.isNotEmpty()) {
+            if (usableRecords.isEmpty() && responseResults.isNotEmpty()) {
                 invalidPayload("Search response did not contain a usable series record")
             }
+            // The request already leaves these genres out. Checking again keeps
+            // them out even if the server ever ignores that part of it.
+            val records =
+                usableRecords.filter { record ->
+                    contentRestriction(record.genreNames(), spec.includesAdult) == null
+                }
             val ids = records.mapNotNull { record -> record.seriesId }
 
             // Paging progress counts what the server sent, not what was kept.

@@ -13,14 +13,19 @@ import java.net.UnknownHostException
 class MangaUpdatesRemoteDataSource(
     private val api: MangaUpdatesApi,
     private val json: Json,
+    private val pacer: RequestPacer = RequestPacer(),
 ) {
-    suspend fun searchSeries(request: SeriesSearchRequestDto): SeriesSearchResponseDto = execute { api.searchSeries(request) }
+    suspend fun searchSeries(request: SeriesSearchRequestDto): SeriesSearchResponseDto = execute(isSearch = true) { api.searchSeries(request) }
 
     suspend fun getSeries(seriesId: Long): SeriesDetailDto = execute { api.getSeries(seriesId) }
 
-    private suspend fun <T> execute(block: suspend () -> Response<T>): T {
+    private suspend fun <T> execute(
+        isSearch: Boolean = false,
+        block: suspend () -> Response<T>,
+    ): T {
         val response =
             try {
+                pacer.awaitTurn(isSearch)
                 block()
             } catch (failure: CancellationException) {
                 // Cancellation is control flow, not a failure. Wrapping it would
@@ -66,6 +71,9 @@ class MangaUpdatesRemoteDataSource(
                 response.errorBody()?.string()?.let { body -> json.decodeFromString<ApiErrorDto>(body) }
             }.getOrNull()
         val retryAfterSeconds = response.headers()["Retry-After"]?.trim()?.toLongOrNull()
+        if (response.code() == TOO_MANY_REQUESTS || response.code() == SERVICE_BUSY) {
+            pacer.pause(retryAfterSeconds)
+        }
         throw AppFailure(
             kind =
             when (response.code()) {
@@ -74,12 +82,17 @@ class MangaUpdatesRemoteDataSource(
                 403 -> FailureKind.PERMISSION
                 404 -> FailureKind.NOT_FOUND
                 408 -> FailureKind.TIMEOUT
-                429 -> FailureKind.RATE_LIMITED
+                TOO_MANY_REQUESTS -> FailureKind.RATE_LIMITED
                 in 500..599 -> FailureKind.SERVER
                 else -> FailureKind.UNKNOWN
             },
             diagnosticReason = error?.reason,
             retryAfterSeconds = retryAfterSeconds,
         )
+    }
+
+    private companion object {
+        const val TOO_MANY_REQUESTS = 429
+        const val SERVICE_BUSY = 503
     }
 }

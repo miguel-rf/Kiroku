@@ -7,6 +7,7 @@ import com.kiroku.app.core.model.SearchSort
 import com.kiroku.app.core.model.SeriesTypeFilter
 import com.kiroku.app.test.FakeCatalogueRepository
 import com.kiroku.app.test.FakeNetworkMonitor
+import com.kiroku.app.test.FakeSettingsStore
 import com.kiroku.app.test.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -34,7 +35,7 @@ class SearchViewModelTest {
     fun query_isDebouncedWithoutArbitraryWaiting() = runTest {
         val repository = FakeCatalogueRepository()
         val networkMonitor = FakeNetworkMonitor()
-        val viewModel = SearchViewModel(repository, networkMonitor, SavedStateHandle())
+        val viewModel = SearchViewModel(repository, networkMonitor, FakeSettingsStore(), SavedStateHandle())
         collectInBackground(viewModel)
 
         viewModel.updateQuery("One Piece")
@@ -43,7 +44,7 @@ class SearchViewModelTest {
         runCurrent()
         assertTrue(viewModel.uiState.value.isAwaitingResults)
 
-        advanceTimeBy(349L)
+        advanceTimeBy(499L)
         runCurrent()
         assertTrue(repository.searchSpecs.isEmpty())
 
@@ -57,14 +58,14 @@ class SearchViewModelTest {
     @Test
     fun recentSearches_keepOnlyQueriesTheUserCommitsTo() = runTest {
         val repository = FakeCatalogueRepository()
-        val viewModel = SearchViewModel(repository, FakeNetworkMonitor(), SavedStateHandle())
+        val viewModel = SearchViewModel(repository, FakeNetworkMonitor(), FakeSettingsStore(), SavedStateHandle())
         collectInBackground(viewModel)
 
         viewModel.updateQuery("One")
-        advanceTimeBy(350L)
+        advanceTimeBy(500L)
         runCurrent()
         viewModel.updateQuery("One Piece")
-        advanceTimeBy(350L)
+        advanceTimeBy(500L)
         runCurrent()
         assertEquals(2, repository.searchSpecs.size)
         assertTrue(repository.recordedRecentSearches.isEmpty())
@@ -82,7 +83,7 @@ class SearchViewModelTest {
     @Test
     fun severalQuickFilterChanges_sendOneSearch() = runTest {
         val repository = FakeCatalogueRepository()
-        val viewModel = SearchViewModel(repository, FakeNetworkMonitor(), SavedStateHandle())
+        val viewModel = SearchViewModel(repository, FakeNetworkMonitor(), FakeSettingsStore(), SavedStateHandle())
         collectInBackground(viewModel)
         viewModel.updateQuery("One Piece")
         viewModel.submitQuery()
@@ -96,7 +97,7 @@ class SearchViewModelTest {
         viewModel.selectSort(SearchSort.RATING)
         runCurrent()
         assertTrue(viewModel.uiState.value.isAwaitingResults)
-        advanceTimeBy(350L)
+        advanceTimeBy(500L)
         runCurrent()
 
         assertEquals(2, repository.searchSpecs.size)
@@ -110,14 +111,14 @@ class SearchViewModelTest {
     @Test
     fun search_isRestoredFromSavedState() = runTest {
         val savedState = SavedStateHandle()
-        SearchViewModel(FakeCatalogueRepository(), FakeNetworkMonitor(), savedState).apply {
+        SearchViewModel(FakeCatalogueRepository(), FakeNetworkMonitor(), FakeSettingsStore(), savedState).apply {
             updateQuery("One Piece")
             toggleType(SeriesTypeFilter.MANGA)
             selectSort(SearchSort.YEAR)
         }
 
         val repository = FakeCatalogueRepository()
-        val restored = SearchViewModel(repository, FakeNetworkMonitor(), savedState)
+        val restored = SearchViewModel(repository, FakeNetworkMonitor(), FakeSettingsStore(), savedState)
         collectInBackground(restored)
         runCurrent()
 
@@ -141,14 +142,14 @@ class SearchViewModelTest {
                 }
             }
         }
-        val viewModel = SearchViewModel(repository, FakeNetworkMonitor(), SavedStateHandle())
+        val viewModel = SearchViewModel(repository, FakeNetworkMonitor(), FakeSettingsStore(), SavedStateHandle())
         collectInBackground(viewModel)
 
         viewModel.updateQuery("One Piece")
-        advanceTimeBy(350L)
+        advanceTimeBy(500L)
         runCurrent()
         viewModel.updateQuery("Naruto")
-        advanceTimeBy(350L)
+        advanceTimeBy(500L)
         runCurrent()
 
         assertTrue("One Piece" in canceledQueries)
@@ -156,9 +157,25 @@ class SearchViewModelTest {
     }
 
     @Test
+    fun adultSetting_repeatsTheSearchWhenItChanges() = runTest {
+        val repository = FakeCatalogueRepository()
+        val settings = FakeSettingsStore()
+        val viewModel = SearchViewModel(repository, FakeNetworkMonitor(), settings, SavedStateHandle())
+        collectInBackground(viewModel)
+        viewModel.updateQuery("One Piece")
+        viewModel.submitQuery()
+        runCurrent()
+
+        settings.setShowAdultTitles(true)
+        runCurrent()
+
+        assertEquals(listOf(false, true), repository.searchSpecs.map { it.includesAdult })
+    }
+
+    @Test
     fun networkState_isExposedWithoutChangingCachedResults() = runTest {
         val networkMonitor = FakeNetworkMonitor(initialOnline = true)
-        val viewModel = SearchViewModel(FakeCatalogueRepository(), networkMonitor, SavedStateHandle())
+        val viewModel = SearchViewModel(FakeCatalogueRepository(), networkMonitor, FakeSettingsStore(), SavedStateHandle())
         collectInBackground(viewModel)
         runCurrent()
 

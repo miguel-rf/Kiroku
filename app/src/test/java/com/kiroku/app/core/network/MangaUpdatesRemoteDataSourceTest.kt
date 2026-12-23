@@ -7,7 +7,7 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import retrofit2.Response
@@ -72,7 +72,10 @@ class MangaUpdatesRemoteDataSourceTest {
                 .toInt(),
         )
         assertEquals("application/json", request.headers["Accept"])
-        assertNotNull(request.headers["User-Agent"])
+        // MangaUpdates asks for the name of the app and a way to reach its developer.
+        val userAgent = checkNotNull(request.headers["User-Agent"])
+        assertTrue(userAgent.startsWith("Kiroku/"))
+        assertTrue("(+https://" in userAgent)
     }
 
     @Test

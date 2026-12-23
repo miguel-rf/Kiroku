@@ -36,6 +36,7 @@ data class SearchSpec(
     val types: Set<SeriesTypeFilter> = emptySet(),
     val filters: Set<SearchFilter> = emptySet(),
     val sort: SearchSort = SearchSort.DEFAULT,
+    val includesAdult: Boolean = false,
 ) {
     val normalizedQuery: String = query.trim()
 
@@ -47,12 +48,12 @@ data class SearchSpec(
                 append(types.map(SeriesTypeFilter::apiValue).sorted().joinToString("\u001e"))
                 append('\u001f')
                 append(filters.map(SearchFilter::apiValue).sorted().joinToString("\u001e"))
-                // Appended only when chosen, so results cached before sorting
-                // existed keep their key.
-                sort.apiValue?.let { value ->
-                    append('\u001f')
-                    append(value)
-                }
+                append('\u001f')
+                append(sort.apiValue.orEmpty())
+                // Always part of the key, so results saved before adult titles
+                // could be hidden are never used again.
+                append('\u001f')
+                append(if (includesAdult) "adult" else "general")
             }
         MessageDigest
             .getInstance("SHA-256")

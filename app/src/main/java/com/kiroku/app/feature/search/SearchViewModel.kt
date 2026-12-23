@@ -20,6 +20,7 @@ import com.kiroku.app.core.model.SearchSpec
 import com.kiroku.app.core.model.SeriesSummary
 import com.kiroku.app.core.model.SeriesTypeFilter
 import com.kiroku.app.core.network.NetworkMonitor
+import com.kiroku.app.core.settings.SettingsStore
 import com.kiroku.app.data.repository.CatalogueRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class SearchUiState(
@@ -67,10 +69,14 @@ class SearchResultStream(
 class SearchViewModel(
     private val repository: CatalogueRepository,
     networkMonitor: NetworkMonitor,
+    settings: SettingsStore,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     // What the user has typed and selected so far.
-    private val draft = MutableStateFlow(savedStateHandle.restoreSearch())
+    private val draft =
+        MutableStateFlow(
+            savedStateHandle.restoreSearch().copy(includesAdult = settings.current.value.showAdultTitles),
+        )
 
     // What is searched: the draft, once the user pauses or commits to it.
     private val settled = MutableStateFlow(draft.value.normalized())
@@ -127,6 +133,15 @@ class SearchViewModel(
             started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
             initialValue = draft.value.toUiState(),
         )
+
+    init {
+        viewModelScope.launch {
+            settings.current.collect { current ->
+                draft.update { it.copy(includesAdult = current.showAdultTitles) }
+                settled.update { it.copy(includesAdult = current.showAdultTitles) }
+            }
+        }
+    }
 
     fun updateQuery(value: String) {
         queryText = value
@@ -188,7 +203,7 @@ class SearchViewModel(
             settlementJob =
                 viewModelScope.launch {
                     delay(SETTLE_DELAY_MILLIS)
-                    settled.value = updated.normalized()
+                    settled.value = draft.value.normalized()
                 }
         } else {
             settled.value = updated.normalized()
@@ -224,6 +239,7 @@ class SearchViewModel(
     class Factory(
         private val repository: CatalogueRepository,
         private val networkMonitor: NetworkMonitor,
+        private val settings: SettingsStore,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(
@@ -236,13 +252,16 @@ class SearchViewModel(
             return SearchViewModel(
                 repository = repository,
                 networkMonitor = networkMonitor,
+                settings = settings,
                 savedStateHandle = extras.createSavedStateHandle(),
             ) as T
         }
     }
 
     private companion object {
-        const val SETTLE_DELAY_MILLIS = 350L
+        // MangaUpdates allows about two searches per second. A shorter pause
+        // sent one for nearly every letter of a slow typist.
+        const val SETTLE_DELAY_MILLIS = 500L
     }
 }
 

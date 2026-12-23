@@ -5,7 +5,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.kiroku.app.core.common.UiError
 import com.kiroku.app.core.common.toUiError
+import com.kiroku.app.core.model.ContentRestriction
+import com.kiroku.app.core.model.contentRestriction
 import com.kiroku.app.core.network.NetworkMonitor
+import com.kiroku.app.core.settings.SettingsStore
 import com.kiroku.app.data.repository.CatalogueRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,12 +30,14 @@ data class SeriesUiState(
     val isRefreshing: Boolean = false,
     val isOffline: Boolean = false,
     val error: UiError? = null,
+    val restriction: ContentRestriction? = null,
 )
 
 class SeriesViewModel(
     private val seriesId: Long,
     private val repository: CatalogueRepository,
     networkMonitor: NetworkMonitor,
+    settings: SettingsStore,
 ) : ViewModel() {
     private data class RefreshState(
         val isRefreshing: Boolean = false,
@@ -63,7 +68,7 @@ class SeriesViewModel(
     private val isOnline = networkMonitor.isOnline.catch { emit(true) }
 
     val uiState =
-        combine(content, refreshState, isOnline) { content, refresh, online ->
+        combine(content, refreshState, isOnline, settings.current) { content, refresh, online, settings ->
             SeriesUiState(
                 seriesId = seriesId,
                 content = content,
@@ -71,6 +76,8 @@ class SeriesViewModel(
                 isRefreshing = refresh.isRefreshing,
                 isOffline = !online,
                 error = refresh.error,
+                restriction =
+                content?.let { contentRestriction(it.genres, settings.showAdultTitles) },
             )
         }.stateIn(
             scope = viewModelScope,
@@ -116,13 +123,14 @@ class SeriesViewModel(
         private val seriesId: Long,
         private val repository: CatalogueRepository,
         private val networkMonitor: NetworkMonitor,
+        private val settings: SettingsStore,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             require(modelClass.isAssignableFrom(SeriesViewModel::class.java)) {
                 "Unsupported ViewModel type: " + modelClass.name
             }
-            return SeriesViewModel(seriesId, repository, networkMonitor) as T
+            return SeriesViewModel(seriesId, repository, networkMonitor, settings) as T
         }
     }
 }

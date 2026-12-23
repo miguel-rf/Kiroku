@@ -7,11 +7,14 @@ import com.kiroku.app.core.model.SearchSpec
 import com.kiroku.app.core.model.SeriesDetails
 import com.kiroku.app.core.model.SeriesSummary
 import com.kiroku.app.core.network.NetworkMonitor
+import com.kiroku.app.core.settings.AppSettings
+import com.kiroku.app.core.settings.SettingsStore
 import com.kiroku.app.data.repository.CatalogueRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
@@ -44,6 +47,17 @@ class FakeNetworkMonitor(
 ) : NetworkMonitor {
     val online = MutableStateFlow(initialOnline)
     override val isOnline: Flow<Boolean> = online
+}
+
+class FakeSettingsStore(
+    initial: AppSettings = AppSettings(),
+) : SettingsStore {
+    private val state = MutableStateFlow(initial)
+    override val current: StateFlow<AppSettings> = state
+
+    override fun setShowAdultTitles(show: Boolean) {
+        state.value = state.value.copy(showAdultTitles = show)
+    }
 }
 
 class FakeCatalogueRepository : CatalogueRepository {

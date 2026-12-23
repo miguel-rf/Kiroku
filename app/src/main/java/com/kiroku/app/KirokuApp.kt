@@ -34,6 +34,7 @@ import com.kiroku.app.feature.search.SearchViewModel
 import com.kiroku.app.feature.series.SeriesScreen
 import com.kiroku.app.feature.series.SeriesSelectionPrompt
 import com.kiroku.app.feature.series.SeriesViewModel
+import com.kiroku.app.feature.settings.SettingsScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -48,6 +49,9 @@ data class SeriesRoute(
     }
 }
 
+@Serializable
+data object SettingsRoute : NavKey
+
 @Composable
 fun KirokuApp(
     container: AppContainer,
@@ -60,6 +64,7 @@ fun KirokuApp(
             SearchViewModel.Factory(
                 repository = container.catalogueRepository,
                 networkMonitor = container.networkMonitor,
+                settings = container.settings,
             )
         }
     val searchViewModel: SearchViewModel = viewModel(factory = searchFactory)
@@ -82,6 +87,10 @@ fun KirokuApp(
             backStack.removeLastOrNull()
         }
         backStack.add(route)
+    }
+
+    fun openSettings() {
+        if (SettingsRoute !in backStack) backStack.add(SettingsRoute)
     }
 
     fun navigateBack() {
@@ -113,6 +122,7 @@ fun KirokuApp(
                 selectSeries(seriesId)
             },
             onDismissError = searchViewModel::dismissError,
+            onOpenSettings = ::openSettings,
             listState = searchListState,
         )
     }
@@ -148,6 +158,7 @@ fun KirokuApp(
                 isListDetail = isListDetail,
                 searchContent = searchContent,
                 onBack = ::navigateBack,
+                onOpenSettings = ::openSettings,
             )
         }
     }
@@ -160,6 +171,7 @@ private fun AppNavDisplay(
     isListDetail: Boolean,
     searchContent: @Composable () -> Unit,
     onBack: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     NavDisplay(
         backStack = backStack,
@@ -185,6 +197,7 @@ private fun AppNavDisplay(
                             seriesId = route.seriesId,
                             repository = container.catalogueRepository,
                             networkMonitor = container.networkMonitor,
+                            settings = container.settings,
                         )
                     }
                 val seriesViewModel: SeriesViewModel = viewModel(factory = factory)
@@ -194,6 +207,15 @@ private fun AppNavDisplay(
                     onBack = { backStack.closeIfOnTop(route) },
                     onRefresh = seriesViewModel::refresh,
                     showBackButton = !isListDetail,
+                    onOpenSettings = onOpenSettings,
+                )
+            }
+            entry<SettingsRoute> { route ->
+                val settings by container.settings.current.collectAsStateWithLifecycle()
+                SettingsScreen(
+                    settings = settings,
+                    onShowAdultTitlesChanged = container.settings::setShowAdultTitles,
+                    onBack = { backStack.closeIfOnTop(route) },
                 )
             }
         },
