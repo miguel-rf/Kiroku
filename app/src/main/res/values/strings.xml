@@ -256,7 +256,8 @@
     <string name="lists_hidden_entry">A title that is hidden by your settings</string>
     <string name="lists_progress">Chapter %1$d</string>
     <string name="lists_progress_of">Chapter %1$d of %2$d</string>
-    <string name="lists_plus_one">+1</string>
+    <!-- The invisible mark keeps the plus in front of the 1 where the layout runs from right to left. -->
+    <string name="lists_plus_one">\u200E+1</string>
     <string name="lists_read_next">Mark chapter %1$d of %2$s as read</string>
 
     <string name="my_list_title">My list</string>

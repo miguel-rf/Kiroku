@@ -52,11 +52,20 @@ one.
 | Redesign | `8582f18` | [51347839827](https://github.com/miguel-rf/Kiroku/actions/runs/51347839827) | all three jobs passed |
 | Pictures of every screen | `46b6bf3` | [51349863411](https://github.com/miguel-rf/Kiroku/actions/runs/51349863411) | all three jobs passed |
 | Fixes from the pictures and the review | `5b68f82` | [51355210097](https://github.com/miguel-rf/Kiroku/actions/runs/51355210097) | all three jobs passed, the tablet on its second try |
+| Android 7 in the pipeline, and what it showed | `0687c96` | [51370026448](https://github.com/miguel-rf/Kiroku/actions/runs/51370026448) | all four jobs passed: 40 device tests on the phone and the tablet, 39 on Android 7 |
 
-The tablet job of the last run first stopped because a build plugin could not be
-downloaded. The device tests of `02421d2` did not compile, and `90cc26d` was replaced
-before its run had finished. Later runs are listed on the pull request. They have a
-fourth job, which runs the device tests on Android 7.
+Runs in between that did not pass:
+
+- `02421d2`: the device tests did not compile. `90cc26d` was replaced before it finished.
+- `5b68f82`: the tablet job stopped because a build plugin could not be downloaded. It
+  passed when it was started again.
+- `be5ae82`: one formatting rule. The device jobs passed.
+- `60ff0b4`: the tests on Android 7 did not come to an end, and the run was stopped by
+  hand. Nothing showed where they hung. Scrolling took the focus away from whatever had
+  it at that time, which the next commit changed, and it has not happened again. Should it
+  come back, the log now says which test it is.
+
+Later runs are listed on the pull request.
 
 ### 0.3 What was not checked
 

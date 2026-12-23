@@ -39,7 +39,9 @@ When more than one device is attached, select the intended target explicitly:
 three emulators with Google APIs (x86_64): a phone (`compact`) and a tablet (`large`)
 with Android 16, and a phone with Android 7 (`oldest`), the oldest version that Kiroku
 supports. System animations are disabled and every workflow action is pinned to a full
-commit SHA. Each device job ends by printing how many tests ran.
+commit SHA. Each device job ends by printing how many tests ran. Tests that do not come
+to an end are stopped after 20 minutes, and the log then shows the last tests and what
+the app was doing.
 
 Before the host gate runs, the host job builds the debug APK and publishes it as
 the `app-debug.apk` artifact on the workflow run (kept 14 days), so a build can

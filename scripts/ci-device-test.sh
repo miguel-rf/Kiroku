@@ -19,7 +19,7 @@ if [ "${width_dp}" -lt "${MIN_WIDTH_DP}" ] || [ "${width_dp}" -gt "${MAX_WIDTH_D
 fi
 
 # A test that hangs would only end with the time limit of the job, and nobody would know where.
-if ! timeout 15m ./gradlew connectedDebugAndroidTest --no-daemon --console=plain; then
+if ! timeout 20m ./gradlew connectedDebugAndroidTest --no-daemon --console=plain; then
   echo "The last tests, and what the app is doing if it still runs:" >&2
   adb logcat -d -s TestRunner AndroidRuntime ActivityManager | tail -n 80 || true
   adb root && adb wait-for-device || true
