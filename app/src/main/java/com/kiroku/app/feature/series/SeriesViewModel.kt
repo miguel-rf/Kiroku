@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -55,14 +54,13 @@ class SeriesViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     private val content =
         cacheRead.flatMapLatest {
-            repository
-                .observeSeries(seriesId)
-                .map { details -> details?.toUiModel() }
-                .catch { failure ->
-                    didCacheReadFail = true
-                    refreshState.update { it.copy(error = failure.toUiError()) }
-                    emit(null)
-                }
+            combine(repository.observeSeries(seriesId), settings.current) { details, current ->
+                details?.toUiModel(current.showAdultTitles)
+            }.catch { failure ->
+                didCacheReadFail = true
+                refreshState.update { it.copy(error = failure.toUiError()) }
+                emit(null)
+            }
         }
 
     private val isOnline = networkMonitor.isOnline.catch { emit(true) }

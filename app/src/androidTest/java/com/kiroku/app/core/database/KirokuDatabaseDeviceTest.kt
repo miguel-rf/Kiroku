@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class KirokuDatabaseDeviceTest {
     @Test
-    fun versionOneSchema_hasExpectedTablesAndPersistsAcrossReopen() {
+    fun currentSchema_hasExpectedTablesAndPersistsAcrossReopen() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val databaseName = "kiroku-device-validation.db"
         context.deleteDatabase(databaseName)
@@ -47,7 +47,7 @@ class KirokuDatabaseDeviceTest {
                     check(cursor.moveToFirst())
                     cursor.getInt(0)
                 }
-            assertEquals(1, userVersion)
+            assertEquals(2, userVersion)
 
             val identityHash =
                 writableDatabase
@@ -82,7 +82,7 @@ class KirokuDatabaseDeviceTest {
     }
 
     private companion object {
-        const val EXPECTED_IDENTITY_HASH = "0c7bbedd114167b238c5c1d2aad91db8"
+        const val EXPECTED_IDENTITY_HASH = "5ead5dbc19778b2d43a1afb60879c557"
         val EXPECTED_TABLES =
             setOf(
                 "series_summaries",
@@ -91,10 +91,15 @@ class KirokuDatabaseDeviceTest {
                 "series_categories",
                 "series_contributors",
                 "series_publishers",
+                "series_relations",
+                "series_recommendations",
                 "search_queries",
                 "search_results",
                 "search_remote_keys",
                 "recent_searches",
+                "followed_series",
+                "followed_releases",
+                "release_checks",
             )
     }
 }

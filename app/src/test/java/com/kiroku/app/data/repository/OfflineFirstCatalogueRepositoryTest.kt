@@ -89,6 +89,18 @@ class OfflineFirstCatalogueRepositoryTest {
     }
 
     @Test
+    fun connectedSeries_gainTheirGenresOnceTheyAreLoaded() = runTest {
+        server.enqueue(jsonResponse(fixture("fixtures/series_detail.json")))
+        repository.refreshSeries(SERIES_ID)
+        assertNull(repository.observeSeries(SERIES_ID).first()?.recommendations?.single()?.genres)
+
+        server.enqueue(jsonResponse("""{"series_id":61251107617,"title":"Fairy Tail","genres":[{"genre":"Fantasy"}]}"""))
+        repository.refreshSeries(61_251_107_617L)
+
+        assertEquals(listOf("Fantasy"), repository.observeSeries(SERIES_ID).first()?.recommendations?.single()?.genres)
+    }
+
+    @Test
     fun failedRefresh_preservesPreviouslyCachedDetail() = runTest {
         server.enqueue(jsonResponse(fixture("fixtures/series_detail.json")))
         repository.refreshSeries(SERIES_ID)

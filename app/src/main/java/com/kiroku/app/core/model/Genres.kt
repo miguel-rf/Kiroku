@@ -5,6 +5,13 @@ object Genres {
     /** Explicit genres. Their titles stay hidden until the user turns adult titles on. */
     val ADULT: Set<String> = setOf("Adult", "Hentai", "Smut")
 
+    /**
+     * Genres whose readers are more likely to recommend something explicit.
+     * The API does not say which genres a recommended series has, so its cover
+     * is left out on such pages until that series was opened once.
+     */
+    val SENSITIVE: Set<String> = ADULT + setOf("Ecchi", "Mature")
+
     /** Genres that sexualise minors. They are never requested and never shown. */
     val BLOCKED: Set<String> = setOf("Lolicon", "Shotacon")
 

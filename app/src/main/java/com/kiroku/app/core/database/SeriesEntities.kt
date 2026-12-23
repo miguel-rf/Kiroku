@@ -43,6 +43,15 @@ data class SeriesDetailEntity(
     val licensed: Boolean?,
     val completed: Boolean?,
     val cachedAtEpochMillis: Long,
+    // Version 2 added the columns below. They stay empty until the series is loaded again.
+    val rankMonth: Int? = null,
+    val rankMonthPrevious: Int? = null,
+    val readingCount: Int? = null,
+    val wishCount: Int? = null,
+    val completeCount: Int? = null,
+    val unfinishedCount: Int? = null,
+    val animeStart: String? = null,
+    val animeEnd: String? = null,
 )
 
 @Entity(
@@ -126,4 +135,48 @@ data class PublisherEntity(
     val type: String,
     val notes: String?,
     val url: String?,
+)
+
+/** Another version, sequel, or side story of the series. */
+@Entity(
+    tableName = "series_relations",
+    primaryKeys = ["seriesId", "position"],
+    foreignKeys = [
+        ForeignKey(
+            entity = SeriesSummaryEntity::class,
+            parentColumns = ["seriesId"],
+            childColumns = ["seriesId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("seriesId")],
+)
+data class SeriesRelationEntity(
+    val seriesId: Long,
+    val position: Int,
+    val relatedSeriesId: Long,
+    val title: String,
+    val relationType: String?,
+)
+
+/** A series that members recommend to readers of this one. */
+@Entity(
+    tableName = "series_recommendations",
+    primaryKeys = ["seriesId", "position"],
+    foreignKeys = [
+        ForeignKey(
+            entity = SeriesSummaryEntity::class,
+            parentColumns = ["seriesId"],
+            childColumns = ["seriesId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("seriesId")],
+)
+data class SeriesRecommendationEntity(
+    val seriesId: Long,
+    val position: Int,
+    val recommendedSeriesId: Long,
+    val title: String,
+    val coverUrl: String?,
 )

@@ -83,8 +83,62 @@ data class SeriesDetailDto(
     val completed: Boolean? = null,
     val authors: List<ContributorDto>? = null,
     val publishers: List<PublisherDto>? = null,
+    val rank: SeriesRankDto? = null,
+    val anime: AnimeDto? = null,
+    @SerialName("related_series")
+    val relatedSeries: List<RelatedSeriesDto>? = null,
+    val recommendations: List<RecommendedSeriesDto>? = null,
     @SerialName("last_updated")
     val lastUpdated: ApiTimeDto? = null,
+)
+
+@Serializable
+data class SeriesRankDto(
+    val position: RankPositionDto? = null,
+    @SerialName("old_position")
+    val oldPosition: RankPositionDto? = null,
+    val lists: ListCountsDto? = null,
+)
+
+@Serializable
+data class RankPositionDto(
+    val month: Int? = null,
+)
+
+/** How many members keep the series on each of their lists. */
+@Serializable
+data class ListCountsDto(
+    val reading: Int? = null,
+    val wish: Int? = null,
+    val complete: Int? = null,
+    val unfinished: Int? = null,
+)
+
+/** Where in the series the anime starts and ends, as free text. */
+@Serializable
+data class AnimeDto(
+    val start: String? = null,
+    val end: String? = null,
+)
+
+@Serializable
+data class RelatedSeriesDto(
+    @SerialName("relation_type")
+    val relationType: String? = null,
+    @SerialName("related_series_id")
+    val seriesId: Long? = null,
+    @SerialName("related_series_name")
+    val seriesName: String? = null,
+)
+
+@Serializable
+data class RecommendedSeriesDto(
+    @SerialName("series_id")
+    val seriesId: Long? = null,
+    @SerialName("series_name")
+    val seriesName: String? = null,
+    @SerialName("series_image")
+    val seriesImage: ImageDto? = null,
 )
 
 @Serializable

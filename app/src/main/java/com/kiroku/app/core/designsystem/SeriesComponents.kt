@@ -27,6 +27,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -143,8 +144,9 @@ fun CoverPlaceholderIcon(modifier: Modifier = Modifier) {
 }
 
 /**
- * A small non-interactive label for genres, categories, and contributor names.
- * It is a single text node because some series have hundreds of categories.
+ * A small label for genres, categories, and names, which opens something when
+ * [onClick] is set. It is a single text node because some series have hundreds
+ * of categories.
  */
 @Composable
 fun Tag(
@@ -152,6 +154,7 @@ fun Tag(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    onClick: (() -> Unit)? = null,
 ) {
     Text(
         text = text,
@@ -159,6 +162,7 @@ fun Tag(
         modifier
             .clip(MaterialTheme.shapes.small)
             .background(containerColor)
+            .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
             .padding(horizontal = 12.dp, vertical = 6.dp),
         color = contentColor,
         style = MaterialTheme.typography.labelLarge,

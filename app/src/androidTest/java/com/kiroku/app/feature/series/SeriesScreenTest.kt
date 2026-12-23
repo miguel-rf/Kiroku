@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import com.kiroku.app.core.common.UiError
 import com.kiroku.app.core.designsystem.KirokuTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -30,8 +31,7 @@ class SeriesScreenTest {
                         content = detail(),
                         isLoading = false,
                     ),
-                    onBack = { backClicked = true },
-                    onRefresh = {},
+                    actions = SeriesActions(onBack = { backClicked = true }),
                     showBackButton = true,
                 )
             }
@@ -57,8 +57,7 @@ class SeriesScreenTest {
                         content = detail(),
                         isLoading = false,
                     ),
-                    onBack = {},
-                    onRefresh = {},
+                    actions = SeriesActions(),
                     showBackButton = false,
                 )
             }
@@ -80,8 +79,7 @@ class SeriesScreenTest {
                         content = detail().copy(description = longDescription),
                         isLoading = false,
                     ),
-                    onBack = {},
-                    onRefresh = {},
+                    actions = SeriesActions(),
                     showBackButton = true,
                 )
             }
@@ -97,6 +95,41 @@ class SeriesScreenTest {
     }
 
     @Test
+    fun genreAndRelatedSeriesOpenTheirPages() {
+        val opened = mutableListOf<Any>()
+        composeRule.setContent {
+            KirokuTheme(dynamicColor = false) {
+                SeriesScreen(
+                    state =
+                    SeriesUiState(
+                        seriesId = SERIES_ID,
+                        content =
+                        detail().copy(
+                            relatedSeries =
+                            listOf(RelatedSeriesUiModel(id = 7L, title = "One Piece Party", relation = "Spin-Off")),
+                        ),
+                        isLoading = false,
+                    ),
+                    actions =
+                    SeriesActions(
+                        onGenreSelected = { opened += it },
+                        onSeriesSelected = { opened += it },
+                    ),
+                    showBackButton = true,
+                )
+            }
+        }
+        val list = composeRule.onNode(hasScrollAction())
+
+        list.performScrollToNode(hasText("Adventure"))
+        composeRule.onNodeWithText("Adventure").performClick()
+        list.performScrollToNode(hasText("One Piece Party"))
+        composeRule.onNodeWithText("One Piece Party").performClick()
+
+        composeRule.runOnIdle { assertEquals(listOf<Any>("Adventure", 7L), opened) }
+    }
+
+    @Test
     fun fatalOfflineStateOffersRetry() {
         var retried = false
         composeRule.setContent {
@@ -108,8 +141,7 @@ class SeriesScreenTest {
                         isLoading = false,
                         error = UiError.OFFLINE,
                     ),
-                    onBack = {},
-                    onRefresh = { retried = true },
+                    actions = SeriesActions(onRefresh = { retried = true }),
                     showBackButton = true,
                 )
             }

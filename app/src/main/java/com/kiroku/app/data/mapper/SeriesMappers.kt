@@ -10,8 +10,11 @@ import com.kiroku.app.core.database.SeriesDetailRecord
 import com.kiroku.app.core.database.SeriesSummaryEntity
 import com.kiroku.app.core.model.Contributor
 import com.kiroku.app.core.model.CoverImage
+import com.kiroku.app.core.model.Popularity
 import com.kiroku.app.core.model.Publisher
 import com.kiroku.app.core.model.RecentSearch
+import com.kiroku.app.core.model.RecommendedSeries
+import com.kiroku.app.core.model.RelatedSeries
 import com.kiroku.app.core.model.SeriesDetails
 import com.kiroku.app.core.model.SeriesSummary
 import com.kiroku.app.core.network.SeriesDetailDto
@@ -26,6 +29,8 @@ data class MappedSeriesDetail(
     val categories: List<CategoryEntity>,
     val contributors: List<ContributorEntity>,
     val publishers: List<PublisherEntity>,
+    val relations: List<SeriesRelationEntity>,
+    val recommendations: List<SeriesRecommendationEntity>,
 )
 
 /** Whether a search record can be stored without inventing its identifier or title. */
@@ -99,6 +104,14 @@ fun SeriesDetailDto.toMappedDetail(cachedAtEpochMillis: Long): MappedSeriesDetai
             licensed = licensed,
             completed = completed,
             cachedAtEpochMillis = cachedAtEpochMillis,
+            rankMonth = rank?.position?.month.positiveOrNull(),
+            rankMonthPrevious = rank?.oldPosition?.month.positiveOrNull(),
+            readingCount = rank?.lists?.reading.nonNegativeOrNull(),
+            wishCount = rank?.lists?.wish.nonNegativeOrNull(),
+            completeCount = rank?.lists?.complete.nonNegativeOrNull(),
+            unfinishedCount = rank?.lists?.unfinished.nonNegativeOrNull(),
+            animeStart = anime?.start.cleanText(),
+            animeEnd = anime?.end.cleanText(),
         ),
         alternativeTitles =
         associated
@@ -148,6 +161,42 @@ fun SeriesDetailDto.toMappedDetail(cachedAtEpochMillis: Long): MappedSeriesDetai
                         type = type,
                         notes = value.notes.cleanText(),
                         url = value.url.httpsUrlOrNull(),
+                    )
+                }
+            }.orEmpty(),
+        relations =
+        relatedSeries
+            ?.mapIndexedNotNull { index, value ->
+                val relatedId = value.seriesId.positiveLongOrNull()
+                val name = value.seriesName.cleanText()
+                if (relatedId == null || name == null) {
+                    null
+                } else {
+                    SeriesRelationEntity(
+                        seriesId = id,
+                        position = index,
+                        relatedSeriesId = relatedId,
+                        title = name,
+                        relationType = value.relationType.cleanText(),
+                    )
+                }
+            }.orEmpty(),
+        recommendations =
+        recommendations
+            ?.mapIndexedNotNull { index, value ->
+                val recommendedId = value.seriesId.positiveLongOrNull()
+                val name = value.seriesName.cleanText()
+                if (recommendedId == null || name == null) {
+                    null
+                } else {
+                    SeriesRecommendationEntity(
+                        seriesId = id,
+                        position = index,
+                        recommendedSeriesId = recommendedId,
+                        title = name,
+                        coverUrl =
+                        value.seriesImage?.url?.thumb.httpsUrlOrNull()
+                            ?: value.seriesImage?.url?.original.httpsUrlOrNull(),
                     )
                 }
             }.orEmpty(),
@@ -211,7 +260,37 @@ fun SeriesDetailRecord.toDomain(): SeriesDetails = SeriesDetails(
     licensed = detail?.licensed,
     completed = detail?.completed,
     isFullDetailCached = detail != null,
+    relatedSeries =
+    relations.sortedBy { it.relation.position }.map { (relation, known) ->
+        RelatedSeries(
+            id = relation.relatedSeriesId,
+            title = relation.title,
+            relation = relation.relationType,
+            genres = known?.genres,
+        )
+    },
+    recommendations =
+    recommendations.sortedBy { it.recommendation.position }.map { (recommendation, known) ->
+        RecommendedSeries(
+            id = recommendation.recommendedSeriesId,
+            title = recommendation.title,
+            coverUrl = recommendation.coverUrl,
+            genres = known?.genres,
+        )
+    },
+    popularity = detail?.toPopularity(),
+    animeStart = detail?.animeStart,
+    animeEnd = detail?.animeEnd,
 )
+
+private fun SeriesDetailEntity.toPopularity(): Popularity? = Popularity(
+    monthRank = rankMonth,
+    previousMonthRank = rankMonthPrevious,
+    reading = readingCount,
+    wished = wishCount,
+    completed = completeCount,
+    unfinished = unfinishedCount,
+).takeIf { it != Popularity(null, null, null, null, null, null) }
 
 fun RecentSearchEntity.toDomain(): RecentSearch = RecentSearch(
     query = displayQuery,

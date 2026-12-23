@@ -15,6 +15,7 @@
     <string name="list_separator">", "</string>
     <string name="metadata_separator">" · "</string>
 
+    <string name="count_value">%1$,d</string>
     <string name="latest_chapter_value">Latest chapter %1$d</string>
     <string name="rating_value">%1$.1f</string>
     <string name="rating_value_detailed">%1$.2f</string>
@@ -123,6 +124,18 @@
     <string name="series_latest_chapter">Latest chapter</string>
     <string name="series_licensed">Licensed</string>
     <string name="series_completed">Completed</string>
+    <string name="series_anime_start">Anime starts at</string>
+    <string name="series_anime_end">Anime ends at</string>
+    <string name="series_popularity">Popularity</string>
+    <string name="series_rank_month">Rank this month</string>
+    <string name="series_rank_value">#%1$,d</string>
+    <string name="series_rank_changed">#%1$,d · previously #%2$,d</string>
+    <string name="series_list_reading">Reading</string>
+    <string name="series_list_wish">On wish lists</string>
+    <string name="series_list_complete">Finished reading</string>
+    <string name="series_list_unfinished">Stopped reading</string>
+    <string name="series_related">Related series</string>
+    <string name="series_recommendations">Readers also recommend</string>
     <string name="series_yes">Yes</string>
     <string name="series_no">No</string>
     <string name="series_select_prompt">Select a series to see its details</string>

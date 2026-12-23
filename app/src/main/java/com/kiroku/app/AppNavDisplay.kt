@@ -23,6 +23,7 @@ import com.kiroku.app.feature.browse.BrowseScreen
 import com.kiroku.app.feature.browse.BrowseViewModel
 import com.kiroku.app.feature.discover.titleRes
 import com.kiroku.app.feature.search.SeriesFilterActions
+import com.kiroku.app.feature.series.SeriesActions
 import com.kiroku.app.feature.series.SeriesScreen
 import com.kiroku.app.feature.series.SeriesSelectionPrompt
 import com.kiroku.app.feature.series.SeriesViewModel
@@ -120,10 +121,16 @@ private fun SeriesEntry(
     val state by seriesViewModel.uiState.collectAsStateWithLifecycle()
     SeriesScreen(
         state = state,
-        onBack = onBack,
-        onRefresh = seriesViewModel::refresh,
+        actions =
+        SeriesActions(
+            onBack = onBack,
+            onRefresh = seriesViewModel::refresh,
+            onOpenSettings = { onOpen(SettingsRoute) },
+            onGenreSelected = { genre -> onOpen(BrowseRoute(genre = genre)) },
+            onTagSelected = { tag -> onOpen(BrowseRoute(tag = tag)) },
+            onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
+        ),
         showBackButton = showBackButton,
-        onOpenSettings = { onOpen(SettingsRoute) },
     )
 }
 

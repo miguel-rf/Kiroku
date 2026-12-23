@@ -138,6 +138,8 @@ class OfflineFirstCatalogueRepository(
             seriesDao.deleteCategories(seriesId)
             seriesDao.deleteContributors(seriesId)
             seriesDao.deletePublishers(seriesId)
+            seriesDao.deleteRelations(seriesId)
+            seriesDao.deleteRecommendations(seriesId)
             if (mapped.alternativeTitles.isNotEmpty()) {
                 seriesDao.insertAlternativeTitles(mapped.alternativeTitles)
             }
@@ -149,6 +151,12 @@ class OfflineFirstCatalogueRepository(
             }
             if (mapped.publishers.isNotEmpty()) {
                 seriesDao.insertPublishers(mapped.publishers)
+            }
+            if (mapped.relations.isNotEmpty()) {
+                seriesDao.insertRelations(mapped.relations)
+            }
+            if (mapped.recommendations.isNotEmpty()) {
+                seriesDao.insertRecommendations(mapped.recommendations)
             }
         }
     }
