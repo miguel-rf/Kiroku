@@ -45,10 +45,10 @@ import androidx.compose.ui.unit.dp
 import com.kiroku.app.R
 import com.kiroku.app.core.common.formatReleaseDay
 import com.kiroku.app.core.common.label
+import com.kiroku.app.core.designsystem.DetailRow
 import com.kiroku.app.core.designsystem.InlineErrorBanner
 import com.kiroku.app.core.designsystem.MessagePane
 import com.kiroku.app.core.designsystem.OfflineBanner
-import com.kiroku.app.core.designsystem.OpenRow
 import com.kiroku.app.core.designsystem.ReconnectEffect
 import com.kiroku.app.core.designsystem.RowGroup
 import com.kiroku.app.core.designsystem.SeriesCover
@@ -167,11 +167,11 @@ private fun FollowedList(
         if (areAlertsBlocked) {
             item(key = "alerts-blocked") {
                 RowGroup(modifier = Modifier.padding(bottom = 8.dp)) {
-                    OpenRow(
+                    DetailRow(
                         title = stringResource(R.string.following_alerts_blocked),
-                        onClick = actions.onOpenNotificationSettings,
                         supportingText = stringResource(R.string.following_alerts_blocked_action),
                         leadingIcon = Icons.Outlined.NotificationsOff,
+                        onClick = actions.onOpenNotificationSettings,
                     )
                 }
             }

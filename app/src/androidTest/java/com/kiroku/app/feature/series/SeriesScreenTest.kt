@@ -1,5 +1,9 @@
 package com.kiroku.app.feature.series
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -8,8 +12,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import com.kiroku.app.core.common.SectionState
 import com.kiroku.app.core.common.UiError
 import com.kiroku.app.core.designsystem.KirokuTheme
+import com.kiroku.app.core.model.OfficialSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -127,6 +133,39 @@ class SeriesScreenTest {
         composeRule.onNodeWithText("One Piece Party").performClick()
 
         composeRule.runOnIdle { assertEquals(listOf<Any>("Adventure", 7L), opened) }
+    }
+
+    @Test
+    fun officialSourcesLoadThemselvesAndAreListed() {
+        var requestCount = 0
+        val sources = SectionState.Loaded(listOf(OfficialSource(name = "MANGA Plus", url = "https://mangaplus.example")))
+        composeRule.setContent {
+            var extras by remember { mutableStateOf(SeriesExtras()) }
+            KirokuTheme(dynamicColor = false) {
+                SeriesScreen(
+                    state =
+                    SeriesUiState(
+                        seriesId = SERIES_ID,
+                        content = detail(),
+                        isLoading = false,
+                    ),
+                    actions =
+                    SeriesActions(
+                        onOfficialSourcesNeeded = {
+                            requestCount++
+                            extras = SeriesExtras(officialSources = sources)
+                        },
+                    ),
+                    showBackButton = true,
+                    extras = extras,
+                )
+            }
+        }
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("MANGA Plus"))
+
+        composeRule.onNodeWithText("mangaplus.example").assertIsDisplayed()
+        composeRule.runOnIdle { assertTrue(requestCount > 0) }
     }
 
     @Test

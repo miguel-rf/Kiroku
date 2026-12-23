@@ -2,6 +2,7 @@ package com.kiroku.app.feature.series
 
 import android.content.Context
 import android.content.Intent
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,11 +23,13 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,12 +47,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.kiroku.app.R
+import com.kiroku.app.core.common.SectionState
 import com.kiroku.app.core.designsystem.CoverCard
-import com.kiroku.app.core.designsystem.OpenRow
+import com.kiroku.app.core.designsystem.DetailRow
 import com.kiroku.app.core.designsystem.RowGroup
+import com.kiroku.app.core.designsystem.SectionError
 import com.kiroku.app.core.designsystem.Tag
 import com.kiroku.app.core.designsystem.WrappingRow
+import com.kiroku.app.core.model.OfficialSource
 import com.kiroku.app.core.model.Popularity
 
 @Composable
@@ -76,6 +83,36 @@ internal fun InformationSection(content: SeriesDetailsUiModel) {
             }
             content.animeEnd?.let {
                 LabelValue(stringResource(R.string.series_anime_end), it)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun OfficialSourcesSection(
+    state: SectionState<List<OfficialSource>>?,
+    onLoad: () -> Unit,
+    onOpenOnWeb: (String) -> Unit,
+) {
+    SeriesSection(title = stringResource(R.string.series_official_sources)) {
+        SelfLoadingContent(
+            state = state,
+            loadingRes = R.string.series_official_sources_loading,
+            onLoad = onLoad,
+        ) { sources ->
+            if (sources.isEmpty()) {
+                QuietText(stringResource(R.string.series_official_sources_empty))
+            } else {
+                RowGroup {
+                    sources.forEach { source ->
+                        DetailRow(
+                            title = source.name,
+                            supportingText = source.url.toUri().host,
+                            trailingIcon = Icons.AutoMirrored.Outlined.OpenInNew,
+                            onClick = { onOpenOnWeb(source.url) },
+                        )
+                    }
+                }
             }
         }
     }
@@ -124,10 +161,10 @@ internal fun RelatedSeriesSection(
     ) { shown ->
         RowGroup {
             shown.forEach { series ->
-                OpenRow(
+                DetailRow(
                     title = series.title,
-                    onClick = { onSeriesSelected(series.id) },
                     supportingText = series.relation,
+                    onClick = { onSeriesSelected(series.id) },
                 )
             }
         }
@@ -303,6 +340,38 @@ private fun IconTextButton(
         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
         Text(text)
     }
+}
+
+/** Asks for its content when it comes into view, so a page that is only glanced at costs one request. */
+@Composable
+private fun <T> SelfLoadingContent(
+    state: SectionState<T>?,
+    @StringRes loadingRes: Int,
+    onLoad: () -> Unit,
+    content: @Composable (T) -> Unit,
+) {
+    LaunchedEffect(Unit) { onLoad() }
+    when (state) {
+        null, SectionState.Loading -> {
+            val loadingDescription = stringResource(loadingRes)
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = loadingDescription },
+            )
+        }
+
+        is SectionState.Failed -> SectionError(error = state.error, onRetry = onLoad)
+
+        is SectionState.Loaded -> content(state.value)
+    }
+}
+
+@Composable
+private fun QuietText(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

@@ -22,6 +22,8 @@ class MangaUpdatesRemoteDataSource(
 
     suspend fun getSeries(seriesId: Long): SeriesDetailDto = execute { api.getSeries(seriesId) }
 
+    suspend fun getSeriesGroups(seriesId: Long): SeriesGroupsDto = execute { api.getSeriesGroups(seriesId) }
+
     // Release lists count against the same limit as searches.
     suspend fun getReleaseDays(page: Int): ReleaseListDto = execute(isSearch = true) { api.getReleaseDays(page) }
 

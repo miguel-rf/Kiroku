@@ -24,6 +24,11 @@ interface MangaUpdatesApi {
         @Path("id") seriesId: Long,
     ): Response<SeriesDetailDto>
 
+    @GET("series/{id}/groups")
+    suspend fun getSeriesGroups(
+        @Path("id") seriesId: Long,
+    ): Response<SeriesGroupsDto>
+
     /** Every release of two days, newest first. Page 1 holds today and yesterday. */
     @GET("releases/days")
     suspend fun getReleaseDays(

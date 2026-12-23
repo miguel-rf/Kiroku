@@ -241,6 +241,27 @@ data class ReleaseSeriesDto(
 )
 
 @Serializable
+data class SeriesGroupsDto(
+    @SerialName("group_list")
+    val groups: List<GroupDto>? = null,
+)
+
+/** A scanlation group or, when [isOfficialPublisher] is set, a company that publishes the series legally. */
+@Serializable
+data class GroupDto(
+    val name: String? = null,
+    val active: Boolean? = null,
+    @SerialName("official_publisher")
+    val isOfficialPublisher: Boolean? = null,
+    val social: GroupLinksDto? = null,
+)
+
+@Serializable
+data class GroupLinksDto(
+    val site: String? = null,
+)
+
+@Serializable
 data class ApiTimeDto(
     val timestamp: Long? = null,
     @SerialName("as_rfc3339")

@@ -3,6 +3,7 @@ package com.kiroku.app.test
 import androidx.paging.PagingData
 import com.kiroku.app.core.common.Clock
 import com.kiroku.app.core.model.FollowedSeries
+import com.kiroku.app.core.model.OfficialSource
 import com.kiroku.app.core.model.RecentSearch
 import com.kiroku.app.core.model.SearchSpec
 import com.kiroku.app.core.model.SeriesDetails
@@ -13,6 +14,7 @@ import com.kiroku.app.core.settings.AppSettings
 import com.kiroku.app.core.settings.SettingsStore
 import com.kiroku.app.data.repository.CatalogueRepository
 import com.kiroku.app.data.repository.FollowRepository
+import com.kiroku.app.data.repository.OnlineCatalogue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -158,6 +160,16 @@ class FakeCatalogueRepository : CatalogueRepository {
     override suspend fun refreshSeries(seriesId: Long) {
         requestedSeriesIds += seriesId
         refreshBlock(seriesId)
+    }
+}
+
+class FakeOnlineCatalogue : OnlineCatalogue {
+    val requests = mutableListOf<String>()
+    var sourcesBlock: suspend () -> List<OfficialSource> = { emptyList() }
+
+    override suspend fun officialSources(seriesId: Long): List<OfficialSource> {
+        requests += "sources $seriesId"
+        return sourcesBlock()
     }
 }
 

@@ -159,6 +159,9 @@
     <string name="series_completed">Completed</string>
     <string name="series_anime_start">Anime starts at</string>
     <string name="series_anime_end">Anime ends at</string>
+    <string name="series_official_sources">Where to read officially</string>
+    <string name="series_official_sources_loading">Looking for official sources</string>
+    <string name="series_official_sources_empty">MangaUpdates lists no official source for this series.</string>
     <string name="series_popularity">Popularity</string>
     <string name="series_rank_month">Rank this month</string>
     <string name="series_rank_value">#%1$,d</string>

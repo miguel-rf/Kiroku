@@ -15,6 +15,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.kiroku.app.core.designsystem.KirokuTheme
 import com.kiroku.app.core.model.Contributor
 import com.kiroku.app.core.model.FollowedSeries
+import com.kiroku.app.core.model.OfficialSource
 import com.kiroku.app.core.model.Publisher
 import com.kiroku.app.core.model.RecentSearch
 import com.kiroku.app.core.model.SearchSpec
@@ -27,6 +28,7 @@ import com.kiroku.app.core.settings.AppSettings
 import com.kiroku.app.core.settings.SettingsStore
 import com.kiroku.app.data.repository.CatalogueRepository
 import com.kiroku.app.data.repository.FollowRepository
+import com.kiroku.app.data.repository.OnlineCatalogue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -175,6 +177,10 @@ class KirokuAppJourneyTest {
     ): AppContainer = object : AppContainer {
         override val catalogueRepository: CatalogueRepository = repository
         override val followRepository: FollowRepository = JourneyFollowRepository()
+        override val onlineCatalogue: OnlineCatalogue =
+            object : OnlineCatalogue {
+                override suspend fun officialSources(seriesId: Long): List<OfficialSource> = emptyList()
+            }
         override val networkMonitor: NetworkMonitor =
             object : NetworkMonitor {
                 override val isOnline: Flow<Boolean> = isOnline

@@ -25,6 +25,7 @@ import com.kiroku.app.feature.browse.BrowseViewModel
 import com.kiroku.app.feature.discover.titleRes
 import com.kiroku.app.feature.search.SeriesFilterActions
 import com.kiroku.app.feature.series.SeriesActions
+import com.kiroku.app.feature.series.SeriesExtrasViewModel
 import com.kiroku.app.feature.series.SeriesScreen
 import com.kiroku.app.feature.series.SeriesSelectionPrompt
 import com.kiroku.app.feature.series.SeriesViewModel
@@ -124,6 +125,9 @@ private fun SeriesEntry(
     val requestNotifications = rememberNotificationRequest()
     val seriesViewModel: SeriesViewModel = viewModel(factory = factory)
     val state by seriesViewModel.uiState.collectAsStateWithLifecycle()
+    val extrasViewModel: SeriesExtrasViewModel =
+        viewModel(factory = remember(route, container) { seriesExtrasFactory(route, container) })
+    val extras by extrasViewModel.sections.collectAsStateWithLifecycle()
     SeriesScreen(
         state = state,
         actions =
@@ -138,8 +142,11 @@ private fun SeriesEntry(
                 seriesViewModel.setFollowed(isFollowed)
                 if (isFollowed && container.settings.current.value.chapterAlerts) requestNotifications()
             },
+            onOfficialSourcesNeeded = extrasViewModel::loadOfficialSources,
+            onReconnected = extrasViewModel::retryFailed,
         ),
         showBackButton = showBackButton,
+        extras = extras,
     )
 }
 
@@ -181,6 +188,13 @@ private fun BrowseRoute.title(): String = when {
     tag != null -> tag
     year != null -> year.toString()
     else -> stringResource(R.string.discover_title)
+}
+
+private fun seriesExtrasFactory(
+    route: SeriesRoute,
+    container: AppContainer,
+) = viewModelFactory {
+    initializer { SeriesExtrasViewModel(seriesId = route.seriesId, catalogue = container.onlineCatalogue) }
 }
 
 private fun browseFactory(

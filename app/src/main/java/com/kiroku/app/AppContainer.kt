@@ -18,12 +18,15 @@ import com.kiroku.app.data.repository.CatalogueRepository
 import com.kiroku.app.data.repository.FollowRepository
 import com.kiroku.app.data.repository.LocalFollowRepository
 import com.kiroku.app.data.repository.OfflineFirstCatalogueRepository
+import com.kiroku.app.data.repository.OnlineCatalogue
 import com.kiroku.app.data.repository.ReleaseChecker
+import com.kiroku.app.data.repository.RemoteOnlineCatalogue
 
 /** What the screens need. */
 interface AppContainer {
     val catalogueRepository: CatalogueRepository
     val followRepository: FollowRepository
+    val onlineCatalogue: OnlineCatalogue
     val networkMonitor: NetworkMonitor
     val settings: SettingsStore
 }
@@ -56,6 +59,10 @@ class DefaultAppContainer(
             releaseChecker = ReleaseChecker(database, remoteDataSource, SystemClock),
             clock = SystemClock,
         )
+    }
+
+    override val onlineCatalogue: OnlineCatalogue by lazy {
+        RemoteOnlineCatalogue(remoteDataSource, SystemClock)
     }
 
     val releaseAlerts: ReleaseAlerts by lazy {

@@ -36,21 +36,21 @@ fun RowGroup(
     }
 }
 
-/** A row that opens something. [trailingIcon] shows what kind of place that is. */
+/** A fact with an optional second line. With [onClick] it opens something, and [trailingIcon] shows what kind of place that is. */
 @Composable
-fun OpenRow(
+fun DetailRow(
     title: String,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     supportingText: String? = null,
     leadingIcon: ImageVector? = null,
     trailingIcon: ImageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+    onClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier =
         modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
+            .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
             .heightIn(min = 48.dp)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -73,10 +73,12 @@ fun OpenRow(
                 )
             }
         }
-        Icon(
-            imageVector = trailingIcon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (onClick != null) {
+            Icon(
+                imageVector = trailingIcon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }

@@ -65,6 +65,8 @@ class SeriesActions(
     val onTagSelected: (String) -> Unit = {},
     val onSeriesSelected: (Long) -> Unit = {},
     val onFollowChanged: (Boolean) -> Unit = {},
+    val onOfficialSourcesNeeded: () -> Unit = {},
+    val onReconnected: () -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -74,6 +76,7 @@ fun SeriesScreen(
     actions: SeriesActions,
     showBackButton: Boolean,
     modifier: Modifier = Modifier,
+    extras: SeriesExtras = SeriesExtras(),
 ) {
     val uriHandler = LocalUriHandler.current
     // A device without a browser must not crash the app.
@@ -89,6 +92,7 @@ fun SeriesScreen(
 
     ReconnectEffect(isOffline = state.isOffline) {
         if (state.error != null) actions.onRefresh()
+        actions.onReconnected()
     }
 
     Scaffold(
@@ -146,6 +150,7 @@ fun SeriesScreen(
                 SeriesContent(
                     state = state,
                     content = visibleContent,
+                    extras = extras,
                     listState = listState,
                     actions = actions,
                     onOpenOnWeb = openOnWeb,
@@ -217,6 +222,7 @@ private fun RestrictedTitlePane(
 private fun SeriesContent(
     state: SeriesUiState,
     content: SeriesDetailsUiModel,
+    extras: SeriesExtras,
     listState: LazyListState,
     actions: SeriesActions,
     onOpenOnWeb: (String) -> Unit,
@@ -269,6 +275,13 @@ private fun SeriesContent(
                         ExpandableText(text = description)
                     }
                 }
+            }
+            item(key = "official-sources") {
+                OfficialSourcesSection(
+                    state = extras.officialSources,
+                    onLoad = actions.onOfficialSourcesNeeded,
+                    onOpenOnWeb = onOpenOnWeb,
+                )
             }
             if (content.hasInformation) {
                 item(key = "information") { InformationSection(content) }
