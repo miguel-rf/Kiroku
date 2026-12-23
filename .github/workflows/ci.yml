@@ -46,8 +46,8 @@ jobs:
           test -x "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
           "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --sdk_root="${ANDROID_HOME}" \
             "platform-tools" \
-            "platforms;android-36" \
-            "build-tools;35.0.0"
+            "platforms;android-37.1" \
+            "build-tools;36.0.0"
 
       # Built and published before the gate so a formatting, lint, or test
       # failure still leaves an installable build for manual checking. The gate
@@ -131,8 +131,8 @@ jobs:
           test -x "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
           "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --sdk_root="${ANDROID_HOME}" \
             "platform-tools" \
-            "platforms;android-36" \
-            "build-tools;35.0.0"
+            "platforms;android-37.1" \
+            "build-tools;36.0.0"
           echo "${ANDROID_HOME}/cmdline-tools/latest/bin" >> "${GITHUB_PATH}"
           echo "${ANDROID_HOME}/platform-tools" >> "${GITHUB_PATH}"
 
