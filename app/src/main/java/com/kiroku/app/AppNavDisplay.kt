@@ -19,6 +19,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.kiroku.app.alerts.rememberNotificationRequest
 import com.kiroku.app.feature.browse.BrowseScreen
 import com.kiroku.app.feature.browse.BrowseViewModel
 import com.kiroku.app.feature.discover.titleRes
@@ -70,6 +71,7 @@ internal fun AppNavDisplay(
         entryProvider {
             entry<DiscoverRoute> { route -> tabEntry(route) }
             entry<SearchRoute> { route -> tabEntry(route) }
+            entry<FollowingRoute> { route -> tabEntry(route) }
             entry<SeriesRoute> { route ->
                 SeriesEntry(
                     route = route,
@@ -92,6 +94,7 @@ internal fun AppNavDisplay(
                 SettingsScreen(
                     settings = settings,
                     onShowAdultTitlesChanged = container.settings::setShowAdultTitles,
+                    onChapterAlertsChanged = container.settings::setChapterAlerts,
                     onBack = { backStack.closeIfOnTop(route) },
                 )
             }
@@ -113,10 +116,12 @@ private fun SeriesEntry(
             SeriesViewModel.Factory(
                 seriesId = route.seriesId,
                 repository = container.catalogueRepository,
+                followRepository = container.followRepository,
                 networkMonitor = container.networkMonitor,
                 settings = container.settings,
             )
         }
+    val requestNotifications = rememberNotificationRequest()
     val seriesViewModel: SeriesViewModel = viewModel(factory = factory)
     val state by seriesViewModel.uiState.collectAsStateWithLifecycle()
     SeriesScreen(
@@ -129,6 +134,10 @@ private fun SeriesEntry(
             onGenreSelected = { genre -> onOpen(BrowseRoute(genre = genre)) },
             onTagSelected = { tag -> onOpen(BrowseRoute(tag = tag)) },
             onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
+            onFollowChanged = { isFollowed ->
+                seriesViewModel.setFollowed(isFollowed)
+                if (isFollowed && container.settings.current.value.chapterAlerts) requestNotifications()
+            },
         ),
         showBackButton = showBackButton,
     )

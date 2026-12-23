@@ -7,6 +7,7 @@ import androidx.paging.PagingData
 import androidx.paging.map
 import androidx.room.withTransaction
 import com.kiroku.app.core.common.Clock
+import com.kiroku.app.core.database.FollowedSeriesUpdate
 import com.kiroku.app.core.database.KirokuDatabase
 import com.kiroku.app.core.database.RecentSearchEntity
 import com.kiroku.app.core.model.RecentSearch
@@ -158,6 +159,14 @@ class OfflineFirstCatalogueRepository(
             if (mapped.recommendations.isNotEmpty()) {
                 seriesDao.insertRecommendations(mapped.recommendations)
             }
+            database.followDao().updateFollowed(
+                FollowedSeriesUpdate(
+                    seriesId = seriesId,
+                    title = mapped.summary.title,
+                    coverUrl = mapped.summary.imageThumbnailUrl ?: mapped.summary.imageOriginalUrl,
+                    genres = mapped.summary.genres,
+                ),
+            )
         }
     }
 

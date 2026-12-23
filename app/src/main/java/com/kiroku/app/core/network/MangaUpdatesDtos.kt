@@ -195,6 +195,52 @@ data class PublisherDto(
 )
 
 @Serializable
+data class ReleaseListDto(
+    @SerialName("total_hits")
+    val totalHits: Int? = null,
+    val page: Int? = null,
+    @SerialName("per_page")
+    val perPage: Int? = null,
+    val results: List<ReleaseResultDto>? = null,
+)
+
+@Serializable
+data class ReleaseResultDto(
+    val record: ReleaseRecordDto? = null,
+    val metadata: ReleaseMetadataDto? = null,
+)
+
+/** The volume and chapter are text, because they can be "19c", "11 (end)", or "257-258". */
+@Serializable
+data class ReleaseRecordDto(
+    val id: Long? = null,
+    val volume: String? = null,
+    val chapter: String? = null,
+    val groups: List<ReleaseGroupDto>? = null,
+    @SerialName("release_date")
+    val releaseDate: String? = null,
+    @SerialName("time_added")
+    val timeAdded: ApiTimeDto? = null,
+)
+
+@Serializable
+data class ReleaseGroupDto(
+    val name: String? = null,
+)
+
+@Serializable
+data class ReleaseMetadataDto(
+    val series: ReleaseSeriesDto? = null,
+)
+
+/** The identifier is missing for a few releases that belong to no listed series. */
+@Serializable
+data class ReleaseSeriesDto(
+    @SerialName("series_id")
+    val seriesId: Long? = null,
+)
+
+@Serializable
 data class ApiTimeDto(
     val timestamp: Long? = null,
     @SerialName("as_rfc3339")

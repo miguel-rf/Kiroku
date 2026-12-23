@@ -9,12 +9,15 @@ import kotlinx.coroutines.flow.update
 
 data class AppSettings(
     val showAdultTitles: Boolean = false,
+    val chapterAlerts: Boolean = true,
 )
 
 interface SettingsStore {
     val current: StateFlow<AppSettings>
 
     fun setShowAdultTitles(show: Boolean)
+
+    fun setChapterAlerts(enabled: Boolean)
 }
 
 /**
@@ -30,6 +33,7 @@ class PreferencesSettingsStore(
         MutableStateFlow(
             AppSettings(
                 showAdultTitles = preferences.getBoolean(SHOW_ADULT_TITLES, false),
+                chapterAlerts = preferences.getBoolean(CHAPTER_ALERTS, true),
             ),
         )
 
@@ -40,8 +44,14 @@ class PreferencesSettingsStore(
         state.update { it.copy(showAdultTitles = show) }
     }
 
+    override fun setChapterAlerts(enabled: Boolean) {
+        preferences.edit { putBoolean(CHAPTER_ALERTS, enabled) }
+        state.update { it.copy(chapterAlerts = enabled) }
+    }
+
     private companion object {
         const val FILE_NAME = "settings"
         const val SHOW_ADULT_TITLES = "show_adult_titles"
+        const val CHAPTER_ALERTS = "chapter_alerts"
     }
 }

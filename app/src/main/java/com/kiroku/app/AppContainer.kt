@@ -1,6 +1,9 @@
 package com.kiroku.app
 
 import android.content.Context
+import com.kiroku.app.alerts.AndroidReleaseNotifier
+import com.kiroku.app.alerts.ReleaseAlerts
+import com.kiroku.app.alerts.WorkManagerReleaseCheckScheduler
 import com.kiroku.app.core.common.SystemClock
 import com.kiroku.app.core.database.KirokuDatabase
 import com.kiroku.app.core.network.AndroidNetworkMonitor
@@ -12,10 +15,15 @@ import com.kiroku.app.core.network.createOkHttpClient
 import com.kiroku.app.core.settings.PreferencesSettingsStore
 import com.kiroku.app.core.settings.SettingsStore
 import com.kiroku.app.data.repository.CatalogueRepository
+import com.kiroku.app.data.repository.FollowRepository
+import com.kiroku.app.data.repository.LocalFollowRepository
 import com.kiroku.app.data.repository.OfflineFirstCatalogueRepository
+import com.kiroku.app.data.repository.ReleaseChecker
 
+/** What the screens need. */
 interface AppContainer {
     val catalogueRepository: CatalogueRepository
+    val followRepository: FollowRepository
     val networkMonitor: NetworkMonitor
     val settings: SettingsStore
 }
@@ -39,6 +47,23 @@ class DefaultAppContainer(
             database = database,
             remoteDataSource = remoteDataSource,
             clock = SystemClock,
+        )
+    }
+
+    override val followRepository: FollowRepository by lazy {
+        LocalFollowRepository(
+            database = database,
+            releaseChecker = ReleaseChecker(database, remoteDataSource, SystemClock),
+            clock = SystemClock,
+        )
+    }
+
+    val releaseAlerts: ReleaseAlerts by lazy {
+        ReleaseAlerts(
+            followRepository = followRepository,
+            settings = settings,
+            scheduler = WorkManagerReleaseCheckScheduler(applicationContext),
+            notifier = AndroidReleaseNotifier(applicationContext),
         )
     }
 

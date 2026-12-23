@@ -35,6 +35,9 @@ interface FollowDao {
     @Query("SELECT COUNT(*) FROM followed_series")
     suspend fun countFollowed(): Int
 
+    @Query("SELECT releaseId FROM followed_releases")
+    suspend fun getReleaseIds(): List<Long>
+
     /** Releases that are already known keep whether they were seen. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertReleases(releases: List<FollowedReleaseEntity>)

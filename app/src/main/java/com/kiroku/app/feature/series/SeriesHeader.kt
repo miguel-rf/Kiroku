@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +16,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,10 +33,14 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kiroku.app.R
@@ -42,7 +52,8 @@ import com.kiroku.app.core.designsystem.WrappingRow
 // itself has scrolled away rather than after the whole header has.
 internal fun LazyListScope.compactHeader(
     content: SeriesDetailsUiModel,
-    onGenreSelected: (String) -> Unit,
+    isFollowed: Boolean,
+    actions: SeriesActions,
 ) {
     item(key = COVER_KEY) {
         Box(
@@ -53,6 +64,14 @@ internal fun LazyListScope.compactHeader(
         }
     }
     item(key = TITLE_KEY) { SeriesTitle(content, textAlign = TextAlign.Center) }
+    item(key = "follow") {
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
+            FollowButton(isFollowed = isFollowed, onFollowChanged = actions.onFollowChanged)
+        }
+    }
     if (content.hasStats) {
         item(key = "stats") { SeriesStats(content) }
     }
@@ -61,7 +80,7 @@ internal fun LazyListScope.compactHeader(
             GenreTags(
                 genres = content.genres,
                 centered = true,
-                onGenreSelected = onGenreSelected,
+                onGenreSelected = actions.onGenreSelected,
             )
         }
     }
@@ -70,7 +89,8 @@ internal fun LazyListScope.compactHeader(
 @Composable
 internal fun WideHeader(
     content: SeriesDetailsUiModel,
-    onGenreSelected: (String) -> Unit,
+    isFollowed: Boolean,
+    actions: SeriesActions,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -82,12 +102,13 @@ internal fun WideHeader(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             SeriesTitle(content, textAlign = TextAlign.Start)
+            FollowButton(isFollowed = isFollowed, onFollowChanged = actions.onFollowChanged)
             if (content.hasStats) SeriesStats(content)
             if (content.genres.isNotEmpty()) {
                 GenreTags(
                     genres = content.genres,
                     centered = false,
-                    onGenreSelected = onGenreSelected,
+                    onGenreSelected = actions.onGenreSelected,
                 )
             }
         }
@@ -151,6 +172,35 @@ private fun SeriesTitle(
                 textAlign = textAlign,
             )
         }
+    }
+}
+
+/** Follows the series on this device, or stops doing so. It announces itself as a switch. */
+@Composable
+private fun FollowButton(
+    isFollowed: Boolean,
+    onFollowChanged: (Boolean) -> Unit,
+) {
+    val label = stringResource(if (isFollowed) R.string.action_following else R.string.action_follow)
+    val icon = if (isFollowed) Icons.Filled.NotificationsActive else Icons.Outlined.NotificationsNone
+    val switchSemantics =
+        Modifier.semantics {
+            role = Role.Switch
+            toggleableState = ToggleableState(isFollowed)
+        }
+    val content: @Composable RowScope.() -> Unit = {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.IconSize),
+        )
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(label)
+    }
+    if (isFollowed) {
+        FilledTonalButton(onClick = { onFollowChanged(false) }, modifier = switchSemantics, content = content)
+    } else {
+        Button(onClick = { onFollowChanged(true) }, modifier = switchSemantics, content = content)
     }
 }
 

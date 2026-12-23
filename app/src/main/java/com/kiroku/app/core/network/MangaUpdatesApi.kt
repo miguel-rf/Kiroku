@@ -5,6 +5,7 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface MangaUpdatesApi {
     @POST("series/search")
@@ -22,4 +23,11 @@ interface MangaUpdatesApi {
     suspend fun getSeries(
         @Path("id") seriesId: Long,
     ): Response<SeriesDetailDto>
+
+    /** Every release of two days, newest first. Page 1 holds today and yesterday. */
+    @GET("releases/days")
+    suspend fun getReleaseDays(
+        @Query("page") page: Int,
+        @Query("include_metadata") includeMetadata: Boolean = true,
+    ): Response<ReleaseListDto>
 }

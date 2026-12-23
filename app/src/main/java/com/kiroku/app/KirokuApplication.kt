@@ -10,7 +10,7 @@ import com.kiroku.app.core.network.createImageHttpClient
 class KirokuApplication :
     Application(),
     SingletonImageLoader.Factory {
-    val appContainer: AppContainer by lazy { DefaultAppContainer(this) }
+    val appContainer: DefaultAppContainer by lazy { DefaultAppContainer(this) }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = ImageLoader
         .Builder(context)

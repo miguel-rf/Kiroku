@@ -6,6 +6,8 @@
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_close">Close</string>
+    <string name="action_follow">Follow</string>
+    <string name="action_following">Following</string>
     <string name="action_open_in_browser">Open on MangaUpdates</string>
     <string name="action_open_settings">Open settings</string>
     <string name="action_refresh">Refresh</string>
@@ -81,6 +83,37 @@
     <string name="filter_year">Year</string>
     <string name="filter_year_any">Any year</string>
 
+    <string name="following_title">Following</string>
+    <string name="following_empty_title">Follow a series</string>
+    <string name="following_empty_message">Open a series and tap Follow. New chapters then appear here, and you can get an alert. No account is needed.</string>
+    <string name="following_mark_all_seen">Mark all as read</string>
+    <string name="following_check_now">Check for new chapters</string>
+    <string name="following_no_releases">No new chapters yet</string>
+    <string name="following_last_check">Last checked: %1$s</string>
+    <string name="following_alerts_blocked">Notifications are turned off</string>
+    <string name="following_alerts_blocked_action">Allow them to get new chapter alerts</string>
+    <plurals name="following_new_releases">
+        <item quantity="one">%1$d new chapter</item>
+        <item quantity="other">%1$d new chapters</item>
+    </plurals>
+    <string name="release_volume_and_chapter">Volume %1$s, chapter %2$s</string>
+    <string name="release_volume">Volume %1$s</string>
+    <string name="release_chapter">Chapter %1$s</string>
+    <string name="release_named">%1$s</string>
+    <string name="release_unnumbered">New release</string>
+
+    <string name="alert_channel_name">New chapters</string>
+    <string name="alert_channel_description">Tells you when a series you follow has a new chapter.</string>
+    <plurals name="alert_title">
+        <item quantity="one">New chapters in %1$d series</item>
+        <item quantity="other">New chapters in %1$d series</item>
+    </plurals>
+    <plurals name="alert_releases">
+        <item quantity="one">%1$d new chapter: %2$s</item>
+        <item quantity="other">%1$d new chapters, latest: %2$s</item>
+    </plurals>
+    <string name="alert_line">%1$s: %2$s</string>
+
     <string name="offline_banner">Offline · showing saved content</string>
     <string name="cached_summary_banner">Showing a saved summary. The full details could not be loaded.</string>
     <string name="error_offline_title">You are offline</string>
@@ -155,6 +188,9 @@
     <string name="settings_adult_confirm_title">Show adult titles?</string>
     <string name="settings_adult_confirm_message">These titles contain explicit content. Turn this on only if you are 18 or older.</string>
     <string name="settings_adult_confirm_action">Turn on</string>
+    <string name="settings_alerts">Alerts</string>
+    <string name="settings_alerts_title">New chapter alerts</string>
+    <string name="settings_alerts_description">Checks the series you follow about every six hours. Android may delay this to save battery.</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Kiroku %1$s</string>
     <string name="settings_contact">Source code and contact</string>

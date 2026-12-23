@@ -43,6 +43,7 @@ import com.kiroku.app.core.settings.AppSettings
 fun SettingsScreen(
     settings: AppSettings,
     onShowAdultTitlesChanged: (Boolean) -> Unit,
+    onChapterAlertsChanged: (Boolean) -> Unit,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -71,6 +72,14 @@ fun SettingsScreen(
                 onCheckedChange = { show ->
                     if (show) isConfirmingAdultTitles = true else onShowAdultTitlesChanged(false)
                 },
+            )
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            SettingsHeading(stringResource(R.string.settings_alerts))
+            SwitchRow(
+                title = stringResource(R.string.settings_alerts_title),
+                description = stringResource(R.string.settings_alerts_description),
+                checked = settings.chapterAlerts,
+                onCheckedChange = onChapterAlertsChanged,
             )
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
             SettingsHeading(stringResource(R.string.settings_about))

@@ -14,6 +14,7 @@ import androidx.paging.PagingData
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kiroku.app.core.designsystem.KirokuTheme
 import com.kiroku.app.core.model.Contributor
+import com.kiroku.app.core.model.FollowedSeries
 import com.kiroku.app.core.model.Publisher
 import com.kiroku.app.core.model.RecentSearch
 import com.kiroku.app.core.model.SearchSpec
@@ -25,6 +26,7 @@ import com.kiroku.app.core.network.NetworkMonitor
 import com.kiroku.app.core.settings.AppSettings
 import com.kiroku.app.core.settings.SettingsStore
 import com.kiroku.app.data.repository.CatalogueRepository
+import com.kiroku.app.data.repository.FollowRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -172,6 +174,7 @@ class KirokuAppJourneyTest {
         isOnline: Flow<Boolean> = flowOf(true),
     ): AppContainer = object : AppContainer {
         override val catalogueRepository: CatalogueRepository = repository
+        override val followRepository: FollowRepository = JourneyFollowRepository()
         override val networkMonitor: NetworkMonitor =
             object : NetworkMonitor {
                 override val isOnline: Flow<Boolean> = isOnline
@@ -181,6 +184,8 @@ class KirokuAppJourneyTest {
                 override val current = MutableStateFlow(AppSettings())
 
                 override fun setShowAdultTitles(show: Boolean) = Unit
+
+                override fun setChapterAlerts(enabled: Boolean) = Unit
             }
     }
 
@@ -284,6 +289,23 @@ class KirokuAppJourneyTest {
                 throw AppFailure(FailureKind.OFFLINE, "Device validation offline fixture")
             }
         }
+    }
+
+    private class JourneyFollowRepository : FollowRepository {
+        override val followed = MutableStateFlow<List<FollowedSeries>>(emptyList())
+        override val lastCheckedAtEpochMillis = flowOf<Long?>(null)
+
+        override fun isFollowed(seriesId: Long): Flow<Boolean> = flowOf(false)
+
+        override suspend fun follow(seriesId: Long) = Unit
+
+        override suspend fun unfollow(seriesId: Long) = Unit
+
+        override suspend fun markSeen(seriesId: Long) = Unit
+
+        override suspend fun markAllSeen() = Unit
+
+        override suspend fun checkForReleases(maxAgeMillis: Long): Set<Long> = emptySet()
     }
 
     private companion object {

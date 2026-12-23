@@ -15,6 +15,9 @@ data object DiscoverRoute : TopLevelRoute
 data object SearchRoute : TopLevelRoute
 
 @Serializable
+data object FollowingRoute : TopLevelRoute
+
+@Serializable
 data class SeriesRoute(
     val seriesId: Long,
 ) : NavKey {

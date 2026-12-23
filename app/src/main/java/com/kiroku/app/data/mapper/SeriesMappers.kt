@@ -7,6 +7,8 @@ import com.kiroku.app.core.database.PublisherEntity
 import com.kiroku.app.core.database.RecentSearchEntity
 import com.kiroku.app.core.database.SeriesDetailEntity
 import com.kiroku.app.core.database.SeriesDetailRecord
+import com.kiroku.app.core.database.SeriesRecommendationEntity
+import com.kiroku.app.core.database.SeriesRelationEntity
 import com.kiroku.app.core.database.SeriesSummaryEntity
 import com.kiroku.app.core.model.Contributor
 import com.kiroku.app.core.model.CoverImage
@@ -17,6 +19,7 @@ import com.kiroku.app.core.model.RecommendedSeries
 import com.kiroku.app.core.model.RelatedSeries
 import com.kiroku.app.core.model.SeriesDetails
 import com.kiroku.app.core.model.SeriesSummary
+import com.kiroku.app.core.network.ReleaseRecordDto
 import com.kiroku.app.core.network.SeriesDetailDto
 import com.kiroku.app.core.network.SeriesRecordDto
 import com.kiroku.app.core.network.invalidPayload
@@ -37,6 +40,8 @@ data class MappedSeriesDetail(
 fun SeriesRecordDto.hasRequiredIdentity(): Boolean = (seriesId ?: 0L) > 0L && !title.isNullOrBlank()
 
 fun SeriesRecordDto.genreNames(): List<String> = genres?.mapNotNull { it.genre.cleanText() }.orEmpty()
+
+fun ReleaseRecordDto.groupNames(): List<String> = groups?.mapNotNull { it.name.cleanText() }.orEmpty()
 
 fun SeriesRecordDto.toSearchSummaryEntity(
     cachedAtEpochMillis: Long,

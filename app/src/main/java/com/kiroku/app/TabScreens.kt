@@ -5,15 +5,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation3.runtime.NavKey
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.kiroku.app.alerts.openNotificationSettings
+import com.kiroku.app.alerts.rememberAreNotificationsAllowed
 import com.kiroku.app.feature.discover.DiscoverActions
 import com.kiroku.app.feature.discover.DiscoverScreen
 import com.kiroku.app.feature.discover.DiscoverViewModel
+import com.kiroku.app.feature.following.FollowingActions
+import com.kiroku.app.feature.following.FollowingScreen
+import com.kiroku.app.feature.following.FollowingViewModel
 import com.kiroku.app.feature.search.SearchScreen
 import com.kiroku.app.feature.search.SearchViewModel
 
@@ -25,15 +31,18 @@ import com.kiroku.app.feature.search.SearchViewModel
 @Composable
 internal fun rememberTabScreen(
     container: AppContainer,
+    followingViewModel: FollowingViewModel,
     selectedSeriesId: Long?,
     onOpen: (NavKey) -> Unit,
 ): @Composable (TopLevelRoute) -> Unit {
     val discover = rememberDiscoverTab(container, onOpen)
     val search = rememberSearchTab(container, selectedSeriesId, onOpen)
+    val following = rememberFollowingTab(container, followingViewModel, selectedSeriesId, onOpen)
     return { tab ->
         when (tab) {
             DiscoverRoute -> discover()
             SearchRoute -> search()
+            FollowingRoute -> following()
         }
     }
 }
@@ -115,6 +124,47 @@ private fun rememberSearchTab(
             onYearSelected = searchViewModel::selectYear,
             onOpenSettings = { onOpen(SettingsRoute) },
             listState = listState,
+        )
+    }
+}
+
+@Composable
+private fun rememberFollowingTab(
+    container: AppContainer,
+    followingViewModel: FollowingViewModel,
+    selectedSeriesId: Long?,
+    onOpen: (NavKey) -> Unit,
+): @Composable () -> Unit {
+    val listState = rememberLazyListState()
+    return {
+        val context = LocalContext.current
+        val state by followingViewModel.uiState.collectAsStateWithLifecycle()
+        val settings by container.settings.current.collectAsStateWithLifecycle()
+        val areNotificationsAllowed = rememberAreNotificationsAllowed()
+        FollowingScreen(
+            state = state,
+            areAlertsBlocked = settings.chapterAlerts && !areNotificationsAllowed,
+            selectedSeriesId = selectedSeriesId,
+            actions =
+            FollowingActions(
+                onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
+                onRefresh = followingViewModel::refresh,
+                onReconnected = followingViewModel::retryFailed,
+                onMarkAllSeen = followingViewModel::markAllSeen,
+                onOpenSettings = { onOpen(SettingsRoute) },
+                onOpenNotificationSettings = { context.openNotificationSettings() },
+            ),
+            listState = listState,
+        )
+    }
+}
+
+internal fun followingFactory(container: AppContainer) = viewModelFactory {
+    initializer {
+        FollowingViewModel(
+            repository = container.followRepository,
+            networkMonitor = container.networkMonitor,
+            settings = container.settings,
         )
     }
 }

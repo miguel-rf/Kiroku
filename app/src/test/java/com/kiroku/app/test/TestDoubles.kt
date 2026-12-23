@@ -2,14 +2,17 @@ package com.kiroku.app.test
 
 import androidx.paging.PagingData
 import com.kiroku.app.core.common.Clock
+import com.kiroku.app.core.model.FollowedSeries
 import com.kiroku.app.core.model.RecentSearch
 import com.kiroku.app.core.model.SearchSpec
 import com.kiroku.app.core.model.SeriesDetails
+import com.kiroku.app.core.model.SeriesRelease
 import com.kiroku.app.core.model.SeriesSummary
 import com.kiroku.app.core.network.NetworkMonitor
 import com.kiroku.app.core.settings.AppSettings
 import com.kiroku.app.core.settings.SettingsStore
 import com.kiroku.app.data.repository.CatalogueRepository
+import com.kiroku.app.data.repository.FollowRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -58,6 +61,41 @@ class FakeSettingsStore(
 
     override fun setShowAdultTitles(show: Boolean) {
         state.value = state.value.copy(showAdultTitles = show)
+    }
+
+    override fun setChapterAlerts(enabled: Boolean) {
+        state.value = state.value.copy(chapterAlerts = enabled)
+    }
+}
+
+class FakeFollowRepository : FollowRepository {
+    override val followed = MutableStateFlow<List<FollowedSeries>>(emptyList())
+    override val lastCheckedAtEpochMillis = MutableStateFlow<Long?>(null)
+    val requestedMaxAges = mutableListOf<Long>()
+    val seenSeriesIds = mutableListOf<Long>()
+    var checkBlock: suspend () -> Set<Long> = { emptySet() }
+
+    override fun isFollowed(seriesId: Long): Flow<Boolean> = followed.map { series -> series.any { it.id == seriesId } }
+
+    override suspend fun follow(seriesId: Long) {
+        followed.value += followedSeries(seriesId)
+    }
+
+    override suspend fun unfollow(seriesId: Long) {
+        followed.value = followed.value.filterNot { it.id == seriesId }
+    }
+
+    override suspend fun markSeen(seriesId: Long) {
+        seenSeriesIds += seriesId
+    }
+
+    override suspend fun markAllSeen() {
+        followed.value = followed.value.map { it.copy(newReleases = emptyList()) }
+    }
+
+    override suspend fun checkForReleases(maxAgeMillis: Long): Set<Long> {
+        requestedMaxAges += maxAgeMillis
+        return checkBlock()
     }
 }
 
@@ -122,6 +160,31 @@ class FakeCatalogueRepository : CatalogueRepository {
         refreshBlock(seriesId)
     }
 }
+
+fun followedSeries(
+    id: Long,
+    genres: List<String> = listOf("Action"),
+    newReleases: List<SeriesRelease> = emptyList(),
+): FollowedSeries = FollowedSeries(
+    id = id,
+    title = "Series $id",
+    coverUrl = null,
+    genres = genres,
+    newReleases = newReleases,
+    latestRelease = newReleases.firstOrNull(),
+)
+
+fun seriesRelease(
+    id: Long,
+    chapter: String? = "$id",
+    volume: String? = null,
+): SeriesRelease = SeriesRelease(
+    id = id,
+    volume = volume,
+    chapter = chapter,
+    groups = listOf("Group"),
+    day = "2026-12-20",
+)
 
 fun seriesSummary(
     id: Long,

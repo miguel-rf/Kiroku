@@ -64,6 +64,7 @@ class SeriesActions(
     val onGenreSelected: (String) -> Unit = {},
     val onTagSelected: (String) -> Unit = {},
     val onSeriesSelected: (Long) -> Unit = {},
+    val onFollowChanged: (Boolean) -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -257,9 +258,9 @@ private fun SeriesContent(
             }
 
             if (useWideHeader) {
-                item(key = WIDE_HEADER_KEY) { WideHeader(content, onGenreSelected = actions.onGenreSelected) }
+                item(key = WIDE_HEADER_KEY) { WideHeader(content, state.isFollowed, actions) }
             } else {
-                compactHeader(content, onGenreSelected = actions.onGenreSelected)
+                compactHeader(content, state.isFollowed, actions)
             }
 
             content.description?.let { description ->
