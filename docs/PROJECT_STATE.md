@@ -64,6 +64,8 @@ Runs in between that did not pass:
   hand. Nothing showed where they hung. Scrolling took the focus away from whatever had
   it at that time, which the next commit changed, and it has not happened again. Should it
   come back, the log now says which test it is.
+- `586bf42` and `675d349`: Maven Central refused downloads of the host job. The device jobs
+  of the second one passed. TESTING.md says what was done about it.
 
 Later runs are listed on the pull request.
 

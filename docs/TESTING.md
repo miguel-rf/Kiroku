@@ -43,9 +43,11 @@ commit SHA. Each device job ends by printing how many tests ran. Tests that do n
 to an end are stopped after 20 minutes, and the log then shows the last tests and what
 the app was doing.
 
-Every job first downloads Gradle and the build plugins and tries again when that fails.
-The servers they come from fail now and then for a moment, which used to end whole jobs
-before anything was built.
+Maven Central refuses machines that download too much, which used to end jobs before
+anything was built: "status code 429", or a plugin that "was not found". Each kind of job
+therefore keeps its libraries for later runs, and `gradle.properties` makes Gradle try
+again for up to two minutes. When dependencies change, the first run is still at risk.
+Starting the job again helps.
 
 Before the host gate runs, the host job builds the debug APK and publishes it as
 the `app-debug.apk` artifact on the workflow run (kept 14 days), so a build can

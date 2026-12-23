@@ -39,7 +39,19 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@3f131e8634966bd73d06cc69884922b02e6faf92 # v6.2.0
         with:
-          cache-provider: basic
+          cache-disabled: true
+
+      # Maven Central refuses machines that download everything again each time. The
+      # jobs need different libraries, so each kind of job keeps its own.
+      - name: Reuse the libraries of earlier runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+            ~/.m2/repository
+          key: libraries-${{ github.job }}-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: libraries-${{ github.job }}-
 
       - name: Install Android SDK packages
         run: |
@@ -48,9 +60,6 @@ jobs:
             "platform-tools" \
             "platforms;android-37.1" \
             "build-tools;36.0.0"
-
-      - name: Download the build plugins
-        run: sh scripts/ci-download-plugins.sh
 
       # Built and published before the gate so a formatting, lint, or test
       # failure still leaves an installable build for manual checking. The gate
@@ -135,7 +144,19 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@3f131e8634966bd73d06cc69884922b02e6faf92 # v6.2.0
         with:
-          cache-provider: basic
+          cache-disabled: true
+
+      # Maven Central refuses machines that download everything again each time. The
+      # jobs need different libraries, so each kind of job keeps its own.
+      - name: Reuse the libraries of earlier runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+            ~/.m2/repository
+          key: libraries-${{ github.job }}-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: libraries-${{ github.job }}-
 
       - name: Install Android build packages
         run: |
@@ -146,9 +167,6 @@ jobs:
             "build-tools;36.0.0"
           echo "${ANDROID_HOME}/cmdline-tools/latest/bin" >> "${GITHUB_PATH}"
           echo "${ANDROID_HOME}/platform-tools" >> "${GITHUB_PATH}"
-
-      - name: Download the build plugins
-        run: sh scripts/ci-download-plugins.sh
 
       - name: Enable KVM
         run: |
