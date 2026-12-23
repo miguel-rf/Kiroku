@@ -2,7 +2,6 @@ package com.kiroku.app.feature.search
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,6 +53,7 @@ import com.kiroku.app.core.designsystem.PageScaffold
 import com.kiroku.app.core.designsystem.ReconnectEffect
 import com.kiroku.app.core.designsystem.SectionHeading
 import com.kiroku.app.core.designsystem.SettingsButton
+import com.kiroku.app.core.designsystem.pagePadding
 import com.kiroku.app.core.designsystem.raisedFieldColors
 import com.kiroku.app.core.designsystem.raisedRowColors
 import com.kiroku.app.core.model.RecentSearch
@@ -299,7 +299,7 @@ private fun RecentSearchList(
     val motion = MaterialTheme.motionScheme
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(start = PAGE_PADDING, top = 8.dp, end = PAGE_PADDING, bottom = 24.dp),
+        contentPadding = pagePadding(),
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     ) {
         item(key = "recent-header") {

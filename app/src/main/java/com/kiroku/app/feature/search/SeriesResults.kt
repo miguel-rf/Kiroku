@@ -2,7 +2,6 @@ package com.kiroku.app.feature.search
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,6 +57,7 @@ import com.kiroku.app.core.designsystem.RefreshBox
 import com.kiroku.app.core.designsystem.RowGroup
 import com.kiroku.app.core.designsystem.SeriesRow
 import com.kiroku.app.core.designsystem.nextPageState
+import com.kiroku.app.core.designsystem.pagePadding
 import com.kiroku.app.core.designsystem.raisedRowColors
 import com.kiroku.app.core.model.SeriesSummary
 import kotlinx.coroutines.delay
@@ -211,7 +211,7 @@ private fun SeriesResultList(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         state = listState,
-        contentPadding = PaddingValues(start = PAGE_PADDING, top = 8.dp, end = PAGE_PADDING, bottom = 24.dp),
+        contentPadding = pagePadding(),
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     ) {
         if (isOffline) {
@@ -295,7 +295,7 @@ private fun RatingLabel(rating: Double) {
         )
         Text(
             text = stringResource(R.string.rating_value, rating),
-            style = MaterialTheme.typography.labelLargeEmphasized,
+            style = MaterialTheme.typography.labelLarge,
         )
     }
 }

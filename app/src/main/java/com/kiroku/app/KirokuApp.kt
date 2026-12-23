@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationItemIconPosition
 import androidx.compose.material3.Scaffold
@@ -41,6 +43,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
@@ -182,7 +185,11 @@ private fun TabBar(
                 selected = tab.route == currentTab,
                 onClick = { onTabSelected(tab.route) },
                 icon = { TabIcon(tab, isSelected = tab.route == currentTab, updatedCount = updatedCount) },
-                label = { Text(stringResource(tab.labelRes)) },
+                label = {
+                    // Next to the icon, the label has to make room for the number on it.
+                    val isBesideBadge = isWide && tab.hasBadge(updatedCount)
+                    TabLabel(tab, modifier = if (isBesideBadge) Modifier.padding(start = 6.dp) else Modifier)
+                },
                 iconPosition = if (isWide) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top,
             )
         }
@@ -204,7 +211,7 @@ private fun TabRail(
                 selected = tab.route == currentTab,
                 onClick = { onTabSelected(tab.route) },
                 icon = { TabIcon(tab, isSelected = tab.route == currentTab, updatedCount = updatedCount) },
-                label = { Text(stringResource(tab.labelRes)) },
+                label = { TabLabel(tab) },
                 railExpanded = false,
             )
         }
@@ -219,7 +226,7 @@ private fun TabIcon(
     updatedCount: Int,
 ) {
     val icon = painterResource(if (isSelected) tab.selectedIconRes else tab.iconRes)
-    if (tab != TopLevelTab.FOLLOWING || updatedCount == 0) {
+    if (!tab.hasBadge(updatedCount)) {
         Icon(painter = icon, contentDescription = null)
         return
     }
@@ -232,6 +239,22 @@ private fun TabIcon(
         Icon(painter = icon, contentDescription = null)
     }
 }
+
+/** Gets smaller where very large text would otherwise break a word in the middle. */
+@Composable
+private fun TabLabel(
+    tab: TopLevelTab,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = stringResource(tab.labelRes),
+        modifier = modifier,
+        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = LocalTextStyle.current.fontSize),
+        maxLines = 1,
+    )
+}
+
+private fun TopLevelTab.hasBadge(updatedCount: Int): Boolean = this == TopLevelTab.FOLLOWING && updatedCount > 0
 
 /** Tells the content that something next to it already keeps clear of [insets]. */
 private fun Modifier.usesUp(

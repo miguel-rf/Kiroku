@@ -129,7 +129,7 @@ fun ValueRow(
             Text(
                 text = value,
                 color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.titleMediumEmphasized,
+                style = MaterialTheme.typography.titleMedium,
             )
         },
         colors = raisedRowColors(),
@@ -195,8 +195,8 @@ fun SeriesRow(
     val titleText: @Composable () -> Unit = {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMediumEmphasized,
-            maxLines = 2,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = titleLines(),
             overflow = TextOverflow.Ellipsis,
         )
     }

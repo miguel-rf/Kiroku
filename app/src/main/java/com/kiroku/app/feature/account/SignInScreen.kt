@@ -44,11 +44,11 @@ import com.kiroku.app.R
 import com.kiroku.app.core.common.UiError
 import com.kiroku.app.core.designsystem.BarButton
 import com.kiroku.app.core.designsystem.MainButton
-import com.kiroku.app.core.designsystem.PAGE_PADDING
 import com.kiroku.app.core.designsystem.PageScaffold
 import com.kiroku.app.core.designsystem.QuietText
 import com.kiroku.app.core.designsystem.ScreenTopBar
 import com.kiroku.app.core.designsystem.messageRes
+import com.kiroku.app.core.designsystem.pagePadding
 import com.kiroku.app.core.designsystem.raisedFieldColors
 
 @Composable
@@ -90,7 +90,7 @@ fun SignInScreen(
                 Modifier
                     .widthIn(max = 480.dp)
                     .fillMaxWidth()
-                    .padding(horizontal = PAGE_PADDING, vertical = 8.dp),
+                    .padding(pagePadding()),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 Text(text = stringResource(R.string.sign_in_explanation), style = MaterialTheme.typography.bodyLarge)

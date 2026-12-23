@@ -15,12 +15,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 
-// The titles of the app bars come from these three styles. They are strong
-// everywhere, so the bars do not have to ask for it one by one.
+// A bare `Typography()` makes the emphasized styles equal to the normal ones.
+// Only the constructor that names a font sets them as the design system does.
 private val KirokuTypography =
-    Typography().let { base ->
-        Typography(
+    Typography(fontFamily = FontFamily.SansSerif).let { base ->
+        // The titles of the app bars come from these three styles. They are
+        // strong everywhere, so the bars do not have to ask for it one by one.
+        base.copy(
             displaySmall = base.displaySmallEmphasized,
             headlineMedium = base.headlineMediumEmphasized,
             titleLarge = base.titleLargeEmphasized,

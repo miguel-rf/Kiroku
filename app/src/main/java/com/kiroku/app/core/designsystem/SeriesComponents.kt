@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -142,7 +144,7 @@ private fun CoverCard(
             text = item.title,
             modifier = Modifier.padding(start = 6.dp, top = 6.dp, end = 6.dp),
             style = MaterialTheme.typography.titleSmall,
-            maxLines = 2,
+            maxLines = titleLines(),
             overflow = TextOverflow.Ellipsis,
         )
         if (item.supportingText != null) {
@@ -251,6 +253,9 @@ fun Tag(
         modifier
             // The space around the label belongs to it, so a finger can hit it.
             .then(if (onClick == null) Modifier else Modifier.minimumInteractiveComponentSize())
+            // Keeps the lines of a flow apart, also when large text makes them
+            // taller than that space.
+            .padding(vertical = 4.dp)
             .clip(CircleShape)
             .background(containerColor)
             .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
@@ -260,9 +265,15 @@ fun Tag(
     )
 }
 
+/** How many lines a title may take. Large text needs more of them for the same words. */
+@Composable
+@ReadOnlyComposable
+internal fun titleLines(): Int = if (LocalDensity.current.fontScale > LARGE_TEXT) 4 else 2
+
 internal const val COVER_ASPECT_RATIO = 0.69f
 internal val PAGE_PADDING = 16.dp
 internal val COVER_SPACING = 8.dp
 private val COVER_CARD_WIDTH = 140.dp
+private const val LARGE_TEXT = 1.3f
 private const val PLACEHOLDER_COUNT = 6
 private const val PULSE_MILLIS = 900

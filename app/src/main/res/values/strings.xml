@@ -97,8 +97,7 @@
     <string name="following_check_now">Check for new chapters</string>
     <string name="following_no_releases">No new chapters yet</string>
     <string name="following_last_check">Last checked: %1$s</string>
-    <string name="following_alerts_blocked">Notifications are turned off</string>
-    <string name="following_alerts_blocked_action">Allow them to get new chapter alerts</string>
+    <string name="following_alerts_blocked">Notifications are off, so you get no alerts for new chapters.</string>
     <plurals name="following_new_releases">
         <item quantity="one">%1$d new chapter</item>
         <item quantity="other">%1$d new chapters</item>

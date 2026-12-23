@@ -233,7 +233,7 @@ private fun ScoreBar(
         Text(
             text = score.score.toString(),
             modifier = Modifier.widthIn(min = 24.dp),
-            style = MaterialTheme.typography.labelLargeEmphasized,
+            style = MaterialTheme.typography.labelLarge,
         )
         Box(
             modifier =

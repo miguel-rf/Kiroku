@@ -3,6 +3,8 @@ package com.kiroku.app.core.designsystem
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,18 +28,29 @@ import androidx.compose.material3.TopAppBarState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kiroku.app.R
 
-/** The frame of a screen. The bar and what is behind the content share one quiet colour. */
+/** How much of a page lies below the system bar at the bottom. */
+private val LocalBottomInset = compositionLocalOf { 0.dp }
+
+/**
+ * The frame of a screen. The bar and what is behind the content share one quiet
+ * colour. The padding that [content] gets leaves out the system bar at the
+ * bottom: lists are drawn behind it and use [pagePadding] to end above it.
+ */
 @Composable
 fun PageScaffold(
     topBar: @Composable () -> Unit,
@@ -48,9 +61,27 @@ fun PageScaffold(
         modifier = modifier,
         topBar = topBar,
         containerColor = MaterialTheme.colorScheme.page,
-        content = content,
-    )
+    ) { padding ->
+        val direction = LocalLayoutDirection.current
+        CompositionLocalProvider(LocalBottomInset provides padding.calculateBottomPadding()) {
+            content(
+                PaddingValues(
+                    start = padding.calculateStartPadding(direction),
+                    top = padding.calculateTopPadding(),
+                    end = padding.calculateEndPadding(direction),
+                ),
+            )
+        }
+    }
 }
+
+/** The space around what scrolls on a page, so that its end can be scrolled clear of the system bar. */
+@Composable
+fun pagePadding(
+    sides: Dp = PAGE_PADDING,
+    top: Dp = 8.dp,
+    bottom: Dp = 24.dp,
+): PaddingValues = PaddingValues(start = sides, top = top, end = sides, bottom = bottom + LocalBottomInset.current)
 
 /**
  * Where a main screen has been scrolled to, with the title that shrinks along.
@@ -235,8 +266,8 @@ private fun BarTitle(
     Text(text = text, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 }
 
-/** A phone in landscape has no room for a large title. */
+/** Whether the window is as low as a phone in landscape, which has no room for large titles and covers. */
 @Composable
-private fun isWindowLow(): Boolean = LocalWindowInfo.current.containerDpSize.height < LOW_WINDOW_HEIGHT
+internal fun isWindowLow(): Boolean = LocalWindowInfo.current.containerDpSize.height < LOW_WINDOW_HEIGHT
 
 private val LOW_WINDOW_HEIGHT = 480.dp

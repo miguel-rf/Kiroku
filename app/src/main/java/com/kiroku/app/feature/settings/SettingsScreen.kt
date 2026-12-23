@@ -26,13 +26,13 @@ import androidx.compose.ui.unit.dp
 import com.kiroku.app.BuildConfig
 import com.kiroku.app.R
 import com.kiroku.app.core.designsystem.DetailRow
-import com.kiroku.app.core.designsystem.PAGE_PADDING
 import com.kiroku.app.core.designsystem.PageScaffold
 import com.kiroku.app.core.designsystem.RowGroup
 import com.kiroku.app.core.designsystem.ScreenTopBar
 import com.kiroku.app.core.designsystem.Section
 import com.kiroku.app.core.designsystem.SwitchRow
 import com.kiroku.app.core.designsystem.hasWallpaperColors
+import com.kiroku.app.core.designsystem.pagePadding
 import com.kiroku.app.core.network.KIROKU_CONTACT_URL
 import com.kiroku.app.core.settings.AppSettings
 import com.kiroku.app.data.repository.AccountState
@@ -67,7 +67,7 @@ fun SettingsScreen(
                 .padding(contentPadding)
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
                 .verticalScroll(rememberScrollState())
-                .padding(start = PAGE_PADDING, top = 8.dp, end = PAGE_PADDING, bottom = 32.dp),
+                .padding(pagePadding(bottom = 32.dp)),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             AccountSection(account = account, onSignIn = onSignIn, onSignOut = onSignOut)

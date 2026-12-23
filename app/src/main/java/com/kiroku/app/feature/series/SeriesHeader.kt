@@ -42,9 +42,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.kiroku.app.R
+import com.kiroku.app.core.designsystem.COVER_ASPECT_RATIO
 import com.kiroku.app.core.designsystem.SeriesCover
 import com.kiroku.app.core.designsystem.Tag
 import com.kiroku.app.core.designsystem.TagFlow
@@ -55,10 +55,13 @@ internal fun LazyListScope.compactHeader(
     content: SeriesDetailsUiModel,
     isFollowed: Boolean,
     actions: SeriesActions,
+    coverHeight: Dp,
     sidePadding: Dp,
 ) {
     part(COVER_KEY, sidePadding) {
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { HeaderCover(content) }
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            HeaderCover(content, height = coverHeight)
+        }
     }
     part(TITLE_KEY, sidePadding) { SeriesTitle(content, textAlign = TextAlign.Center) }
     part("header-actions", sidePadding) {
@@ -85,12 +88,13 @@ internal fun WideHeader(
     content: SeriesDetailsUiModel,
     isFollowed: Boolean,
     actions: SeriesActions,
+    coverHeight: Dp,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        HeaderCover(content)
+        HeaderCover(content, height = coverHeight)
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -110,12 +114,18 @@ internal fun WideHeader(
 }
 
 @Composable
-private fun HeaderCover(content: SeriesDetailsUiModel) {
+private fun HeaderCover(
+    content: SeriesDetailsUiModel,
+    height: Dp,
+) {
     val shape = MaterialTheme.shapes.extraLarge
     SeriesCover(
         url = content.coverUrl,
         contentDescription = stringResource(R.string.series_cover, content.title),
-        modifier = Modifier.shadow(elevation = 12.dp, shape = shape).size(COVER_SIZE),
+        modifier =
+        Modifier
+            .shadow(elevation = 12.dp, shape = shape)
+            .size(width = height * COVER_ASPECT_RATIO, height = height),
         shape = shape,
         missingCover = {
             Column(
@@ -363,5 +373,4 @@ private fun GenreTags(
 internal const val COVER_KEY = "cover"
 internal const val TITLE_KEY = "title"
 
-private val COVER_SIZE = DpSize(width = 224.dp, height = 325.dp)
 private val ACTIONS_WIDTH = 400.dp

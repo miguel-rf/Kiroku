@@ -3,7 +3,6 @@ package com.kiroku.app.feature.following
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -32,7 +31,6 @@ import com.kiroku.app.core.designsystem.InlineErrorBanner
 import com.kiroku.app.core.designsystem.MessagePane
 import com.kiroku.app.core.designsystem.NoticeBanner
 import com.kiroku.app.core.designsystem.OfflineBanner
-import com.kiroku.app.core.designsystem.PAGE_PADDING
 import com.kiroku.app.core.designsystem.PageScaffold
 import com.kiroku.app.core.designsystem.PageScrollState
 import com.kiroku.app.core.designsystem.ReconnectEffect
@@ -43,6 +41,7 @@ import com.kiroku.app.core.designsystem.SeriesRow
 import com.kiroku.app.core.designsystem.SettingsButton
 import com.kiroku.app.core.designsystem.TabTopBar
 import com.kiroku.app.core.designsystem.Tag
+import com.kiroku.app.core.designsystem.pagePadding
 import com.kiroku.app.core.designsystem.rememberPageScrollState
 import com.kiroku.app.core.model.FollowedSeries
 
@@ -135,7 +134,7 @@ private fun FollowedList(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         state = scrollState.list,
-        contentPadding = PaddingValues(start = PAGE_PADDING, top = 8.dp, end = PAGE_PADDING, bottom = 24.dp),
+        contentPadding = pagePadding(),
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     ) {
         if (state.isOffline) {
@@ -157,7 +156,7 @@ private fun FollowedList(
                     iconRes = R.drawable.ic_notifications_off,
                     action = {
                         BannerButton(
-                            text = stringResource(R.string.following_alerts_blocked_action),
+                            text = stringResource(R.string.action_open_settings),
                             onClick = actions.onOpenNotificationSettings,
                         )
                     },

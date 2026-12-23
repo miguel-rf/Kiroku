@@ -42,10 +42,12 @@ fun CoverCarousel(
     onSelected: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // On a phone in landscape the large covers would not fit on the screen.
+    val height = if (isWindowLow()) 208.dp else 300.dp
     HorizontalMultiBrowseCarousel(
         state = rememberCarouselState { items.size },
-        preferredItemWidth = LARGE_COVER_WIDTH,
-        modifier = modifier.fillMaxWidth().height(LARGE_COVER_HEIGHT),
+        preferredItemWidth = height * COVER_ASPECT_RATIO,
+        modifier = modifier.fillMaxWidth().height(height),
         itemSpacing = COVER_SPACING,
         contentPadding = PaddingValues(horizontal = PAGE_PADDING),
     ) { index ->
@@ -97,7 +99,7 @@ private fun CarouselItemScope.CarouselCover(
                 text = item.title,
                 color = MaterialTheme.colorScheme.primaryFixed,
                 style = MaterialTheme.typography.titleMediumEmphasized,
-                maxLines = 2,
+                maxLines = titleLines(),
                 overflow = TextOverflow.Ellipsis,
             )
             if (item.supportingText != null) {
@@ -121,6 +123,4 @@ private fun CarouselItemDrawInfo.titleAlpha(): Float {
     return ((largeness - FADED_AT) / (1f - FADED_AT)).coerceIn(0f, 1f)
 }
 
-private val LARGE_COVER_WIDTH = 208.dp
-private val LARGE_COVER_HEIGHT = 300.dp
 private const val FADED_AT = 0.6f

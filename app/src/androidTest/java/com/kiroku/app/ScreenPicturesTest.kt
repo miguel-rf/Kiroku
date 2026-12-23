@@ -2,22 +2,29 @@ package com.kiroku.app
 
 import android.app.UiAutomation
 import android.graphics.Bitmap
+import android.graphics.Color
+import android.os.Build
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.LayoutDirection
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -27,6 +34,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.navigation3.runtime.NavKey
+import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import coil3.EventListener
 import coil3.ImageLoader
@@ -38,6 +46,7 @@ import coil3.request.SuccessResult
 import com.kiroku.app.core.designsystem.KirokuTheme
 import com.kiroku.app.data.repository.AccountState
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -47,8 +56,10 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * Opens every screen with made-up content and takes a picture of it. The
  * pipeline keeps the pictures, so a design can be judged without a device at
- * hand. A screen that cannot be shown at all fails its test.
+ * hand. A screen that cannot be shown, or that has a control without a name for
+ * screen readers, fails its test.
  */
+@SdkSuppress(minSdkVersion = Build.VERSION_CODES.O)
 class ScreenPicturesTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
@@ -287,6 +298,7 @@ class ScreenPicturesTest {
         usesWallpaperColors: Boolean = false,
         override: DeviceConfigurationOverride = DeviceConfigurationOverride.FontScale(1f),
     ) {
+        setDark(false)
         composeRule.setContent {
             DeviceConfigurationOverride(override) {
                 // The devices of the pipeline run without animations. People see the app with them.
@@ -301,11 +313,21 @@ class ScreenPicturesTest {
         composeRule.onNode(hasText(text) and hasClickAction()).performClick()
     }
 
+    private fun setDark(isDark: Boolean) {
+        this.isDark = isDark
+        val activity = composeRule.activity
+        composeRule.runOnUiThread {
+            activity.enableEdgeToEdge(
+                statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { isDark },
+            )
+        }
+    }
+
     private fun takeInBothThemes(name: String) {
         take(name)
-        isDark = true
+        setDark(true)
         take("$name-dark")
-        isDark = false
+        setDark(false)
     }
 
     /** Takes a picture of each further page of a list. [within] names the pane it is in. */
@@ -332,13 +354,27 @@ class ScreenPicturesTest {
         settle()
         composeRule.waitUntil(timeoutMillis = 10_000L) { loadingImages.get() == 0 }
         settle()
+        assertEveryControlHasAName(name)
+        // Returns once the display shows everything up to here.
+        composeRule.onAllNodes(isRoot()).onFirst().captureToImage(timeoutMillis = 10_000L)
         val picture = checkNotNull(instrumentation.uiAutomation.takeScreenshot()) { "No picture of $name" }
         if (folder != null) {
             File(folder, "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
     }
 
-    /** Content arrives and covers fade in at their own pace, and the display is a moment behind the app. */
+    private fun assertEveryControlHasAName(picture: String) {
+        val nameless =
+            composeRule.onAllNodes(hasClickAction()).fetchSemanticsNodes().filterNot { node ->
+                val names =
+                    node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() } +
+                        node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.map { it.text }
+                names.any(String::isNotBlank)
+            }
+        assertEquals("Controls without a name in $picture", emptyList<Rect>(), nameless.map { it.boundsInWindow })
+    }
+
+    /** Content arrives and covers fade in at their own pace, which the test clock knows nothing about. */
     private fun settle() {
         composeRule.waitForIdle()
         SystemClock.sleep(SETTLE_MILLIS)

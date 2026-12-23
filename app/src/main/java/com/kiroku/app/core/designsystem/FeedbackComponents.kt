@@ -322,7 +322,10 @@ private fun CenteredPane(
     content: @Composable () -> Unit,
 ) {
     Column(
-        modifier = modifier.verticalScroll(rememberScrollState()).padding(32.dp),
+        modifier =
+        modifier
+            .verticalScroll(rememberScrollState())
+            .padding(pagePadding(sides = 32.dp, top = 32.dp, bottom = 32.dp)),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

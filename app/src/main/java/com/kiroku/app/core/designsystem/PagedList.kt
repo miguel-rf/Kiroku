@@ -4,7 +4,6 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -59,7 +58,7 @@ fun <T : Any> PagedList(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().nestedScroll(topBar),
                     state = listState,
-                    contentPadding = PaddingValues(start = PAGE_PADDING, top = 8.dp, end = PAGE_PADDING, bottom = 24.dp),
+                    contentPadding = pagePadding(),
                     verticalArrangement = Arrangement.spacedBy(spacing),
                 ) {
                     items(count = pages.itemCount, key = pages.itemKey(key)) { index ->

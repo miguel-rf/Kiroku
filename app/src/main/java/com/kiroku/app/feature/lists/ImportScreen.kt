@@ -32,12 +32,12 @@ import com.kiroku.app.core.designsystem.InlineErrorBanner
 import com.kiroku.app.core.designsystem.LoadingPane
 import com.kiroku.app.core.designsystem.MainButton
 import com.kiroku.app.core.designsystem.NoticeBanner
-import com.kiroku.app.core.designsystem.PAGE_PADDING
 import com.kiroku.app.core.designsystem.PageScaffold
 import com.kiroku.app.core.designsystem.ScreenTopBar
 import com.kiroku.app.core.designsystem.Section
 import com.kiroku.app.core.designsystem.TagFlow
 import com.kiroku.app.core.designsystem.ToggleChip
+import com.kiroku.app.core.designsystem.pagePadding
 import com.kiroku.app.core.designsystem.raisedFieldColors
 import com.kiroku.app.core.model.ReadingList
 import com.kiroku.app.data.repository.ReadingListRepository
@@ -101,7 +101,7 @@ private fun ImportForm(
         modifier =
         modifier
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = PAGE_PADDING, vertical = 8.dp)
+            .padding(pagePadding())
             .widthIn(max = FORM_WIDTH),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {

@@ -21,7 +21,9 @@ import com.kiroku.app.data.mapper.toProfile
 import com.kiroku.app.data.mapper.toReview
 import com.kiroku.app.data.mapper.toScoreVotes
 import com.kiroku.app.data.mapper.toSeriesRelease
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 
 class RemoteOnlineCatalogue(
     private val remoteDataSource: MangaUpdatesRemoteDataSource,
@@ -49,7 +51,9 @@ class RemoteOnlineCatalogue(
     }
 
     override suspend fun publisherCatalogue(publisherId: Long): PublisherCatalogue = publisherCatalogues.get(publisherId) {
-        remoteDataSource.getPublisherSeries(publisherId).toCatalogue()
+        val answer = remoteDataSource.getPublisherSeries(publisherId)
+        // Sorting out thousands of titles would hold up the screen.
+        withContext(Dispatchers.Default) { answer.toCatalogue() }
     }
 
     override fun releaseHistory(seriesId: Long): Flow<PagingData<SeriesRelease>> = remotePages(key = SeriesRelease::id) { page ->

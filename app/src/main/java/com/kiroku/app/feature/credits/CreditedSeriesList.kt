@@ -1,7 +1,6 @@
 package com.kiroku.app.feature.credits
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,8 +25,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.kiroku.app.R
 import com.kiroku.app.core.designsystem.DetailRow
-import com.kiroku.app.core.designsystem.PAGE_PADDING
 import com.kiroku.app.core.designsystem.QuietText
+import com.kiroku.app.core.designsystem.pagePadding
 import com.kiroku.app.core.designsystem.raisedFieldColors
 import com.kiroku.app.core.model.CreditedSeries
 
@@ -50,7 +49,7 @@ internal fun CreditedSeriesList(
         }
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(start = PAGE_PADDING, top = 8.dp, end = PAGE_PADDING, bottom = 24.dp),
+        contentPadding = pagePadding(),
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     ) {
         header()

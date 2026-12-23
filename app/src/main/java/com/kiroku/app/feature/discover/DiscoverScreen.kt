@@ -54,6 +54,7 @@ import com.kiroku.app.core.designsystem.SettingsButton
 import com.kiroku.app.core.designsystem.TabTopBar
 import com.kiroku.app.core.designsystem.Tag
 import com.kiroku.app.core.designsystem.TagFlow
+import com.kiroku.app.core.designsystem.pagePadding
 import com.kiroku.app.core.designsystem.raisedFieldColors
 import com.kiroku.app.core.designsystem.rememberPageScrollState
 import com.kiroku.app.core.model.Genres
@@ -113,7 +114,7 @@ fun DiscoverScreen(
             LazyColumn(
                 modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
                 state = scrollState.list,
-                contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp),
+                contentPadding = pagePadding(sides = 0.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(32.dp),
             ) {
                 if (state.isOffline) {

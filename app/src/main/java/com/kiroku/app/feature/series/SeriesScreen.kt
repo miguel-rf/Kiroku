@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
@@ -56,6 +53,7 @@ import com.kiroku.app.core.designsystem.RefreshBox
 import com.kiroku.app.core.designsystem.RefreshButton
 import com.kiroku.app.core.designsystem.Section
 import com.kiroku.app.core.designsystem.page
+import com.kiroku.app.core.designsystem.pagePadding
 import com.kiroku.app.core.model.ContentRestriction
 
 /** What can be done on the page of a series. */
@@ -244,19 +242,20 @@ private fun SeriesContent(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    val layoutDirection = LocalLayoutDirection.current
     val failedWhileOffline = state.isOffline && state.error == UiError.OFFLINE
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val useWideHeader = maxWidth >= WIDE_HEADER_MIN_WIDTH
         // Long lines are hard to read, so large windows get wider margins.
         val sidePadding = ((maxWidth - MAX_CONTENT_WIDTH) / 2).coerceAtLeast(MIN_SIDE_PADDING)
+        // The title below the cover has to be visible at first sight, also on a phone in landscape.
+        val coverHeight = (maxHeight / 2).coerceIn(MIN_COVER_HEIGHT, MAX_COVER_HEIGHT)
         if (content.coverUrl != null) {
             CoverBackdrop(
                 url = content.coverUrl,
                 modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(BACKDROP_HEIGHT)
+                    .height(coverHeight + BACKDROP_MARGIN)
                     // Moves and fades with the cover in front of it. Read while
                     // drawing, so scrolling does not compose the page again.
                     .graphicsLayer {
@@ -269,20 +268,14 @@ private fun SeriesContent(
         RefreshBox(
             isRefreshing = state.isRefreshing,
             onRefresh = actions.onRefresh,
-            // Nothing may hide behind the bar, or a keyboard or screen reader
-            // could move to something that cannot be seen.
-            modifier = Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding()),
+            // Only the backdrop goes behind the bar. Anything else there could
+            // be reached with a keyboard or screen reader without being seen.
+            modifier = Modifier.fillMaxSize().padding(contentPadding),
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 state = listState,
-                contentPadding =
-                PaddingValues(
-                    start = contentPadding.calculateStartPadding(layoutDirection),
-                    top = 8.dp,
-                    end = contentPadding.calculateEndPadding(layoutDirection),
-                    bottom = contentPadding.calculateBottomPadding() + 32.dp,
-                ),
+                contentPadding = pagePadding(sides = 0.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
                 if (state.isOffline) {
@@ -302,9 +295,11 @@ private fun SeriesContent(
                 }
 
                 if (useWideHeader) {
-                    part(WIDE_HEADER_KEY, sidePadding) { WideHeader(content, state.isFollowed, actions) }
+                    part(WIDE_HEADER_KEY, sidePadding) {
+                        WideHeader(content, state.isFollowed, actions, coverHeight)
+                    }
                 } else {
-                    compactHeader(content, state.isFollowed, actions, sidePadding)
+                    compactHeader(content, state.isFollowed, actions, coverHeight, sidePadding)
                 }
                 seriesDetails(
                     content = content,
@@ -437,4 +432,8 @@ private val KEYS_THROUGH_TITLE: Set<Any> =
 private val MIN_SIDE_PADDING = 16.dp
 private val MAX_CONTENT_WIDTH = 720.dp
 private val WIDE_HEADER_MIN_WIDTH = 560.dp
-private val BACKDROP_HEIGHT = 480.dp
+private val MIN_COVER_HEIGHT = 160.dp
+private val MAX_COVER_HEIGHT = 325.dp
+
+// Room for the bar above the cover, and for the colours to fade out below it.
+private val BACKDROP_MARGIN = 156.dp
