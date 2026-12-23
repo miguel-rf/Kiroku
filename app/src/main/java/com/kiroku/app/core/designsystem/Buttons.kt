@@ -50,7 +50,7 @@ fun MainButton(
     }
 }
 
-/** Continues what stands above it, so its words begin at the same edge. */
+/** An action that follows a text. Its words begin at the same edge as that text. */
 @Composable
 fun MoreButton(
     text: String,

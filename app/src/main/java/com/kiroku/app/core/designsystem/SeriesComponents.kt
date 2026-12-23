@@ -264,12 +264,16 @@ fun Tag(
     )
 }
 
-/** How many lines a title may take. Large text needs more of them for the same words. */
+/** How many lines a title may take. Large text needs more, and so do the narrow panes of a phone in landscape. */
 @Composable
 @ReadOnlyComposable
-internal fun titleLines(): Int = if (isTextLarge()) 4 else 2
+internal fun titleLines(): Int = when {
+    isTextLarge() -> 4
+    isWindowLow() -> 3
+    else -> 2
+}
 
-/** The same for the short line below the title on a cover. */
+/** The same for the short line that comes with the title of a cover. */
 @Composable
 @ReadOnlyComposable
 internal fun supportingLines(): Int = if (isTextLarge()) 2 else 1

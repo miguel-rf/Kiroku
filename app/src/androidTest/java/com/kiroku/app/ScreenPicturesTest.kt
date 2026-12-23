@@ -33,6 +33,8 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.navigation3.runtime.NavKey
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
@@ -47,6 +49,7 @@ import com.kiroku.app.core.designsystem.KirokuTheme
 import com.kiroku.app.data.repository.AccountState
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -127,10 +130,14 @@ class ScreenPicturesTest {
         tap("Search")
         take("search-start")
         composeRule.onNode(hasSetTextAction()).performTextInput("lighthouse")
+        // The keyboard needs a moment to open, if the device shows one at all.
+        settle()
         composeRule.onNode(hasSetTextAction()).performImeAction()
         composeRule.waitUntil(timeoutMillis = 10_000L) {
             composeRule.onAllNodes(hasText("Clockwork Harvest")).fetchSemanticsNodes().isNotEmpty()
         }
+        settle()
+        composeRule.waitUntil("the keyboard no longer covers the results", timeoutMillis = 10_000L) { !isKeyboardOpen() }
         takeInBothThemes("search-results")
         tap("Sort")
         take("search-sort")
@@ -309,6 +316,11 @@ class ScreenPicturesTest {
         }
     }
 
+    private fun isKeyboardOpen(): Boolean = composeRule.runOnUiThread {
+        val insets = ViewCompat.getRootWindowInsets(composeRule.activity.window.decorView)
+        insets?.isVisible(WindowInsetsCompat.Type.ime()) == true
+    }
+
     private fun tap(text: String) {
         composeRule.onNode(hasText(text) and hasClickAction()).performClick()
     }
@@ -339,7 +351,9 @@ class ScreenPicturesTest {
         repeat(pages) { index ->
             val list = composeRule.onAllNodes(isScrollableIn(within)).onFirst()
             val pageHeight = list.fetchSemanticsNode().size.height * 0.85f
-            list.performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> scrollBy(0f, pageHeight) }
+            list.performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy ->
+                assertTrue("$name does not scroll", scrollBy(0f, pageHeight))
+            }
             take("$name-${index + 2}")
         }
     }

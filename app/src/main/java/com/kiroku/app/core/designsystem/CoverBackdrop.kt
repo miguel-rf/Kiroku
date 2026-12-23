@@ -34,7 +34,9 @@ fun CoverBackdrop(
                 .data(url)
                 // A few pixels hold all the colours. Stretched they are soft by
                 // themselves, also below Android 12, which cannot blur.
-                .size(width = 32, height = 46)
+                .size(width = 16, height = 23)
+                // Otherwise the sharp cover in memory would be used here too.
+                .memoryCacheKeyExtra("use", "backdrop")
                 .crossfade(true)
                 .build()
         }

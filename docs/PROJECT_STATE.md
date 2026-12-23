@@ -37,6 +37,8 @@ one.
   - The number on the Following tab made the whole app redraw during every check for
     new chapters.
   - The predictive Back gesture of Android 13 was not turned on.
+  - On Android 7 and 8 the keyboard opened again after every search and covered the
+    results. The first run on Android 7 showed it.
 - **Pictures.** `ScreenPicturesTest` keeps pictures of every screen. They showed what no
   other test can see, for example a tab label broken in the middle of a word at 200%
   text. TESTING.md says where to find them.

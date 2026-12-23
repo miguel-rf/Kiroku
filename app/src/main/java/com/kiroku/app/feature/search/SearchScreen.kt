@@ -1,5 +1,6 @@
 package com.kiroku.app.feature.search
 
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,9 +32,12 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -86,11 +90,12 @@ fun SearchScreen(
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
+    val fieldFocus = remember { FieldFocus() }
     // Committing to a query or a result means typing is over, so the keyboard
     // should stop covering the results.
     val dismissKeyboard: () -> Unit = {
         keyboardController?.hide()
-        focusManager.clearFocus()
+        fieldFocus.clear(focusManager)
     }
 
     ReconnectEffect(isOffline = state.isOffline, onReconnect = results::retry)
@@ -111,6 +116,7 @@ fun SearchScreen(
                     onSubmitQuery()
                 },
                 onOpenSettings = onOpenSettings,
+                fieldFocus = fieldFocus,
             )
         },
     ) { contentPadding ->
@@ -163,6 +169,22 @@ fun SearchScreen(
     }
 }
 
+/**
+ * Before Android 9, the system passes a cleared focus on to the first field it finds.
+ * That would be the search field again, and its keyboard would open once more. So the
+ * field must not take the focus while it is being cleared.
+ */
+private class FieldFocus {
+    var isAllowed = true
+        private set
+
+    fun clear(focusManager: FocusManager) {
+        isAllowed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+        focusManager.clearFocus()
+        isAllowed = true
+    }
+}
+
 /** The bar of this screen is the search field itself. A title would only say the same once more. */
 @Composable
 private fun SearchBar(
@@ -171,6 +193,7 @@ private fun SearchBar(
     onQueryChanged: (String) -> Unit,
     onSubmitQuery: () -> Unit,
     onOpenSettings: () -> Unit,
+    fieldFocus: FieldFocus,
 ) {
     Row(
         modifier =
@@ -186,7 +209,7 @@ private fun SearchBar(
             isSearching = isSearching,
             onQueryChanged = onQueryChanged,
             onSubmitQuery = onSubmitQuery,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).focusProperties { canFocus = fieldFocus.isAllowed },
         )
         SettingsButton(onClick = onOpenSettings)
     }

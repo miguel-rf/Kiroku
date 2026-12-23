@@ -122,11 +122,8 @@ private fun ReviewCard(
             )
             when (text) {
                 null -> MoreButton(text = stringResource(R.string.review_read_all), onClick = onReadAll)
-
                 SectionState.Loading -> LoadingPart(R.string.review_text_loading)
-
                 is SectionState.Failed -> SectionError(error = text.error, onRetry = onReadAll)
-
                 is SectionState.Loaded -> Unit
             }
             QuietText(

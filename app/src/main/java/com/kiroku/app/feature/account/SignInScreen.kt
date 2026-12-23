@@ -15,11 +15,9 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecureTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -43,6 +41,7 @@ import com.kiroku.app.R
 import com.kiroku.app.core.common.UiError
 import com.kiroku.app.core.designsystem.BarButton
 import com.kiroku.app.core.designsystem.MainButton
+import com.kiroku.app.core.designsystem.MoreButton
 import com.kiroku.app.core.designsystem.PageScaffold
 import com.kiroku.app.core.designsystem.QuietText
 import com.kiroku.app.core.designsystem.ScreenTopBar
@@ -171,12 +170,7 @@ private fun PasswordField(
 private fun RegisterLink() {
     // The API cannot create accounts, so this leads to the website.
     val openLink = rememberLinkOpener()
-    TextButton(
-        onClick = { openLink(WEBSITE_URL) },
-        shapes = ButtonDefaults.shapes(),
-    ) {
-        Text(stringResource(R.string.sign_in_register))
-    }
+    MoreButton(text = stringResource(R.string.sign_in_register), onClick = { openLink(WEBSITE_URL) })
 }
 
 private const val WEBSITE_URL = "https://www.mangaupdates.com"
