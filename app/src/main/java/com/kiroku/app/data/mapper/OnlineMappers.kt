@@ -2,17 +2,22 @@ package com.kiroku.app.data.mapper
 
 import com.kiroku.app.core.common.markdownToPlainText
 import com.kiroku.app.core.model.CreditedSeries
+import com.kiroku.app.core.model.ListEntry
 import com.kiroku.app.core.model.Magazine
 import com.kiroku.app.core.model.OfficialSource
 import com.kiroku.app.core.model.PublisherCatalogue
 import com.kiroku.app.core.model.PublisherProfile
+import com.kiroku.app.core.model.ReadingList
 import com.kiroku.app.core.model.Review
 import com.kiroku.app.core.model.ReviewScores
 import com.kiroku.app.core.model.ScoreVotes
 import com.kiroku.app.core.model.SeriesRelease
 import com.kiroku.app.core.network.CreditedSeriesDto
+import com.kiroku.app.core.network.ListEntryDto
+import com.kiroku.app.core.network.ListResultDto
 import com.kiroku.app.core.network.PublisherProfileDto
 import com.kiroku.app.core.network.PublisherSeriesDto
+import com.kiroku.app.core.network.ReadingListDto
 import com.kiroku.app.core.network.ReleaseResultDto
 import com.kiroku.app.core.network.ReviewDto
 import com.kiroku.app.core.network.ReviewRecordDto
@@ -109,5 +114,34 @@ fun ScoreVotesListDto.toScoreVotes(): List<ScoreVotes> = rainbow
         val votes = entry.count.nonNegativeOrNull()
         if (score == null || votes == null) null else ScoreVotes(score = score, votes = votes)
     }.sortedByDescending { it.score }
+
+// The standard lists are numbered from zero, so only a missing number is unusable.
+fun List<ReadingListDto>.toReadingLists(): List<ReadingList> = mapNotNull { list ->
+    val title = list.title.cleanText()
+    if (list.listId == null || title == null) null else ReadingList(id = list.listId, title = title)
+}
+
+fun ListResultDto.toListEntry(): ListEntry? {
+    val entry = record?.toListEntry() ?: return null
+    val series = metadata?.series
+    return entry.copy(
+        rating = metadata?.userRating?.takeIf { it > 0.0 },
+        coverUrl = series?.image?.url?.thumb.httpsUrlOrNull() ?: series?.image?.url?.original.httpsUrlOrNull(),
+        latestChapter = series?.latestChapter.positiveOrNull(),
+        genres = series?.genreNames().orEmpty(),
+    )
+}
+
+fun ListEntryDto.toListEntry(): ListEntry? {
+    val seriesId = series?.id.positiveLongOrNull()
+    if (seriesId == null || listId == null) return null
+    return ListEntry(
+        seriesId = seriesId,
+        title = series?.title.orEmpty().trim(),
+        listId = listId,
+        chapter = status?.chapter.nonNegativeOrNull(),
+        volume = status?.volume.nonNegativeOrNull(),
+    )
+}
 
 private const val YEAR_LENGTH = 4

@@ -20,6 +20,9 @@ import com.kiroku.app.feature.discover.DiscoverViewModel
 import com.kiroku.app.feature.following.FollowingActions
 import com.kiroku.app.feature.following.FollowingScreen
 import com.kiroku.app.feature.following.FollowingViewModel
+import com.kiroku.app.feature.lists.ListsActions
+import com.kiroku.app.feature.lists.ListsScreen
+import com.kiroku.app.feature.lists.ListsViewModel
 import com.kiroku.app.feature.search.SearchScreen
 import com.kiroku.app.feature.search.SearchViewModel
 
@@ -38,11 +41,13 @@ internal fun rememberTabScreen(
     val discover = rememberDiscoverTab(container, onOpen)
     val search = rememberSearchTab(container, selectedSeriesId, onOpen)
     val following = rememberFollowingTab(container, followingViewModel, selectedSeriesId, onOpen)
+    val lists = rememberListsTab(container, selectedSeriesId, onOpen)
     return { tab ->
         when (tab) {
             DiscoverRoute -> discover()
             SearchRoute -> search()
             FollowingRoute -> following()
+            ListsRoute -> lists()
         }
     }
 }
@@ -155,6 +160,54 @@ private fun rememberFollowingTab(
                 onOpenNotificationSettings = { context.openNotificationSettings() },
             ),
             listState = listState,
+        )
+    }
+}
+
+@Composable
+private fun rememberListsTab(
+    container: AppContainer,
+    selectedSeriesId: Long?,
+    onOpen: (NavKey) -> Unit,
+): @Composable () -> Unit {
+    val listsViewModel: ListsViewModel = viewModel(factory = remember(container) { listsFactory(container) })
+    return {
+        // Collected here and not above, so nothing asks for the account before
+        // the tab is opened.
+        val state by listsViewModel.uiState.collectAsStateWithLifecycle()
+        val entries = listsViewModel.entries.collectAsLazyPagingItems()
+        ListsScreen(
+            state = state,
+            entries = entries,
+            selectedSeriesId = selectedSeriesId,
+            actions =
+            ListsActions(
+                onSignIn = { onOpen(SignInRoute) },
+                onSignOut = listsViewModel::signOut,
+                onListSelected = listsViewModel::selectList,
+                onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
+                onChapterChanged = listsViewModel::setChapter,
+                onRefresh = {
+                    listsViewModel.reload()
+                    entries.refresh()
+                },
+                onReconnected = listsViewModel::retryFailed,
+                onImport = { onOpen(ImportRoute) },
+                onDismissError = listsViewModel::dismissError,
+                onOpenSettings = { onOpen(SettingsRoute) },
+            ),
+        )
+    }
+}
+
+private fun listsFactory(container: AppContainer) = viewModelFactory {
+    initializer {
+        ListsViewModel(
+            accountRepository = container.accountRepository,
+            listRepository = container.readingLists,
+            progress = container.readingProgress,
+            networkMonitor = container.networkMonitor,
+            settings = container.settings,
         )
     }
 }

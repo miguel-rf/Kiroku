@@ -3,9 +3,12 @@ package com.kiroku.app
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -20,6 +23,8 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.kiroku.app.alerts.rememberNotificationRequest
+import com.kiroku.app.feature.account.SignInScreen
+import com.kiroku.app.feature.account.SignInViewModel
 import com.kiroku.app.feature.browse.BrowseScreen
 import com.kiroku.app.feature.browse.BrowseViewModel
 import com.kiroku.app.feature.credits.AuthorScreen
@@ -30,9 +35,14 @@ import com.kiroku.app.feature.credits.PublisherViewModel
 import com.kiroku.app.feature.discover.titleRes
 import com.kiroku.app.feature.history.ReleaseHistoryScreen
 import com.kiroku.app.feature.history.ReleaseHistoryViewModel
+import com.kiroku.app.feature.lists.ImportActions
+import com.kiroku.app.feature.lists.ImportScreen
+import com.kiroku.app.feature.lists.ImportViewModel
 import com.kiroku.app.feature.reviews.ReviewsScreen
 import com.kiroku.app.feature.reviews.ReviewsViewModel
 import com.kiroku.app.feature.search.SeriesFilterActions
+import com.kiroku.app.feature.series.MyListActions
+import com.kiroku.app.feature.series.MyListViewModel
 import com.kiroku.app.feature.series.SeriesActions
 import com.kiroku.app.feature.series.SeriesExtrasViewModel
 import com.kiroku.app.feature.series.SeriesScreen
@@ -40,6 +50,7 @@ import com.kiroku.app.feature.series.SeriesSelectionPrompt
 import com.kiroku.app.feature.series.SeriesViewModel
 import com.kiroku.app.feature.settings.SettingsScreen
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.launch
 
 /**
  * Shows the top of the back stack. With one pane this includes the main
@@ -83,6 +94,7 @@ internal fun AppNavDisplay(
             entry<DiscoverRoute> { route -> tabEntry(route) }
             entry<SearchRoute> { route -> tabEntry(route) }
             entry<FollowingRoute> { route -> tabEntry(route) }
+            entry<ListsRoute> { route -> tabEntry(route) }
             entry<SeriesRoute> { route ->
                 SeriesEntry(
                     route = route,
@@ -145,10 +157,39 @@ internal fun AppNavDisplay(
                     onBack = backAction(route),
                 )
             }
+            entry<SignInRoute> { route ->
+                SignInEntry(
+                    container = container,
+                    onBack = { backStack.closeIfOnTop(route) },
+                )
+            }
+            entry<ImportRoute> { route ->
+                val factory =
+                    remember(container) {
+                        viewModelFactory { initializer { ImportViewModel(container.readingLists) } }
+                    }
+                val importViewModel: ImportViewModel = viewModel(factory = factory)
+                val state by importViewModel.uiState.collectAsStateWithLifecycle()
+                ImportScreen(
+                    state = state,
+                    actions =
+                    ImportActions(
+                        onListSelected = importViewModel::selectList,
+                        onImport = importViewModel::importTitles,
+                        onRetryLists = importViewModel::loadLists,
+                    ),
+                    onBack = { backStack.closeIfOnTop(route) },
+                )
+            }
             entry<SettingsRoute> { route ->
+                val scope = rememberCoroutineScope()
                 val settings by container.settings.current.collectAsStateWithLifecycle()
+                val account by container.accountRepository.state.collectAsStateWithLifecycle(initialValue = null)
                 SettingsScreen(
                     settings = settings,
+                    account = account,
+                    onSignIn = { backStack.openOnTop(SignInRoute) },
+                    onSignOut = { scope.launch { container.accountRepository.signOut() } },
                     onShowAdultTitlesChanged = container.settings::setShowAdultTitles,
                     onChapterAlertsChanged = container.settings::setChapterAlerts,
                     onBack = { backStack.closeIfOnTop(route) },
@@ -156,6 +197,27 @@ internal fun AppNavDisplay(
             }
         },
         modifier = Modifier.fillMaxSize(),
+    )
+}
+
+@Composable
+private fun SignInEntry(
+    container: AppContainer,
+    onBack: () -> Unit,
+) {
+    val factory =
+        remember(container) { viewModelFactory { initializer { SignInViewModel(container.accountRepository) } } }
+    val signInViewModel: SignInViewModel = viewModel(factory = factory)
+    val state by signInViewModel.uiState.collectAsStateWithLifecycle()
+    val currentOnBack by rememberUpdatedState(onBack)
+    // Whatever asked for signing in is still below this screen.
+    LaunchedEffect(state.isSignedIn) {
+        if (state.isSignedIn) currentOnBack()
+    }
+    SignInScreen(
+        state = state,
+        onSignIn = signInViewModel::signIn,
+        onBack = onBack,
     )
 }
 
@@ -191,6 +253,9 @@ private fun SeriesEntry(
     val extrasViewModel: SeriesExtrasViewModel =
         viewModel(factory = remember(route, container) { seriesExtrasFactory(route, container) })
     val extras by extrasViewModel.sections.collectAsStateWithLifecycle()
+    val myListViewModel: MyListViewModel =
+        viewModel(factory = remember(route, container) { myListFactory(route, container) })
+    val myList by myListViewModel.uiState.collectAsStateWithLifecycle()
     SeriesScreen(
         state = state,
         actions =
@@ -212,10 +277,23 @@ private fun SeriesEntry(
             onScoreVotesNeeded = extrasViewModel::loadScoreVotes,
             onHistoryOpened = { onOpen(ReleaseHistoryRoute(route.seriesId)) },
             onReviewsOpened = { onOpen(ReviewsRoute(route.seriesId)) },
-            onReconnected = extrasViewModel::retryFailed,
+            onReconnected = {
+                extrasViewModel.retryFailed()
+                myListViewModel.retryFailed()
+            },
+            myList =
+            MyListActions(
+                onLoad = myListViewModel::load,
+                onListSelected = myListViewModel::moveTo,
+                onRemove = myListViewModel::removeFromList,
+                onChapterChanged = myListViewModel::setChapter,
+                onRatingChanged = myListViewModel::setRating,
+                onDismissError = myListViewModel::dismissError,
+            ),
         ),
         showBackButton = showBackButton,
         extras = extras,
+        myList = myList,
     )
 }
 
@@ -325,6 +403,20 @@ private fun BrowseRoute.title(): String = when {
     year != null -> year.toString()
     magazine != null -> magazine
     else -> stringResource(R.string.discover_title)
+}
+
+private fun myListFactory(
+    route: SeriesRoute,
+    container: AppContainer,
+) = viewModelFactory {
+    initializer {
+        MyListViewModel(
+            seriesId = route.seriesId,
+            accountRepository = container.accountRepository,
+            listRepository = container.readingLists,
+            progress = container.readingProgress,
+        )
+    }
 }
 
 private fun seriesExtrasFactory(

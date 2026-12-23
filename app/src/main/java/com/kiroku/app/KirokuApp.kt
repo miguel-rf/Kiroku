@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Search
@@ -194,6 +195,7 @@ private enum class TopLevelTab(
     DISCOVER(DiscoverRoute, Icons.Outlined.Explore, R.string.discover_title),
     SEARCH(SearchRoute, Icons.Outlined.Search, R.string.search_title),
     FOLLOWING(FollowingRoute, Icons.Outlined.NotificationsNone, R.string.following_title),
+    LISTS(ListsRoute, Icons.AutoMirrored.Outlined.FormatListBulleted, R.string.lists_title),
 }
 
 private val LIST_PANE_WIDTH = 400.dp

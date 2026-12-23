@@ -289,7 +289,7 @@ private val UiError.titleRes: Int
         }
 
 @get:StringRes
-private val UiError.messageRes: Int
+internal val UiError.messageRes: Int
     get() =
         when (this) {
             UiError.OFFLINE -> R.string.error_offline_message

@@ -17,6 +17,10 @@ data object SearchRoute : TopLevelRoute
 @Serializable
 data object FollowingRoute : TopLevelRoute
 
+/** The reading lists of a MangaUpdates account. */
+@Serializable
+data object ListsRoute : TopLevelRoute
+
 @Serializable
 data class SeriesRoute(
     val seriesId: Long,
@@ -69,6 +73,13 @@ data class ReleaseHistoryRoute(
 data class ReviewsRoute(
     val seriesId: Long,
 ) : NavKey
+
+@Serializable
+data object SignInRoute : NavKey
+
+/** Adding many series to a reading list from pasted titles. */
+@Serializable
+data object ImportRoute : NavKey
 
 @Serializable
 data object SettingsRoute : NavKey

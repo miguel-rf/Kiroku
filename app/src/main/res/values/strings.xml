@@ -10,11 +10,14 @@
     <string name="action_close">Close</string>
     <string name="action_follow">Follow</string>
     <string name="action_following">Following</string>
+    <string name="action_more">More</string>
     <string name="action_open_in_browser">Open on MangaUpdates</string>
     <string name="action_open_settings">Open settings</string>
     <string name="action_refresh">Refresh</string>
     <string name="action_retry">Try again</string>
     <string name="action_share">Share</string>
+    <string name="action_sign_in">Sign in</string>
+    <string name="action_sign_out">Sign out</string>
     <!-- The quotes keep the outer spaces, which Android otherwise strips. -->
     <string name="list_separator">", "</string>
     <string name="metadata_separator">" · "</string>
@@ -121,8 +124,8 @@
     <string name="error_offline_message">Reconnect and try again. Saved content remains available.</string>
     <string name="error_timeout_title">The request timed out</string>
     <string name="error_timeout_message">MangaUpdates took too long to respond.</string>
-    <string name="error_authentication_title">Session expired</string>
-    <string name="error_authentication_message">Sign in again to continue.</string>
+    <string name="error_authentication_title">Sign-in needed</string>
+    <string name="error_authentication_message">MangaUpdates shows or changes this only for signed-in members.</string>
     <string name="error_permission_title">Access denied</string>
     <string name="error_permission_message">This account cannot perform that action.</string>
     <string name="error_rate_limit_title">Too many requests</string>
@@ -226,7 +229,57 @@
     <string name="publisher_load_list">Load the list</string>
     <string name="publisher_adult_note">MangaUpdates does not say here which titles are adult, so some can appear by name. Their pages stay hidden.</string>
 
+    <string name="sign_in_title">Sign in to MangaUpdates</string>
+    <string name="sign_in_explanation">Use the same name and password as on the MangaUpdates website.</string>
+    <string name="sign_in_username">User name</string>
+    <string name="sign_in_password">Password</string>
+    <string name="sign_in_show_password">Show password</string>
+    <string name="sign_in_hide_password">Hide password</string>
+    <string name="sign_in_refused">MangaUpdates did not accept this name and password.</string>
+    <string name="sign_in_privacy">Your password is sent to MangaUpdates and never saved. Kiroku keeps only the session it gets back, encrypted on this device.</string>
+    <string name="sign_in_register">Create an account on the website</string>
+
+    <string name="lists_title">My lists</string>
+    <string name="lists_loading">Loading your lists</string>
+    <string name="lists_empty">This list is empty</string>
+    <string name="lists_signed_out_title">Your reading lists</string>
+    <string name="lists_signed_out_message">Sign in with your MangaUpdates account to see your lists, count chapters, and rate series. Everything else in Kiroku works without an account.</string>
+    <string name="lists_expired_title">You were signed out</string>
+    <string name="lists_expired_message">MangaUpdates ended your session. This also happens when you sign out on another device. Sign in again to go on.</string>
+    <string name="lists_hidden_entry">A title that is hidden by your settings</string>
+    <string name="lists_progress">Chapter %1$d</string>
+    <string name="lists_progress_of">Chapter %1$d of %2$d</string>
+    <string name="lists_plus_one">+1</string>
+    <string name="lists_read_next">Mark chapter %1$d of %2$s as read</string>
+
+    <string name="my_list_title">My list</string>
+    <string name="my_list_add">Add to a list</string>
+    <string name="my_list_unknown">One of your lists</string>
+    <string name="my_list_change">Tap to move or remove</string>
+    <string name="my_list_remove">Remove from my lists</string>
+    <string name="my_list_remove_title">Remove this series?</string>
+    <string name="my_list_remove_message">MangaUpdates then forgets which chapter you were on.</string>
+    <string name="my_list_chapter_back">One chapter back</string>
+    <string name="my_list_chapter_next">One chapter further</string>
+    <string name="my_list_no_rating">Rate this series</string>
+    <string name="my_list_rating">Your score: %1$.1f</string>
+    <string name="my_list_remove_rating">Remove my score</string>
+
+    <string name="import_title">Import titles</string>
+    <string name="import_explanation">Paste one title per line. MangaUpdates looks for each one and adds the series it recognises.</string>
+    <string name="import_target">Add to</string>
+    <string name="import_titles">Titles</string>
+    <string name="import_count">%1$d of %2$d titles</string>
+    <string name="import_action">Import</string>
+    <plurals name="import_done">
+        <item quantity="one">%1$d title was sent. Look through the list to see whether it was recognised.</item>
+        <item quantity="other">%1$d titles were sent. Look through the list to see which ones were recognised.</item>
+    </plurals>
+
     <string name="settings_title">Settings</string>
+    <string name="settings_account">Account</string>
+    <string name="settings_signed_in">Signed in as %1$s. Your session on the website stays open.</string>
+    <string name="settings_signed_out">Use your MangaUpdates reading lists. Everything else works without an account.</string>
     <string name="settings_content">Content</string>
     <string name="settings_adult_title">Show adult titles</string>
     <string name="settings_adult_description">Titles tagged Adult, Hentai, or Smut stay hidden while this is off.</string>

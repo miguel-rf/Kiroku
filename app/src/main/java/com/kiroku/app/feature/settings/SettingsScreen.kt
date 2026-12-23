@@ -38,10 +38,14 @@ import com.kiroku.app.R
 import com.kiroku.app.core.designsystem.ScreenTopBar
 import com.kiroku.app.core.network.KIROKU_CONTACT_URL
 import com.kiroku.app.core.settings.AppSettings
+import com.kiroku.app.data.repository.AccountState
 
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
+    account: AccountState?,
+    onSignIn: () -> Unit,
+    onSignOut: () -> Unit,
     onShowAdultTitlesChanged: (Boolean) -> Unit,
     onChapterAlertsChanged: (Boolean) -> Unit,
     onBack: (() -> Unit)?,
@@ -64,6 +68,21 @@ fun SettingsScreen(
                 .padding(contentPadding)
                 .padding(bottom = 24.dp),
         ) {
+            SettingsHeading(stringResource(R.string.settings_account))
+            if (account is AccountState.SignedIn) {
+                ActionRow(
+                    title = stringResource(R.string.action_sign_out),
+                    description = stringResource(R.string.settings_signed_in, account.username),
+                    onClick = onSignOut,
+                )
+            } else {
+                ActionRow(
+                    title = stringResource(R.string.action_sign_in),
+                    description = stringResource(R.string.settings_signed_out),
+                    onClick = onSignIn,
+                )
+            }
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
             SettingsHeading(stringResource(R.string.settings_content))
             SwitchRow(
                 title = stringResource(R.string.settings_adult_title),
@@ -83,15 +102,17 @@ fun SettingsScreen(
             )
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
             SettingsHeading(stringResource(R.string.settings_about))
-            LinkRow(
+            ActionRow(
                 title = stringResource(R.string.unofficial_attribution),
                 description = stringResource(R.string.series_data_credit),
                 onClick = { openPage(MANGA_UPDATES_HOME_URL) },
+                opensBrowser = true,
             )
-            LinkRow(
+            ActionRow(
                 title = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
                 description = stringResource(R.string.settings_contact),
                 onClick = { openPage(KIROKU_CONTACT_URL) },
+                opensBrowser = true,
             )
         }
     }
@@ -157,26 +178,29 @@ private fun SwitchRow(
 }
 
 @Composable
-private fun LinkRow(
+private fun ActionRow(
     title: String,
     description: String,
     onClick: () -> Unit,
+    opensBrowser: Boolean = false,
 ) {
     Row(
         modifier =
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RowText(title = title, description = description, modifier = Modifier.weight(1f))
-        Icon(
-            imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (opensBrowser) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

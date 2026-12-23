@@ -16,10 +16,12 @@ import com.kiroku.app.core.designsystem.KirokuTheme
 import com.kiroku.app.core.model.Contributor
 import com.kiroku.app.core.model.CreditedSeries
 import com.kiroku.app.core.model.FollowedSeries
+import com.kiroku.app.core.model.ListEntry
 import com.kiroku.app.core.model.OfficialSource
 import com.kiroku.app.core.model.Publisher
 import com.kiroku.app.core.model.PublisherCatalogue
 import com.kiroku.app.core.model.PublisherProfile
+import com.kiroku.app.core.model.ReadingList
 import com.kiroku.app.core.model.RecentSearch
 import com.kiroku.app.core.model.Review
 import com.kiroku.app.core.model.ScoreVotes
@@ -32,9 +34,15 @@ import com.kiroku.app.core.network.FailureKind
 import com.kiroku.app.core.network.NetworkMonitor
 import com.kiroku.app.core.settings.AppSettings
 import com.kiroku.app.core.settings.SettingsStore
+import com.kiroku.app.data.repository.AccountRepository
+import com.kiroku.app.data.repository.AccountState
 import com.kiroku.app.data.repository.CatalogueRepository
 import com.kiroku.app.data.repository.FollowRepository
 import com.kiroku.app.data.repository.OnlineCatalogue
+import com.kiroku.app.data.repository.ReadingListRepository
+import com.kiroku.app.data.repository.ReadingProgress
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -124,6 +132,17 @@ class KirokuAppJourneyTest {
         assertCachedDetailsDisplayed()
     }
 
+    @Test
+    fun listsTab_offersToSignInWithoutAskingForAnything() {
+        setAppContent(container(JourneyRepository()))
+
+        composeRule.onNode(hasText("My lists") and hasClickAction()).performClick()
+        composeRule.onNode(hasText("Your reading lists")).assertIsDisplayed()
+        composeRule.onNode(hasText("Sign in") and hasClickAction()).performClick()
+
+        composeRule.onNode(hasText("Password")).assertIsDisplayed()
+    }
+
     private fun setAppContent(container: AppContainer) {
         composeRule.setContent { AppUnderTest(container) }
     }
@@ -201,6 +220,9 @@ class KirokuAppJourneyTest {
 
                 override suspend fun scoreVotes(seriesId: Long): List<ScoreVotes> = emptyList()
             }
+        override val accountRepository: AccountRepository = SignedOutAccount()
+        override val readingLists: ReadingListRepository = NoReadingLists()
+        override val readingProgress = ReadingProgress(CoroutineScope(Dispatchers.Default), readingLists)
         override val networkMonitor: NetworkMonitor =
             object : NetworkMonitor {
                 override val isOnline: Flow<Boolean> = isOnline
@@ -315,6 +337,59 @@ class KirokuAppJourneyTest {
                 throw AppFailure(FailureKind.OFFLINE, "Device validation offline fixture")
             }
         }
+    }
+
+    private class SignedOutAccount : AccountRepository {
+        override val state: Flow<AccountState> = flowOf(AccountState.SignedOut())
+
+        override suspend fun signIn(
+            username: String,
+            password: String,
+        ) = Unit
+
+        override suspend fun signOut() = Unit
+    }
+
+    /** Nobody signs in here, so no list may ever be asked for. */
+    private class NoReadingLists : ReadingListRepository {
+        override val membershipChanges = MutableStateFlow(0)
+
+        override suspend fun lists(force: Boolean): List<ReadingList> = notExpected()
+
+        override fun entries(listId: Long): Flow<PagingData<ListEntry>> = notExpected()
+
+        override suspend fun entry(seriesId: Long): ListEntry? = notExpected()
+
+        override suspend fun add(
+            seriesId: Long,
+            listId: Long,
+        ) = notExpected()
+
+        override suspend fun move(
+            entry: ListEntry,
+            listId: Long,
+        ) = notExpected()
+
+        override suspend fun remove(seriesId: Long) = notExpected()
+
+        override suspend fun setChapter(
+            entry: ListEntry,
+            chapter: Int,
+        ) = notExpected()
+
+        override suspend fun rating(seriesId: Long): Double? = notExpected()
+
+        override suspend fun setRating(
+            seriesId: Long,
+            rating: Double?,
+        ) = notExpected()
+
+        override suspend fun importTitles(
+            listId: Long,
+            titles: List<String>,
+        ) = notExpected()
+
+        private fun notExpected(): Nothing = error("Requested without an account")
     }
 
     private class JourneyFollowRepository : FollowRepository {

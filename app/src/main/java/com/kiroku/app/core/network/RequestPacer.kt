@@ -65,7 +65,8 @@ class RequestPacer(
     }
 }
 
-private fun elapsedSinceNow(): () -> Long {
+/** A clock that starts at zero and, unlike the time of day, never jumps. */
+internal fun elapsedSinceNow(): () -> Long {
     val startNanos = System.nanoTime()
     return { TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos) }
 }

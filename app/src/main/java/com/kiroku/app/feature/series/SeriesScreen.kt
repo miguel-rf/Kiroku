@@ -75,6 +75,7 @@ class SeriesActions(
     val onHistoryOpened: () -> Unit = {},
     val onReviewsOpened: () -> Unit = {},
     val onReconnected: () -> Unit = {},
+    val myList: MyListActions = MyListActions(),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -85,6 +86,7 @@ fun SeriesScreen(
     showBackButton: Boolean,
     modifier: Modifier = Modifier,
     extras: SeriesExtras = SeriesExtras(),
+    myList: MyListUiState = MyListUiState(),
 ) {
     val uriHandler = LocalUriHandler.current
     // A device without a browser must not crash the app.
@@ -159,6 +161,7 @@ fun SeriesScreen(
                     state = state,
                     content = visibleContent,
                     extras = extras,
+                    myList = myList,
                     listState = listState,
                     actions = actions,
                     onOpenOnWeb = openOnWeb,
@@ -231,6 +234,7 @@ private fun SeriesContent(
     state: SeriesUiState,
     content: SeriesDetailsUiModel,
     extras: SeriesExtras,
+    myList: MyListUiState,
     listState: LazyListState,
     actions: SeriesActions,
     onOpenOnWeb: (String) -> Unit,
@@ -277,6 +281,15 @@ private fun SeriesContent(
                 compactHeader(content, state.isFollowed, actions)
             }
 
+            if (myList.isSignedIn) {
+                item(key = "my-list") {
+                    MyListSection(
+                        state = myList,
+                        latestChapter = content.latestChapter,
+                        actions = actions.myList,
+                    )
+                }
+            }
             content.description?.let { description ->
                 item(key = "description") {
                     Section(title = stringResource(R.string.series_description)) {

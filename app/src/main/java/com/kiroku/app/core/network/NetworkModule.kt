@@ -87,17 +87,22 @@ fun createImageHttpClient(): OkHttpClient = OkHttpClient
     .addInterceptor(UserAgentInterceptor)
     .build()
 
-fun createMangaUpdatesApi(
+fun createMangaUpdatesRetrofit(
     client: OkHttpClient,
     json: Json,
     baseUrl: String = MANGA_UPDATES_BASE_URL,
-): MangaUpdatesApi = Retrofit
+): Retrofit = Retrofit
     .Builder()
     .baseUrl(baseUrl)
     .client(client)
     .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
     .build()
-    .create(MangaUpdatesApi::class.java)
+
+fun createMangaUpdatesApi(
+    client: OkHttpClient,
+    json: Json,
+    baseUrl: String = MANGA_UPDATES_BASE_URL,
+): MangaUpdatesApi = createMangaUpdatesRetrofit(client, json, baseUrl).create(MangaUpdatesApi::class.java)
 
 private object UserAgentInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
