@@ -1,24 +1,45 @@
 # Kiroku project state
 
-Last updated: 2026-12-22 (section 0 only; sections 1-12 were last verified on
+Last updated: 2026-12-23 (section 0 only; sections 1-12 were last verified on
 2026-07-14)
 
 This is the authoritative, self-contained handoff. It distinguishes the
 completed Plan 001 local and hosted validation baseline from later work blocked
 on additional MangaUpdates contracts.
 
-## 0. Unverified review changes (2026-11-11 and 2026-12-22)
+## 0. Review changes of 2026-11-11 and 2026-12-22
 
-Two code reviews changed production source, resources, and tests **without
-running any Gradle task, test, lint, or Spotless command**: the owner allowed
-editing only, with no installation and no testing. Everything in sections 1-12
-below describes the last *verified* state and predates these edits. Treat the
-items here as unverified until the canonical host gate and both device profiles
-pass again:
+Two code reviews changed production source, resources, and tests. Both were
+written by editing only: the owner allowed no installation and no local testing.
+They were built and tested for the first time on GitHub-hosted runners on
+2026-12-23, through pull request 1 (branch `bug-fixes-and-ui-improvements`).
+Sections 1-12 below describe the state before these edits.
 
-    ./gradlew spotlessApply
-    ./gradlew spotlessCheck testDebugUnitTest lintDebug assembleDebug \
-        assembleDebugAndroidTest assembleRelease --no-daemon --console=plain
+### 0.0 First hosted results (2026-12-23)
+
+- Run
+  [`51278320860`](https://github.com/miguel-rf/Kiroku/actions/runs/51278320860)
+  at commit `c990ddb`: `assembleDebug` and then the complete host command
+  (`spotlessCheck testDebugUnitTest lintDebug assembleDebug
+  assembleDebugAndroidTest assembleRelease`) ended with `BUILD SUCCESSFUL`. The
+  large profile finished 13/13 tests. The compact job stopped before building
+  the app, because Gradle could not resolve the KSP plugin 2.3.9.
+- Run
+  [`51279734459`](https://github.com/miguel-rf/Kiroku/actions/runs/51279734459)
+  at commit `8e883b1`: the host command succeeded again and the compact profile
+  finished 13/13 tests. This time the large job stopped with the same KSP
+  resolution failure, so it moves between jobs and does not come from the code.
+- No test failed in either run, and each profile passed once. Later runs are
+  listed on the pull request.
+- The host job still ends red at "Verify reports and APKs", which requires the
+  lint report to say exactly `No issues found.` The report holds 16 notices that
+  a newer library version exists (`GradleDependency`, `NewerVersionAvailable`).
+  They depend on the date, not on these edits: `main` pins the same versions.
+- Two other lint findings were caused by these edits and are fixed in `8e883b1`:
+  `SearchViewModel` used the test-only empty `SavedStateHandle` constructor as a
+  default argument.
+- Open decision for the owner: upgrade the reported libraries, or leave those
+  two checks out of the zero-findings rule, as was done for `OldTargetApi`.
 
 ### 0.1 Review of 2026-12-22
 
@@ -87,14 +108,14 @@ Behaviour and UI changes:
 - The database is still version 1 with the same identity hash: two queries were
   added, but no entity changed.
 
-Test changes (not executed):
+Test changes (first executed on 2026-12-23):
 
-- The expected JVM total is 52 tests across twelve classes, and the expected
-  device total is thirteen tests across the same four classes.
+- There are 52 JVM tests in twelve classes, counted in the source, and thirteen
+  device tests in the same four classes, as reported by the hosted runs.
 - `KirokuAppJourneyTest` retries while still offline and covers the automatic
   retry separately. `SearchViewModelTest` no longer expects a pause in typing to
   be recorded as a recent search.
-- Formatting was written by hand; run `spotlessApply` first.
+- Formatting was written by hand; `spotlessCheck` accepted it.
 
 Not done, and worth deciding on:
 
@@ -137,7 +158,7 @@ Behaviour and UI changes:
   because `PullToRefreshBox` could not be confirmed stable for the pinned BOM;
   the explicit refresh actions remain. No dependency changed.
 
-CI change (not executed):
+CI change (first executed on 2026-12-23):
 
 - The host job in `.github/workflows/ci.yml` now runs `assembleDebug` and
   uploads `app-debug.apk` as a run artifact before the unchanged host gate,
@@ -146,7 +167,7 @@ CI change (not executed):
   2026-11-11). The workflow therefore has eight `uses:` entries. No permission
   was widened; `contents: read` is sufficient for artifact upload.
 
-Test changes (not executed):
+Test changes (first executed on 2026-12-23):
 
 - Added `MarkdownPlainTextTest` (6 JVM tests) and one stale-query pruning test
   in `SeriesSearchRemoteMediatorTest`. The expected JVM total is therefore 35
@@ -154,8 +175,8 @@ Test changes (not executed):
 - `SeriesScreenTest.compactDetailShowsMetadataAndBackAction` scrolls to the
   description by content (`performScrollToNode`) instead of by index because
   the description now precedes the information section.
-- Formatting was written by hand to match the existing ktlint style but
-  `spotlessCheck` has not run; run `spotlessApply` first.
+- Formatting was written by hand to match the existing ktlint style;
+  `spotlessCheck` accepted it.
 
 ## 1. Current project objective
 

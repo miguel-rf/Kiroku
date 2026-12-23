@@ -44,13 +44,13 @@ the `app-debug.apk` artifact on the workflow run (kept 14 days), so a build can
 be installed for manual checking even when a later gate step fails. Each runner
 signs with its own generated debug key, so an APK from a newer run cannot
 update one installed from an older run: uninstall `com.kiroku.app.debug` first.
-This step was added on 2026-11-11 and has not yet executed on a hosted runner.
+This step was added on 2026-11-11 and first ran on 2026-12-23.
 
-The counts and results below are the last ones that were actually observed. The
-reviews of 2026-11-11 and 2026-12-22 edited code and tests without running
-anything. After them, a passing run is expected to report 52 JVM tests in twelve
-classes and thirteen device tests in four classes; PROJECT_STATE.md section 0
-lists what changed.
+The counts and results below are from 2026-07-14. The reviews of 2026-11-11 and
+2026-12-22 were first run on hosted runners on 2026-12-23. The JVM suites passed
+(52 tests in twelve classes, counted in the source), and all thirteen device
+tests in four classes passed on the compact and the large profile.
+PROJECT_STATE.md section 0 lists the runs, the changes, and what is still open.
 
 ## Current vertical-slice evidence
 
