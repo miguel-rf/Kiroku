@@ -49,6 +49,9 @@ jobs:
             "platforms;android-37.1" \
             "build-tools;36.0.0"
 
+      - name: Download the build plugins
+        run: sh scripts/ci-download-plugins.sh
+
       # Built and published before the gate so a formatting, lint, or test
       # failure still leaves an installable build for manual checking. The gate
       # below reuses these outputs, so nothing is compiled twice.
@@ -143,6 +146,9 @@ jobs:
             "build-tools;36.0.0"
           echo "${ANDROID_HOME}/cmdline-tools/latest/bin" >> "${GITHUB_PATH}"
           echo "${ANDROID_HOME}/platform-tools" >> "${GITHUB_PATH}"
+
+      - name: Download the build plugins
+        run: sh scripts/ci-download-plugins.sh
 
       - name: Enable KVM
         run: |

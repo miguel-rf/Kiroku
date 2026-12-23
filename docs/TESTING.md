@@ -43,6 +43,10 @@ commit SHA. Each device job ends by printing how many tests ran. Tests that do n
 to an end are stopped after 20 minutes, and the log then shows the last tests and what
 the app was doing.
 
+Every job first downloads Gradle and the build plugins and tries again when that fails.
+The servers they come from fail now and then for a moment, which used to end whole jobs
+before anything was built.
+
 Before the host gate runs, the host job builds the debug APK and publishes it as
 the `app-debug.apk` artifact on the workflow run (kept 14 days), so a build can
 be installed for manual checking even when a later gate step fails. Each runner
