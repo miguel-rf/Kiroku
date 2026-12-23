@@ -1,36 +1,39 @@
 package com.kiroku.app.feature.reviews
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.RateReview
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.LazyPagingItems
 import com.kiroku.app.R
 import com.kiroku.app.core.common.SectionState
 import com.kiroku.app.core.common.formatDate
+import com.kiroku.app.core.designsystem.LoadingPart
 import com.kiroku.app.core.designsystem.OpenOnWebButton
+import com.kiroku.app.core.designsystem.PageScaffold
 import com.kiroku.app.core.designsystem.PagedList
 import com.kiroku.app.core.designsystem.PagedListTexts
 import com.kiroku.app.core.designsystem.QuietText
 import com.kiroku.app.core.designsystem.ReconnectEffect
 import com.kiroku.app.core.designsystem.ScreenTopBar
 import com.kiroku.app.core.designsystem.SectionError
+import com.kiroku.app.core.designsystem.raised
 import com.kiroku.app.core.model.Review
 import com.kiroku.app.core.model.ReviewScores
 
@@ -45,14 +48,16 @@ fun ReviewsScreen(
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     ReconnectEffect(isOffline = isOffline, onReconnect = reviews::retry)
 
-    Scaffold(
+    PageScaffold(
         modifier = modifier,
         topBar = {
             ScreenTopBar(
                 title = stringResource(R.string.series_reviews),
                 onBack = onBack,
+                scrollBehavior = scrollBehavior,
                 actions = { if (webUrl != null) OpenOnWebButton(webUrl) },
             )
         },
@@ -64,16 +69,16 @@ fun ReviewsScreen(
             PagedListTexts(
                 loadingRes = R.string.reviews_loading,
                 emptyRes = R.string.reviews_empty,
-                emptyIcon = Icons.Outlined.RateReview,
+                emptyIconRes = R.drawable.ic_rate_review,
             ),
+            topBar = scrollBehavior.nestedScrollConnection,
             modifier = Modifier.fillMaxSize().padding(contentPadding),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) { review ->
+            spacing = 8.dp,
+        ) { review, _ ->
             ReviewCard(
                 review = review,
                 text = texts[review.id],
                 onReadAll = { onReadAll(review.id) },
-                modifier = Modifier.padding(horizontal = 16.dp),
             )
         }
     }
@@ -86,20 +91,19 @@ private fun ReviewCard(
     onReadAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
+    Surface(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.raised,
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier =
+            Modifier
+                .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            review.scores.overall?.let { overall ->
-                Text(
-                    text = stringResource(R.string.review_overall, overall),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
+            review.scores.overall?.let { overall -> OverallScore(overall) }
             val details = review.scores.details()
             if (details.isNotEmpty()) QuietText(details.joinToString(stringResource(R.string.metadata_separator)))
             Text(
@@ -107,14 +111,13 @@ private fun ReviewCard(
                 style = MaterialTheme.typography.bodyLarge,
             )
             when (text) {
-                null -> TextButton(onClick = onReadAll) { Text(stringResource(R.string.review_read_all)) }
-
-                SectionState.Loading -> {
-                    val loadingDescription = stringResource(R.string.review_text_loading)
-                    LinearProgressIndicator(
-                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = loadingDescription },
-                    )
+                null -> {
+                    TextButton(onClick = onReadAll, shapes = ButtonDefaults.shapes()) {
+                        Text(stringResource(R.string.review_read_all))
+                    }
                 }
+
+                SectionState.Loading -> LoadingPart(R.string.review_text_loading)
 
                 is SectionState.Failed -> SectionError(error = text.error, onRetry = onReadAll)
 
@@ -125,6 +128,24 @@ private fun ReviewCard(
                     .joinToString(stringResource(R.string.metadata_separator)),
             )
         }
+    }
+}
+
+@Composable
+private fun OverallScore(score: Double) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_star),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.tertiary,
+        )
+        Text(
+            text = stringResource(R.string.review_overall, score),
+            style = MaterialTheme.typography.titleLargeEmphasized,
+        )
     }
 }
 

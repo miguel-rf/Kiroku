@@ -5,7 +5,15 @@ data class CoverImage(
     val thumbnailUrl: String?,
     val width: Int?,
     val height: Int?,
-)
+) {
+    /** Sharp enough for a cover that fills a good part of the screen. */
+    val largeUrl: String?
+        get() = originalUrl ?: thumbnailUrl
+
+    /** A small download for the cover in a row. */
+    val smallUrl: String?
+        get() = thumbnailUrl ?: originalUrl
+}
 
 data class SeriesSummary(
     val id: Long,

@@ -3,9 +3,10 @@ package com.kiroku.app.feature.credits
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -14,6 +15,7 @@ import com.kiroku.app.core.common.SectionState
 import com.kiroku.app.core.designsystem.ErrorPane
 import com.kiroku.app.core.designsystem.LoadingPane
 import com.kiroku.app.core.designsystem.OpenOnWebButton
+import com.kiroku.app.core.designsystem.PageScaffold
 import com.kiroku.app.core.designsystem.QuietText
 import com.kiroku.app.core.designsystem.ReconnectEffect
 import com.kiroku.app.core.designsystem.ScreenTopBar
@@ -29,14 +31,16 @@ fun AuthorScreen(
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     ReconnectEffect(isOffline = state.isOffline, onReconnect = onRetry)
 
-    Scaffold(
+    PageScaffold(
         modifier = modifier,
         topBar = {
             ScreenTopBar(
                 title = name,
                 onBack = onBack,
+                scrollBehavior = scrollBehavior,
                 actions = { if (webUrl != null) OpenOnWebButton(webUrl) },
             )
         },
@@ -54,7 +58,7 @@ fun AuthorScreen(
                 CreditedSeriesList(
                     series = series,
                     onSeriesSelected = onSeriesSelected,
-                    modifier = contentModifier.imePadding(),
+                    modifier = contentModifier.imePadding().nestedScroll(scrollBehavior.nestedScrollConnection),
                     header = {
                         item(key = "count") {
                             QuietText(
@@ -64,7 +68,7 @@ fun AuthorScreen(
                                 } else {
                                     pluralStringResource(R.plurals.credits_series_count, series.size, series.size)
                                 },
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                modifier = Modifier.padding(bottom = 12.dp),
                             )
                         }
                     },

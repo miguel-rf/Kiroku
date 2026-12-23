@@ -2,9 +2,7 @@ package com.kiroku.app.feature.history
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -18,6 +16,7 @@ import com.kiroku.app.core.common.formatReleaseDay
 import com.kiroku.app.core.common.label
 import com.kiroku.app.core.designsystem.DetailRow
 import com.kiroku.app.core.designsystem.OpenOnWebButton
+import com.kiroku.app.core.designsystem.PageScaffold
 import com.kiroku.app.core.designsystem.PagedList
 import com.kiroku.app.core.designsystem.PagedListTexts
 import com.kiroku.app.core.designsystem.ReconnectEffect
@@ -42,14 +41,16 @@ fun ReleaseHistoryScreen(
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     ReconnectEffect(isOffline = isOffline, onReconnect = releases::retry)
 
-    Scaffold(
+    PageScaffold(
         modifier = modifier,
         topBar = {
             ScreenTopBar(
                 title = stringResource(R.string.series_history),
                 onBack = onBack,
+                scrollBehavior = scrollBehavior,
                 actions = { if (webUrl != null) OpenOnWebButton(webUrl) },
             )
         },
@@ -61,13 +62,15 @@ fun ReleaseHistoryScreen(
             PagedListTexts(
                 loadingRes = R.string.history_loading,
                 emptyRes = R.string.history_empty,
-                emptyIcon = Icons.Outlined.History,
+                emptyIconRes = R.drawable.ic_history,
             ),
+            topBar = scrollBehavior.nestedScrollConnection,
             modifier = Modifier.fillMaxSize().padding(contentPadding),
-        ) { release ->
+        ) { release, shapes ->
             val groups = release.groups.joinToString(stringResource(R.string.list_separator))
             DetailRow(
                 title = release.label.resolve(),
+                shapes = shapes,
                 supportingText =
                 listOf(formatReleaseDay(release.day), groups)
                     .filter(String::isNotEmpty)

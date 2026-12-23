@@ -1,6 +1,9 @@
 package com.kiroku.app
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -11,39 +14,41 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.NotificationsNone
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationItemIconPosition
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarArrangement
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailDefaults
+import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.window.core.layout.WindowSizeClass
+import com.kiroku.app.core.designsystem.page
 import com.kiroku.app.feature.following.FollowingViewModel
+import kotlinx.coroutines.launch
 
 @Composable
 fun KirokuApp(
@@ -54,11 +59,16 @@ fun KirokuApp(
     onRequestHandled: () -> Unit = {},
 ) {
     val backStack = rememberNavBackStack(DiscoverRoute)
+    val scope = rememberCoroutineScope()
     val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
     val isListDetail = windowSizeClass.isListDetailLayout()
     val usesRail = windowSizeClass.usesNavigationRail()
     val safeDrawing = WindowInsets.safeDrawing
     val currentTab = backStack.currentTab()
+    // Discover is there to look around, so it keeps the whole window until
+    // something is opened from it. The other tabs are lists, which leave room
+    // for the details from the start.
+    val showsDetailPane = isListDetail && (currentTab != DiscoverRoute || backStack.last() !is TopLevelRoute)
     // With a single pane there is no open series next to the list to mark.
     val selectedSeriesId =
         (backStack.lastOrNull() as? SeriesRoute)?.seriesId.takeIf { isListDetail }
@@ -66,8 +76,8 @@ fun KirokuApp(
     val followingViewModel: FollowingViewModel =
         viewModel(factory = remember(container) { followingFactory(container) })
     val following by followingViewModel.uiState.collectAsStateWithLifecycle()
-    val tabScreen =
-        rememberTabScreen(
+    val tabScreens =
+        rememberTabScreens(
             container = container,
             followingViewModel = followingViewModel,
             selectedSeriesId = selectedSeriesId,
@@ -86,35 +96,32 @@ fun KirokuApp(
         if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) else onExit()
     }
 
-    Row(modifier = modifier.fillMaxSize()) {
+    // Tapping the tab that is already open leads back to its top.
+    fun selectTab(tab: TopLevelRoute) {
+        if (backStack.last() == tab) {
+            scope.launch { tabScreens.getValue(tab).scrollToTop() }
+        } else {
+            backStack.openTab(tab)
+        }
+    }
+
+    Row(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.page)) {
         if (usesRail) {
-            NavigationRail {
-                TopLevelTab.entries.forEach { tab ->
-                    NavigationRailItem(
-                        selected = tab.route == currentTab,
-                        onClick = { backStack.openTab(tab.route) },
-                        icon = { TabIcon(tab, updatedCount = following.updatedCount) },
-                        label = { Text(stringResource(tab.labelRes)) },
-                    )
-                }
-            }
+            TabRail(currentTab = currentTab, updatedCount = following.updatedCount, onTabSelected = ::selectTab)
         }
         Scaffold(
             modifier = Modifier.weight(1f),
             bottomBar = {
                 if (!usesRail) {
-                    NavigationBar {
-                        TopLevelTab.entries.forEach { tab ->
-                            NavigationBarItem(
-                                selected = tab.route == currentTab,
-                                onClick = { backStack.openTab(tab.route) },
-                                icon = { TabIcon(tab, updatedCount = following.updatedCount) },
-                                label = { Text(stringResource(tab.labelRes)) },
-                            )
-                        }
-                    }
+                    TabBar(
+                        currentTab = currentTab,
+                        updatedCount = following.updatedCount,
+                        isWide = isListDetail,
+                        onTabSelected = ::selectTab,
+                    )
                 }
             },
+            containerColor = MaterialTheme.colorScheme.page,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
         ) { barPadding ->
             // Every pane touches only some sides of the window. Without the
@@ -129,34 +136,77 @@ fun KirokuApp(
                     .usesUp(safeDrawing.only(WindowInsetsSides.Start), isActive = usesRail),
             ) {
                 if (isListDetail) {
-                    // Halves suit a small window. A wide one gives the extra room to the
-                    // details, because the list gains nothing from longer rows.
-                    val listPaneSize =
-                        if (windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)) {
-                            Modifier.width(LIST_PANE_WIDTH)
-                        } else {
-                            Modifier.weight(1f)
-                        }
-                    Box(modifier = listPaneSize.usesUp(safeDrawing.only(WindowInsetsSides.End), isActive = true)) {
-                        tabScreen(currentTab)
+                    val fixedWidth = windowSizeClass.listPaneWidth().takeIf { showsDetailPane }
+                    val listPaneSize = if (fixedWidth == null) Modifier.weight(1f) else Modifier.width(fixedWidth)
+                    Box(
+                        modifier =
+                        listPaneSize.usesUp(safeDrawing.only(WindowInsetsSides.End), isActive = showsDetailPane),
+                    ) {
+                        tabScreens.getValue(currentTab).content()
                     }
-                    VerticalDivider()
                 }
-                Box(
-                    modifier =
-                    Modifier
-                        .weight(1f)
-                        .usesUp(safeDrawing.only(WindowInsetsSides.Start), isActive = isListDetail),
-                ) {
-                    AppNavDisplay(
-                        backStack = backStack,
-                        container = container,
-                        isListDetail = isListDetail,
-                        tabScreen = tabScreen,
-                        onBack = ::navigateBack,
-                    )
+                if (!isListDetail || showsDetailPane) {
+                    Box(
+                        modifier =
+                        Modifier
+                            .weight(1f)
+                            .usesUp(safeDrawing.only(WindowInsetsSides.Start), isActive = isListDetail),
+                    ) {
+                        AppNavDisplay(
+                            backStack = backStack,
+                            container = container,
+                            isListDetail = isListDetail,
+                            tabScreens = tabScreens,
+                            onBack = ::navigateBack,
+                        )
+                    }
                 }
             }
+        }
+    }
+}
+
+/** The main screens at the bottom of a phone, or of a small tablet, where there is room for icon and label side by side. */
+@Composable
+private fun TabBar(
+    currentTab: TopLevelRoute,
+    updatedCount: Int,
+    isWide: Boolean,
+    onTabSelected: (TopLevelRoute) -> Unit,
+) {
+    ShortNavigationBar(
+        arrangement = if (isWide) ShortNavigationBarArrangement.Centered else ShortNavigationBarArrangement.EqualWeight,
+    ) {
+        TopLevelTab.entries.forEach { tab ->
+            ShortNavigationBarItem(
+                selected = tab.route == currentTab,
+                onClick = { onTabSelected(tab.route) },
+                icon = { TabIcon(tab, isSelected = tab.route == currentTab, updatedCount = updatedCount) },
+                label = { Text(stringResource(tab.labelRes)) },
+                iconPosition = if (isWide) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TabRail(
+    currentTab: TopLevelRoute,
+    updatedCount: Int,
+    onTabSelected: (TopLevelRoute) -> Unit,
+) {
+    WideNavigationRail(
+        colors = WideNavigationRailDefaults.colors(containerColor = MaterialTheme.colorScheme.page),
+        arrangement = Arrangement.Center,
+    ) {
+        TopLevelTab.entries.forEach { tab ->
+            WideNavigationRailItem(
+                selected = tab.route == currentTab,
+                onClick = { onTabSelected(tab.route) },
+                icon = { TabIcon(tab, isSelected = tab.route == currentTab, updatedCount = updatedCount) },
+                label = { Text(stringResource(tab.labelRes)) },
+                railExpanded = false,
+            )
         }
     }
 }
@@ -165,10 +215,12 @@ fun KirokuApp(
 @Composable
 private fun TabIcon(
     tab: TopLevelTab,
+    isSelected: Boolean,
     updatedCount: Int,
 ) {
+    val icon = painterResource(if (isSelected) tab.selectedIconRes else tab.iconRes)
     if (tab != TopLevelTab.FOLLOWING || updatedCount == 0) {
-        Icon(imageVector = tab.icon, contentDescription = null)
+        Icon(painter = icon, contentDescription = null)
         return
     }
     val description = pluralStringResource(R.plurals.alert_title, updatedCount, updatedCount)
@@ -177,7 +229,7 @@ private fun TabIcon(
             Badge(modifier = Modifier.semantics { contentDescription = description }) { Text(updatedCount.toString()) }
         },
     ) {
-        Icon(imageVector = tab.icon, contentDescription = null)
+        Icon(painter = icon, contentDescription = null)
     }
 }
 
@@ -189,16 +241,20 @@ private fun Modifier.usesUp(
 
 private enum class TopLevelTab(
     val route: TopLevelRoute,
-    val icon: ImageVector,
+    @param:DrawableRes val iconRes: Int,
+    @param:DrawableRes val selectedIconRes: Int,
     @param:StringRes val labelRes: Int,
 ) {
-    DISCOVER(DiscoverRoute, Icons.Outlined.Explore, R.string.discover_title),
-    SEARCH(SearchRoute, Icons.Outlined.Search, R.string.search_title),
-    FOLLOWING(FollowingRoute, Icons.Outlined.NotificationsNone, R.string.following_title),
-    LISTS(ListsRoute, Icons.AutoMirrored.Outlined.FormatListBulleted, R.string.lists_title),
+    DISCOVER(DiscoverRoute, R.drawable.ic_explore, R.drawable.ic_explore_selected, R.string.discover_title),
+    SEARCH(SearchRoute, R.drawable.ic_search, R.drawable.ic_search_selected, R.string.search_title),
+    FOLLOWING(
+        FollowingRoute,
+        R.drawable.ic_notifications,
+        R.drawable.ic_notifications_selected,
+        R.string.following_title,
+    ),
+    LISTS(ListsRoute, R.drawable.ic_bookmarks, R.drawable.ic_bookmarks_selected, R.string.lists_title),
 }
-
-private val LIST_PANE_WIDTH = 400.dp
 
 internal fun WindowSizeClass.isListDetailLayout(): Boolean = isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
 
@@ -208,3 +264,13 @@ internal fun WindowSizeClass.isListDetailLayout(): Boolean = isWidthAtLeastBreak
  */
 internal fun WindowSizeClass.usesNavigationRail(): Boolean = isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND) ||
     (isListDetailLayout() && !isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND))
+
+/**
+ * Halves suit a small window, which is what null stands for. A wide one gives the
+ * extra room to the details, because the list gains nothing from longer rows.
+ */
+private fun WindowSizeClass.listPaneWidth(): Dp? = when {
+    isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND) -> 412.dp
+    isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND) -> 360.dp
+    else -> null
+}

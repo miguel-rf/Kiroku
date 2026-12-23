@@ -1,0 +1,92 @@
+package com.kiroku.app.core.designsystem
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.SelectableDropdownMenuItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import com.kiroku.app.R
+
+class MenuChoice(
+    val text: String,
+    val isSelected: Boolean,
+    val onSelected: () -> Unit,
+)
+
+/** Something a menu offers apart from its choices, such as taking a choice back. */
+class MenuAction(
+    val text: String,
+    @param:DrawableRes val iconRes: Int,
+    val onSelected: () -> Unit,
+)
+
+/** A menu from which one thing is chosen. It closes with the choice, and a long one scrolls. */
+@Composable
+fun ChoiceMenu(
+    isOpen: Boolean,
+    choices: List<MenuChoice>,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    action: MenuAction? = null,
+) {
+    DropdownMenuPopup(expanded = isOpen, onDismissRequest = onClose, modifier = modifier) {
+        val groupCount = if (action == null) 1 else 2
+        DropdownMenuGroup(
+            shapes = MenuDefaults.groupShape(index = 0, count = groupCount),
+            modifier = Modifier.heightIn(max = MAX_MENU_HEIGHT).verticalScroll(rememberScrollState()),
+        ) {
+            choices.forEachIndexed { index, choice ->
+                SelectableDropdownMenuItem(
+                    selected = choice.isSelected,
+                    onClick = {
+                        onClose()
+                        choice.onSelected()
+                    },
+                    text = { Text(choice.text) },
+                    shapes = MenuDefaults.itemShape(index = index, count = choices.size),
+                    selectedLeadingIcon = { MenuIcon(R.drawable.ic_check) },
+                )
+            }
+        }
+        if (action != null) {
+            Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = groupCount)) {
+                DropdownMenuItem(
+                    onClick = {
+                        onClose()
+                        action.onSelected()
+                    },
+                    text = { Text(action.text) },
+                    shape = MenuDefaults.standaloneItemShape,
+                    leadingIcon = { MenuIcon(action.iconRes) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuIcon(
+    @DrawableRes iconRes: Int,
+) {
+    Icon(
+        painter = painterResource(iconRes),
+        contentDescription = null,
+        modifier = Modifier.size(MenuDefaults.LeadingIconSize),
+    )
+}
+
+private val MAX_MENU_HEIGHT = 360.dp

@@ -25,10 +25,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 data class ListsUiState(
     // Null until the saved session was read.
@@ -38,12 +38,14 @@ data class ListsUiState(
     // Newer than the numbers in the list, by series.
     val chapters: Map<Long, Int> = emptyMap(),
     val showsAdultTitles: Boolean = false,
+    // True while the names of the lists are read once more and the old ones stay on screen.
+    val isReloading: Boolean = false,
     val isOffline: Boolean = false,
     val changeError: UiError? = null,
 )
 
 class ListsViewModel(
-    private val accountRepository: AccountRepository,
+    accountRepository: AccountRepository,
     private val listRepository: ReadingListRepository,
     private val progress: ReadingProgress,
     networkMonitor: NetworkMonitor,
@@ -52,10 +54,15 @@ class ListsViewModel(
     private data class Content(
         val account: AccountState,
         val lists: SectionState<List<ReadingList>>,
+        // Which reload this came from, so the entries are read again with it.
+        val reload: Int,
     )
 
     private val reloads = MutableStateFlow(0)
     private val chosenListId = MutableStateFlow<Long?>(null)
+
+    // Whose lists are on screen.
+    private var loadedAccount: AccountState? = null
     private val isOnline = networkMonitor.isOnline.catch { emit(true) }
 
     // Starts with the first look at the tab, not with the app, and then stays.
@@ -63,9 +70,14 @@ class ListsViewModel(
     private val content: StateFlow<Content?> =
         combine(accountRepository.state.distinctUntilChanged(), reloads, ::Pair)
             .transformLatest { (account, reload) ->
-                emit(Content(account, SectionState.Loading))
+                // Lists that are on screen stay there until the new ones have arrived.
+                if (account != loadedAccount) emit(Content(account, SectionState.Loading, reload))
                 if (account is AccountState.SignedIn) {
-                    emit(Content(account, loadSection { listRepository.lists(force = reload > 0) }))
+                    val lists = loadSection { listRepository.lists(force = reload > 0) }
+                    loadedAccount = account.takeIf { lists is SectionState.Loaded }
+                    emit(Content(account, lists, reload))
+                } else {
+                    loadedAccount = null
                 }
             }.stateIn(viewModelScope, SharingStarted.Lazily, initialValue = null)
 
@@ -77,7 +89,11 @@ class ListsViewModel(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val entries: Flow<PagingData<ListEntry>> =
-        combine(selectedListId, listRepository.membershipChanges) { listId, _ -> listId }
+        combine(
+            selectedListId,
+            content.map { it?.reload }.distinctUntilChanged(),
+            listRepository.membershipChanges,
+        ) { listId, _, _ -> listId }
             .flatMapLatest { listId ->
                 if (listId == null) {
                     flowOf(PagingData.empty<ListEntry>())
@@ -88,17 +104,18 @@ class ListsViewModel(
 
     val uiState: StateFlow<ListsUiState> =
         combine(
-            combine(content, selectedListId, ::Pair),
+            combine(content, selectedListId, reloads, ::Triple),
             combine(progress.chapters, progress.error, ::Pair),
             settings.current,
             isOnline,
-        ) { (content, selected), (chapters, error), current, online ->
+        ) { (content, selected, reload), (chapters, error), current, online ->
             ListsUiState(
                 account = content?.account,
                 lists = content?.lists ?: SectionState.Loading,
                 selectedListId = selected,
                 chapters = chapters,
                 showsAdultTitles = current.showAdultTitles,
+                isReloading = content != null && content.reload != reload,
                 isOffline = !online,
                 changeError = error,
             )
@@ -130,9 +147,5 @@ class ListsViewModel(
 
     fun dismissError() {
         progress.dismissError()
-    }
-
-    fun signOut() {
-        viewModelScope.launch { accountRepository.signOut() }
     }
 }

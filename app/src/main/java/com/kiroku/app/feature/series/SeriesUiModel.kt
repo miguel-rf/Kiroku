@@ -74,7 +74,7 @@ data class SeriesDetailsUiModel(
 fun SeriesDetails.toUiModel(showAdultTitles: Boolean = false): SeriesDetailsUiModel = SeriesDetailsUiModel(
     id = summary.id,
     title = summary.title,
-    coverUrl = summary.cover?.originalUrl ?: summary.cover?.thumbnailUrl,
+    coverUrl = summary.cover?.largeUrl,
     description = summary.description.toPlainTextOrNull(),
     type = summary.type,
     year = summary.year,

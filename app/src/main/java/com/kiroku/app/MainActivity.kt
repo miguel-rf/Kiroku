@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation3.runtime.NavKey
@@ -34,7 +35,8 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) { container.releaseAlerts.keepUpToDate() }
         }
         setContent {
-            KirokuTheme {
+            val settings by container.settings.current.collectAsStateWithLifecycle()
+            KirokuTheme(dynamicColor = settings.wallpaperColors) {
                 KirokuApp(
                     container = container,
                     onExit = ::finish,

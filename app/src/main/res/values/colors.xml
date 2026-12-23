@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="launcher_background">#1B4965</color>
-    <!-- Matches the surface colour of the light scheme in KirokuTheme.kt. -->
-    <color name="window_background">#F8F9FF</color>
+    <!-- The page colour of the light scheme in KirokuColors.kt. -->
+    <color name="window_background">#EBEEF3</color>
 </resources>

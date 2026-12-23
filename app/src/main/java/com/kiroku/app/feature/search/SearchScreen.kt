@@ -1,6 +1,5 @@
 package com.kiroku.app.feature.search
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,60 +9,59 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.kiroku.app.R
+import com.kiroku.app.core.designsystem.BarButton
 import com.kiroku.app.core.designsystem.InlineErrorBanner
 import com.kiroku.app.core.designsystem.MessagePane
+import com.kiroku.app.core.designsystem.PAGE_PADDING
+import com.kiroku.app.core.designsystem.PageScaffold
 import com.kiroku.app.core.designsystem.ReconnectEffect
+import com.kiroku.app.core.designsystem.SectionHeading
+import com.kiroku.app.core.designsystem.SettingsButton
+import com.kiroku.app.core.designsystem.raisedFieldColors
+import com.kiroku.app.core.designsystem.raisedRowColors
 import com.kiroku.app.core.model.RecentSearch
 import com.kiroku.app.core.model.SearchFilter
 import com.kiroku.app.core.model.SearchSort
 import com.kiroku.app.core.model.SeriesSummary
 import com.kiroku.app.core.model.SeriesTypeFilter
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
     state: SearchUiState,
@@ -94,63 +92,25 @@ fun SearchScreen(
         keyboardController?.hide()
         focusManager.clearFocus()
     }
-    // The title slides away while the list scrolls down. In landscape it would
-    // otherwise leave room for barely one result.
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    val hasRows = state.canSearch && results.itemCount > 0
 
     ReconnectEffect(isOffline = state.isOffline, onReconnect = results::retry)
     LaunchedEffect(listState) {
         snapshotFlow { listState.isScrollInProgress }
             .collect { isScrolling -> if (isScrolling) dismissKeyboard() }
     }
-    // Only scrolling brings the title back, so it returns by itself whenever
-    // there are no rows to scroll.
-    LaunchedEffect(hasRows) {
-        if (!hasRows) scrollBehavior.state.heightOffset = 0f
-    }
 
-    Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+    PageScaffold(
+        modifier = modifier,
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(stringResource(R.string.search_title))
-                        Text(
-                            text = stringResource(R.string.unofficial_attribution),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+            SearchBar(
+                query = state.query,
+                isSearching = state.canSearch && state.isAwaitingResults,
+                onQueryChanged = onQueryChanged,
+                onSubmitQuery = {
+                    dismissKeyboard()
+                    onSubmitQuery()
                 },
-                actions = {
-                    IconButton(
-                        onClick = results::refresh,
-                        enabled =
-                        state.canSearch &&
-                            !state.isAwaitingResults &&
-                            results.loadState.refresh !is LoadState.Loading,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Refresh,
-                            contentDescription = stringResource(R.string.action_refresh),
-                        )
-                    }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(
-                            imageVector = Icons.Outlined.Settings,
-                            contentDescription = stringResource(R.string.settings_title),
-                        )
-                    }
-                },
-                // The search field sits right below on the plain surface, so the
-                // bar must not change colour on its own when the list scrolls.
-                colors =
-                TopAppBarDefaults.topAppBarColors(
-                    scrolledContainerColor = MaterialTheme.colorScheme.surface,
-                ),
-                scrollBehavior = scrollBehavior,
+                onOpenSettings = onOpenSettings,
             )
         },
     ) { contentPadding ->
@@ -162,14 +122,9 @@ fun SearchScreen(
                 .consumeWindowInsets(contentPadding)
                 .imePadding(),
         ) {
-            SearchControls(
-                state = state,
-                onQueryChanged = onQueryChanged,
-                onSubmitQuery = {
-                    dismissKeyboard()
-                    onSubmitQuery()
-                },
-                filterActions =
+            SeriesFilterRow(
+                filters = state.filters,
+                actions =
                 SeriesFilterActions(
                     onTypeToggled = onTypeToggled,
                     onFilterToggled = onFilterToggled,
@@ -183,7 +138,7 @@ fun SearchScreen(
                     error = state.error,
                     onAction = onDismissError,
                     actionLabelRes = R.string.action_close,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = PAGE_PADDING, vertical = 8.dp),
                 )
             }
             SearchBody(
@@ -208,31 +163,40 @@ fun SearchScreen(
     }
 }
 
+/** The bar of this screen is the search field itself. A title would only say the same once more. */
 @Composable
-private fun SearchControls(
-    state: SearchUiState,
+private fun SearchBar(
+    query: String,
+    isSearching: Boolean,
     onQueryChanged: (String) -> Unit,
     onSubmitQuery: () -> Unit,
-    filterActions: SeriesFilterActions,
+    onOpenSettings: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    Row(
+        modifier =
+        Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(TopAppBarDefaults.windowInsets)
+            .padding(start = PAGE_PADDING, top = 8.dp, end = 4.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         SearchField(
-            query = state.query,
+            query = query,
+            isSearching = isSearching,
             onQueryChanged = onQueryChanged,
             onSubmitQuery = onSubmitQuery,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.weight(1f),
         )
-
-        SeriesFilterRow(filters = state.filters, actions = filterActions)
+        SettingsButton(onClick = onOpenSettings)
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SearchField(
     query: String,
+    isSearching: Boolean,
     onQueryChanged: (String) -> Unit,
     onSubmitQuery: () -> Unit,
     modifier: Modifier = Modifier,
@@ -246,28 +210,27 @@ private fun SearchField(
         modifier = modifier.semantics { contentDescription = fieldDescription },
         singleLine = true,
         shape = CircleShape,
-        placeholder = { Text(stringResource(R.string.search_hint)) },
-        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+        placeholder = { Text(text = stringResource(R.string.search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingIcon = {
+            if (isSearching) {
+                LoadingIndicator(modifier = Modifier.size(24.dp))
+            } else {
+                Icon(painter = painterResource(R.drawable.ic_search), contentDescription = null)
+            }
+        },
         trailingIcon = {
             if (query.isNotEmpty()) {
-                IconButton(onClick = { onQueryChanged("") }) {
-                    Icon(
-                        imageVector = Icons.Outlined.Close,
-                        contentDescription = stringResource(R.string.search_clear_query),
-                    )
-                }
+                BarButton(
+                    iconRes = R.drawable.ic_close,
+                    label = stringResource(R.string.search_clear_query),
+                    onClick = { onQueryChanged("") },
+                )
             }
         },
         // Autocorrect rewrites romanised titles into unrelated words.
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { onSubmitQuery() }),
-        colors =
-        TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-        ),
+        colors = raisedFieldColors(),
     )
 }
 
@@ -297,7 +260,7 @@ private fun SearchBody(
 
         !state.canSearch -> {
             MessagePane(
-                icon = Icons.AutoMirrored.Outlined.MenuBook,
+                iconRes = R.drawable.ic_book,
                 titleRes = R.string.search_prompt_title,
                 messageRes =
                 if (state.query.isNotBlank()) {
@@ -333,35 +296,37 @@ private fun RecentSearchList(
     onClearRecentSearches: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val motion = MaterialTheme.motionScheme
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(bottom = 16.dp),
+        contentPadding = PaddingValues(start = PAGE_PADDING, top = 8.dp, end = PAGE_PADDING, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     ) {
         item(key = "recent-header") {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.search_recent),
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                TextButton(onClick = onClearRecentSearches) {
-                    Text(stringResource(R.string.search_clear_recent))
-                }
-            }
+            SectionHeading(
+                text = stringResource(R.string.search_recent),
+                action = {
+                    TextButton(onClick = onClearRecentSearches, shapes = ButtonDefaults.shapes()) {
+                        Text(stringResource(R.string.search_clear_recent))
+                    }
+                },
+            )
         }
-        items(
+        itemsIndexed(
             items = recentSearches,
-            key = { it.query.lowercase() },
-        ) { recent ->
+            key = { _, recent -> recent.query.lowercase() },
+        ) { index, recent ->
             RecentSearchRow(
                 query = recent.query,
+                shapes = ListItemDefaults.segmentedShapes(index, recentSearches.size),
                 onClick = { onRecentSearchSelected(recent.query) },
                 onRemove = { onRecentSearchRemoved(recent.query) },
+                modifier =
+                Modifier.animateItem(
+                    fadeInSpec = motion.defaultEffectsSpec(),
+                    placementSpec = motion.defaultSpatialSpec(),
+                    fadeOutSpec = motion.fastEffectsSpec(),
+                ),
             )
         }
     }
@@ -370,36 +335,25 @@ private fun RecentSearchList(
 @Composable
 private fun RecentSearchRow(
     query: String,
+    shapes: ListItemShapes,
     onClick: () -> Unit,
     onRemove: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier =
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(start = 16.dp, end = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.History,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = query,
-            modifier = Modifier.weight(1f).padding(vertical = 12.dp),
-            style = MaterialTheme.typography.bodyLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        IconButton(onClick = onRemove) {
-            Icon(
-                imageVector = Icons.Outlined.Close,
-                contentDescription = stringResource(R.string.search_remove_recent, query),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = shapes,
+        modifier = modifier,
+        leadingContent = { Icon(painter = painterResource(R.drawable.ic_history), contentDescription = null) },
+        trailingContent = {
+            BarButton(
+                iconRes = R.drawable.ic_close,
+                label = stringResource(R.string.search_remove_recent, query),
+                onClick = onRemove,
             )
-        }
+        },
+        colors = raisedRowColors(),
+    ) {
+        Text(text = query, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

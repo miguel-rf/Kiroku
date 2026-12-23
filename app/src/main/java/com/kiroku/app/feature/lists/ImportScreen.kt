@@ -6,16 +6,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,20 +21,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kiroku.app.R
 import com.kiroku.app.core.common.SectionState
 import com.kiroku.app.core.designsystem.ErrorPane
 import com.kiroku.app.core.designsystem.InlineErrorBanner
 import com.kiroku.app.core.designsystem.LoadingPane
+import com.kiroku.app.core.designsystem.MainButton
+import com.kiroku.app.core.designsystem.NoticeBanner
+import com.kiroku.app.core.designsystem.PAGE_PADDING
+import com.kiroku.app.core.designsystem.PageScaffold
 import com.kiroku.app.core.designsystem.ScreenTopBar
 import com.kiroku.app.core.designsystem.Section
-import com.kiroku.app.core.designsystem.WrappingRow
+import com.kiroku.app.core.designsystem.TagFlow
+import com.kiroku.app.core.designsystem.ToggleChip
+import com.kiroku.app.core.designsystem.raisedFieldColors
 import com.kiroku.app.core.model.ReadingList
 import com.kiroku.app.data.repository.ReadingListRepository
 
@@ -54,9 +56,16 @@ fun ImportScreen(
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    PageScaffold(
         modifier = modifier,
-        topBar = { ScreenTopBar(title = stringResource(R.string.import_title), onBack = onBack) },
+        topBar = {
+            ScreenTopBar(
+                title = stringResource(R.string.import_title),
+                onBack = onBack,
+                scrollBehavior = scrollBehavior,
+            )
+        },
     ) { contentPadding ->
         val contentModifier = Modifier.fillMaxSize().padding(contentPadding)
         when (state.lists) {
@@ -71,7 +80,7 @@ fun ImportScreen(
                     state = state,
                     lists = state.lists.value,
                     actions = actions,
-                    modifier = contentModifier.imePadding(),
+                    modifier = contentModifier.imePadding().nestedScroll(scrollBehavior.nestedScrollConnection),
                 )
             }
         }
@@ -89,22 +98,26 @@ private fun ImportForm(
     val titles = remember(text) { text.toImportTitles() }
     val isTooLong = titles.size > ReadingListRepository.MAX_IMPORT_SIZE
     Column(
-        modifier = modifier.verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier =
+        modifier
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = PAGE_PADDING, vertical = 8.dp)
+            .widthIn(max = FORM_WIDTH),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         Text(text = stringResource(R.string.import_explanation), style = MaterialTheme.typography.bodyLarge)
         Section(title = stringResource(R.string.import_target)) {
-            WrappingRow(modifier = Modifier.fillMaxWidth(), verticalSpacing = 0.dp) {
+            TagFlow {
                 lists.forEach { list ->
-                    FilterChip(
+                    ToggleChip(
+                        label = list.title,
                         selected = list.id == state.selectedListId,
                         onClick = { actions.onListSelected(list.id) },
-                        label = { Text(list.title) },
                     )
                 }
             }
         }
-        OutlinedTextField(
+        TextField(
             value = text,
             onValueChange = { text = it },
             modifier = Modifier.fillMaxWidth(),
@@ -117,24 +130,23 @@ private fun ImportForm(
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
             minLines = 6,
             maxLines = 12,
+            shape = MaterialTheme.shapes.large,
+            colors = raisedFieldColors(),
         )
         if (state.error != null) {
             InlineErrorBanner(error = state.error, onAction = { actions.onImport(titles) })
         }
         if (state.importedCount != null) {
-            Text(
-                text = pluralStringResource(R.plurals.import_done, state.importedCount, state.importedCount),
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                style = MaterialTheme.typography.bodyLarge,
-            )
+            NoticeBanner(pluralStringResource(R.plurals.import_done, state.importedCount, state.importedCount))
         }
-        Button(
+        MainButton(
+            text = stringResource(R.string.import_action),
             onClick = { actions.onImport(titles) },
             modifier = Modifier.fillMaxWidth(),
-            enabled = titles.isNotEmpty() && !isTooLong && !state.isImporting,
-        ) {
-            Text(stringResource(R.string.import_action))
-        }
-        if (state.isImporting) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            isEnabled = titles.isNotEmpty() && !isTooLong,
+            isBusy = state.isImporting,
+        )
     }
 }
+
+private val FORM_WIDTH = 560.dp

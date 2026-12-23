@@ -61,11 +61,12 @@ internal fun AppNavDisplay(
     backStack: NavBackStack<NavKey>,
     container: AppContainer,
     isListDetail: Boolean,
-    tabScreen: @Composable (TopLevelRoute) -> Unit,
+    tabScreens: Map<TopLevelRoute, TabScreen>,
     onBack: () -> Unit,
 ) {
-    // Next to a list, Back is only useful when it leads to another screen in this pane.
-    fun showsBack(route: NavKey): Boolean = !isListDetail || backStack.hasScreenBelow(route)
+    // Next to a list, Back is only useful when it leads to another screen in
+    // this pane. Discover is no list: it takes the whole window back.
+    fun showsBack(route: NavKey): Boolean = !isListDetail || backStack.hasScreenBelow(route) || backStack.currentTab() == DiscoverRoute
 
     fun backAction(route: NavKey): (() -> Unit)? = if (showsBack(route)) {
         { backStack.closeIfOnTop(route) }
@@ -77,7 +78,7 @@ internal fun AppNavDisplay(
         if (isListDetail) {
             SeriesSelectionPrompt(modifier = Modifier.fillMaxSize())
         } else {
-            tabScreen(tab)
+            tabScreens.getValue(tab).content()
         }
     }
 
@@ -89,12 +90,15 @@ internal fun AppNavDisplay(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
         ),
+        transitionSpec = ScreenTransitions.forward,
+        popTransitionSpec = ScreenTransitions.backward,
+        predictivePopTransitionSpec = { ScreenTransitions.backward(this) },
         entryProvider =
         entryProvider {
-            entry<DiscoverRoute> { route -> tabEntry(route) }
-            entry<SearchRoute> { route -> tabEntry(route) }
-            entry<FollowingRoute> { route -> tabEntry(route) }
-            entry<ListsRoute> { route -> tabEntry(route) }
+            entry<DiscoverRoute>(metadata = ScreenTransitions.betweenTabs) { route -> tabEntry(route) }
+            entry<SearchRoute>(metadata = ScreenTransitions.betweenTabs) { route -> tabEntry(route) }
+            entry<FollowingRoute>(metadata = ScreenTransitions.betweenTabs) { route -> tabEntry(route) }
+            entry<ListsRoute>(metadata = ScreenTransitions.betweenTabs) { route -> tabEntry(route) }
             entry<SeriesRoute> { route ->
                 SeriesEntry(
                     route = route,
@@ -194,6 +198,7 @@ internal fun AppNavDisplay(
                     onSignOut = { scope.launch { container.accountRepository.signOut() } },
                     onShowAdultTitlesChanged = container.settings::setShowAdultTitles,
                     onChapterAlertsChanged = container.settings::setChapterAlerts,
+                    onWallpaperColorsChanged = container.settings::setWallpaperColors,
                     onBack = { backStack.closeIfOnTop(route) },
                 )
             }

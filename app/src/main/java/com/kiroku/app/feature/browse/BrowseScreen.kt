@@ -6,19 +6,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
-import com.kiroku.app.R
+import com.kiroku.app.core.designsystem.PageScaffold
 import com.kiroku.app.core.designsystem.ReconnectEffect
+import com.kiroku.app.core.designsystem.RefreshButton
 import com.kiroku.app.core.designsystem.ScreenTopBar
 import com.kiroku.app.core.model.SeriesSummary
 import com.kiroku.app.feature.search.SeriesFilterActions
@@ -37,34 +32,27 @@ fun BrowseScreen(
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
 ) {
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     ReconnectEffect(isOffline = state.isOffline, onReconnect = results::retry)
 
-    Scaffold(
+    PageScaffold(
         modifier = modifier,
         topBar = {
             ScreenTopBar(
                 title = title,
                 onBack = onBack,
+                scrollBehavior = scrollBehavior,
                 actions = {
-                    IconButton(
+                    RefreshButton(
                         onClick = results::refresh,
-                        enabled = !state.isAwaitingResults && results.loadState.refresh !is LoadState.Loading,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Refresh,
-                            contentDescription = stringResource(R.string.action_refresh),
-                        )
-                    }
+                        isEnabled = !state.isAwaitingResults && results.loadState.refresh !is LoadState.Loading,
+                    )
                 },
             )
         },
     ) { contentPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
-            SeriesFilterRow(
-                filters = state.filters,
-                actions = filterActions,
-                modifier = Modifier.padding(vertical = 8.dp),
-            )
+            SeriesFilterRow(filters = state.filters, actions = filterActions)
             SeriesResults(
                 results = results,
                 isOffline = state.isOffline,
@@ -73,6 +61,7 @@ fun BrowseScreen(
                 onClearFilters = onClearFilters,
                 onSeriesSelected = onSeriesSelected,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
+                topBar = scrollBehavior.nestedScrollConnection,
                 listState = listState,
             )
         }

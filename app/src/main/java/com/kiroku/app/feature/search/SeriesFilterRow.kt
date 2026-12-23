@@ -3,34 +3,25 @@ package com.kiroku.app.feature.search
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Sort
-import androidx.compose.material.icons.outlined.ArrowDropDown
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kiroku.app.R
 import com.kiroku.app.core.common.currentYear
-import com.kiroku.app.core.model.Genres
+import com.kiroku.app.core.designsystem.ChoiceMenu
+import com.kiroku.app.core.designsystem.MenuChoice
+import com.kiroku.app.core.designsystem.OpeningChip
+import com.kiroku.app.core.designsystem.PAGE_PADDING
+import com.kiroku.app.core.designsystem.ToggleChip
 import com.kiroku.app.core.model.SearchFilter
 import com.kiroku.app.core.model.SearchSort
 import com.kiroku.app.core.model.SeriesTypeFilter
@@ -49,11 +40,11 @@ data class SeriesFilters(
 }
 
 class SeriesFilterActions(
-    val onTypeToggled: (SeriesTypeFilter) -> Unit,
-    val onFilterToggled: (SearchFilter) -> Unit,
-    val onSortSelected: (SearchSort) -> Unit,
-    val onGenreToggled: (String) -> Unit,
-    val onYearSelected: (Int?) -> Unit,
+    val onTypeToggled: (SeriesTypeFilter) -> Unit = {},
+    val onFilterToggled: (SearchFilter) -> Unit = {},
+    val onSortSelected: (SearchSort) -> Unit = {},
+    val onGenreToggled: (String) -> Unit = {},
+    val onYearSelected: (Int?) -> Unit = {},
 )
 
 @Composable
@@ -66,7 +57,7 @@ internal fun SeriesFilterRow(
     // instead of being clipped at an inset boundary.
     LazyRow(
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 16.dp),
+        contentPadding = PaddingValues(horizontal = PAGE_PADDING),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(key = "sort") {
@@ -83,14 +74,14 @@ internal fun SeriesFilterRow(
             YearChip(selectedYear = filters.year, onYearSelected = actions.onYearSelected)
         }
         items(SeriesTypeFilter.entries, key = SeriesTypeFilter::name) { type ->
-            SearchFilterChip(
+            ToggleChip(
                 label = stringResource(type.labelRes),
                 selected = type in filters.types,
                 onClick = { actions.onTypeToggled(type) },
             )
         }
         items(SearchFilter.entries, key = SearchFilter::name) { filter ->
-            SearchFilterChip(
+            ToggleChip(
                 label = stringResource(filter.labelRes),
                 selected = filter in filters.filters,
                 onClick = { actions.onFilterToggled(filter) },
@@ -104,27 +95,33 @@ private fun SortChip(
     selectedSort: SearchSort,
     onSortSelected: (SearchSort) -> Unit,
 ) {
+    var isMenuOpen by remember { mutableStateOf(false) }
     val isSorted = selectedSort != SearchSort.DEFAULT
-    MenuChip(
-        label =
-        if (isSorted) {
-            stringResource(R.string.search_sort_selected, stringResource(selectedSort.labelRes))
-        } else {
-            stringResource(R.string.search_sort)
-        },
-        selected = isSorted,
-        icon = Icons.AutoMirrored.Outlined.Sort,
-    ) { closeMenu ->
-        SearchSort.entries.forEach { sort ->
-            MenuChoice(
-                text = stringResource(sort.labelRes),
-                isSelected = sort == selectedSort,
-                onClick = {
-                    closeMenu()
-                    onSortSelected(sort)
-                },
-            )
-        }
+    // The box anchors the menu to the chip.
+    Box {
+        OpeningChip(
+            label =
+            if (isSorted) {
+                stringResource(R.string.search_sort_selected, stringResource(selectedSort.labelRes))
+            } else {
+                stringResource(R.string.search_sort)
+            },
+            selected = isSorted,
+            onClick = { isMenuOpen = true },
+            iconRes = R.drawable.ic_sort,
+        )
+        ChoiceMenu(
+            isOpen = isMenuOpen,
+            choices =
+            SearchSort.entries.map { sort ->
+                MenuChoice(
+                    text = stringResource(sort.labelRes),
+                    isSelected = sort == selectedSort,
+                    onSelected = { onSortSelected(sort) },
+                )
+            },
+            onClose = { isMenuOpen = false },
+        )
     }
 }
 
@@ -134,7 +131,8 @@ private fun GenreChip(
     includesAdult: Boolean,
     onGenreToggled: (String) -> Unit,
 ) {
-    MenuChip(
+    var isSheetOpen by rememberSaveable { mutableStateOf(false) }
+    OpeningChip(
         label =
         when (selectedGenres.size) {
             0 -> stringResource(R.string.filter_genre)
@@ -142,15 +140,15 @@ private fun GenreChip(
             else -> pluralStringResource(R.plurals.filter_genres, selectedGenres.size, selectedGenres.size)
         },
         selected = selectedGenres.isNotEmpty(),
-    ) {
-        // The menu stays open, because several genres can be combined.
-        Genres.browsable(includesAdult).forEach { genre ->
-            MenuChoice(
-                text = genre,
-                isSelected = genre in selectedGenres,
-                onClick = { onGenreToggled(genre) },
-            )
-        }
+        onClick = { isSheetOpen = true },
+    )
+    if (isSheetOpen) {
+        GenreSheet(
+            selectedGenres = selectedGenres,
+            includesAdult = includesAdult,
+            onGenreToggled = onGenreToggled,
+            onClosed = { isSheetOpen = false },
+        )
     }
 }
 
@@ -159,102 +157,28 @@ private fun YearChip(
     selectedYear: Int?,
     onYearSelected: (Int?) -> Unit,
 ) {
-    val years = remember { (currentYear() downTo FIRST_YEAR).toList() }
-    MenuChip(
-        label = selectedYear?.toString() ?: stringResource(R.string.filter_year),
-        selected = selectedYear != null,
-    ) { closeMenu ->
-        MenuChoice(
-            text = stringResource(R.string.filter_year_any),
-            isSelected = selectedYear == null,
-            onClick = {
-                closeMenu()
-                onYearSelected(null)
-            },
-        )
-        years.forEach { year ->
-            MenuChoice(
-                text = year.toString(),
-                isSelected = year == selectedYear,
-                onClick = {
-                    closeMenu()
-                    onYearSelected(year)
-                },
-            )
-        }
-    }
-}
-
-/** A chip that opens a menu. The box anchors the menu to the chip. */
-@Composable
-private fun MenuChip(
-    label: String,
-    selected: Boolean,
-    icon: ImageVector? = null,
-    menu: @Composable (closeMenu: () -> Unit) -> Unit,
-) {
     var isMenuOpen by remember { mutableStateOf(false) }
+    val anyYear = stringResource(R.string.filter_year_any)
+    val years = remember { listOf<Int?>(null) + (currentYear() downTo FIRST_YEAR) }
     Box {
-        FilterChip(
-            selected = selected,
+        OpeningChip(
+            label = selectedYear?.toString() ?: stringResource(R.string.filter_year),
+            selected = selectedYear != null,
             onClick = { isMenuOpen = true },
-            label = { Text(label) },
-            leadingIcon = icon?.let { { ChipIcon(it) } },
-            trailingIcon = { ChipIcon(Icons.Outlined.ArrowDropDown) },
         )
-        DropdownMenu(
-            expanded = isMenuOpen,
-            onDismissRequest = { isMenuOpen = false },
-        ) {
-            menu { isMenuOpen = false }
-        }
+        ChoiceMenu(
+            isOpen = isMenuOpen,
+            choices =
+            years.map { year ->
+                MenuChoice(
+                    text = year?.toString() ?: anyYear,
+                    isSelected = year == selectedYear,
+                    onSelected = { onYearSelected(year) },
+                )
+            },
+            onClose = { isMenuOpen = false },
+        )
     }
-}
-
-@Composable
-private fun MenuChoice(
-    text: String,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-) {
-    DropdownMenuItem(
-        text = { Text(text) },
-        onClick = onClick,
-        modifier = Modifier.semantics { selected = isSelected },
-        trailingIcon = {
-            if (isSelected) {
-                Icon(imageVector = Icons.Outlined.Check, contentDescription = null)
-            }
-        },
-    )
-}
-
-@Composable
-private fun SearchFilterChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label) },
-        leadingIcon =
-        if (selected) {
-            { ChipIcon(Icons.Outlined.Check) }
-        } else {
-            null
-        },
-    )
-}
-
-@Composable
-private fun ChipIcon(icon: ImageVector) {
-    Icon(
-        imageVector = icon,
-        contentDescription = null,
-        modifier = Modifier.size(FilterChipDefaults.IconSize),
-    )
 }
 
 private val SeriesTypeFilter.labelRes: Int

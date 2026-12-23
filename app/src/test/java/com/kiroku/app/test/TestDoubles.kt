@@ -73,6 +73,10 @@ class FakeSettingsStore(
     override fun setChapterAlerts(enabled: Boolean) {
         state.value = state.value.copy(chapterAlerts = enabled)
     }
+
+    override fun setWallpaperColors(enabled: Boolean) {
+        state.value = state.value.copy(wallpaperColors = enabled)
+    }
 }
 
 class FakeFollowRepository : FollowRepository {
