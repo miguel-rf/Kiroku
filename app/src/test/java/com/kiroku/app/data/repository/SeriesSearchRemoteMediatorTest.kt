@@ -210,7 +210,8 @@ class SeriesSearchRemoteMediatorTest {
     @Test
     fun browsing_sendsItsCriteriaWithoutASearchText() = runTest {
         server.enqueue(searchResponse(page = 1, ids = listOf(1L), totalHits = 1))
-        val browse = SearchSpec(genres = setOf("Mystery"), tags = setOf("Time Travel"), year = 2024)
+        val browse =
+            SearchSpec(genres = setOf("Mystery"), tags = setOf("Time Travel"), year = 2024, magazine = "Shounen Jump")
 
         mediator(browse).load(LoadType.REFRESH, emptyPagingState())
 
@@ -219,6 +220,7 @@ class SeriesSearchRemoteMediatorTest {
         assertEquals("Mystery", body.getValue("genre").jsonArray.single().jsonPrimitive.content)
         assertEquals("Time Travel", body.getValue("category").jsonArray.single().jsonPrimitive.content)
         assertEquals("2024", body.getValue("year").jsonPrimitive.content)
+        assertEquals("Shounen Jump", body.getValue("pubname").jsonPrimitive.content)
         assertEquals(SeriesChart.TRENDING.apiValue, body.getValue("orderby").jsonPrimitive.content)
     }
 

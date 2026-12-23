@@ -47,6 +47,7 @@ class SearchPageLoader(
                     year = spec.year?.toString(),
                     genre = spec.genres.sorted().takeIf(List<String>::isNotEmpty),
                     category = spec.tags.sorted().takeIf(List<String>::isNotEmpty),
+                    pubname = spec.magazine,
                     excludeGenre = Genres.excluded(spec.includesAdult),
                     orderby = spec.orderBy,
                     page = page,

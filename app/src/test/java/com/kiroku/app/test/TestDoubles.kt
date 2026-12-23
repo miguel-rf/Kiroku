@@ -2,8 +2,11 @@ package com.kiroku.app.test
 
 import androidx.paging.PagingData
 import com.kiroku.app.core.common.Clock
+import com.kiroku.app.core.model.CreditedSeries
 import com.kiroku.app.core.model.FollowedSeries
 import com.kiroku.app.core.model.OfficialSource
+import com.kiroku.app.core.model.PublisherCatalogue
+import com.kiroku.app.core.model.PublisherProfile
 import com.kiroku.app.core.model.RecentSearch
 import com.kiroku.app.core.model.SearchSpec
 import com.kiroku.app.core.model.SeriesDetails
@@ -166,12 +169,38 @@ class FakeCatalogueRepository : CatalogueRepository {
 class FakeOnlineCatalogue : OnlineCatalogue {
     val requests = mutableListOf<String>()
     var sourcesBlock: suspend () -> List<OfficialSource> = { emptyList() }
+    var authorBlock: suspend () -> List<CreditedSeries> = { emptyList() }
+    var publisherBlock: suspend () -> PublisherProfile = { publisherProfile() }
+    var catalogueBlock: suspend () -> PublisherCatalogue = { PublisherCatalogue(emptyList(), emptyList()) }
 
     override suspend fun officialSources(seriesId: Long): List<OfficialSource> {
         requests += "sources $seriesId"
         return sourcesBlock()
     }
+
+    override suspend fun seriesByAuthor(authorId: Long): List<CreditedSeries> {
+        requests += "author $authorId"
+        return authorBlock()
+    }
+
+    override suspend fun publisher(publisherId: Long): PublisherProfile {
+        requests += "publisher $publisherId"
+        return publisherBlock()
+    }
+
+    override suspend fun publisherCatalogue(publisherId: Long): PublisherCatalogue {
+        requests += "catalogue $publisherId"
+        return catalogueBlock()
+    }
 }
+
+fun publisherProfile(seriesCount: Int? = 3): PublisherProfile = PublisherProfile(
+    name = "Shueisha",
+    type = "Japanese",
+    notes = null,
+    siteUrl = null,
+    seriesCount = seriesCount,
+)
 
 fun followedSeries(
     id: Long,

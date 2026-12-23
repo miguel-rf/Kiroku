@@ -29,6 +29,23 @@ interface MangaUpdatesApi {
         @Path("id") seriesId: Long,
     ): Response<SeriesGroupsDto>
 
+    @POST("authors/{id}/series")
+    suspend fun getAuthorSeries(
+        @Path("id") authorId: Long,
+        @Body request: AuthorSeriesRequestDto,
+    ): Response<AuthorSeriesDto>
+
+    @GET("publishers/{id}")
+    suspend fun getPublisher(
+        @Path("id") publisherId: Long,
+    ): Response<PublisherProfileDto>
+
+    /** The whole list in one answer, which is several megabytes for the largest publishers. */
+    @GET("publishers/{id}/series")
+    suspend fun getPublisherSeries(
+        @Path("id") publisherId: Long,
+    ): Response<PublisherSeriesDto>
+
     /** Every release of two days, newest first. Page 1 holds today and yesterday. */
     @GET("releases/days")
     suspend fun getReleaseDays(

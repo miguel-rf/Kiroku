@@ -204,8 +204,8 @@ class SeriesScreenTest {
         latestChapter = 1120,
         alternativeTitles = listOf("ONE PIECE"),
         categories = listOf("Pirates"),
-        authors = listOf("Eiichiro Oda"),
-        artists = listOf("Eiichiro Oda"),
+        authors = listOf(PersonUiModel(id = 7L, name = "Eiichiro Oda")),
+        artists = listOf(PersonUiModel(id = 7L, name = "Eiichiro Oda")),
         otherContributors = emptyList(),
         publishers =
         listOf(

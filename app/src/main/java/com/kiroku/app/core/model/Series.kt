@@ -78,6 +78,7 @@ data class SeriesDetails(
     val popularity: Popularity? = null,
     val animeStart: String? = null,
     val animeEnd: String? = null,
+    val magazines: List<String> = emptyList(),
 )
 
 data class RecentSearch(

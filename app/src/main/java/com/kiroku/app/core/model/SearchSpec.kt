@@ -47,7 +47,8 @@ enum class SeriesChart(
 
 /**
  * Everything that decides which series a list shows and in which order. A search
- * needs a title. Browsing works without one, from a ranking, genre, tag, or year.
+ * needs a title. Browsing works without one, from a ranking, genre, tag, year,
+ * or magazine.
  */
 data class SearchSpec(
     val query: String = "",
@@ -59,6 +60,7 @@ data class SearchSpec(
     val genres: Set<String> = emptySet(),
     val tags: Set<String> = emptySet(),
     val year: Int? = null,
+    val magazine: String? = null,
 ) {
     val normalizedQuery: String = query.trim()
 
@@ -82,6 +84,7 @@ data class SearchSpec(
                 genres.joinSorted(),
                 tags.joinSorted(),
                 year?.toString().orEmpty(),
+                magazine.orEmpty(),
             ).joinToString("\u001f")
         MessageDigest
             .getInstance("SHA-256")
@@ -98,7 +101,7 @@ data class SearchSpec(
         get() = hasQuery || (normalizedQuery.isEmpty() && isBrowsing)
 
     private val isBrowsing: Boolean
-        get() = chart != null || genres.isNotEmpty() || tags.isNotEmpty() || year != null
+        get() = chart != null || genres.isNotEmpty() || tags.isNotEmpty() || year != null || magazine != null
 
     /** The same search without the outer spaces that appear while a title is being typed. */
     fun normalized(): SearchSpec = copy(query = normalizedQuery)

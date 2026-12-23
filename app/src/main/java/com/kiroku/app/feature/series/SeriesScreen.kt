@@ -49,11 +49,13 @@ import com.kiroku.app.R
 import com.kiroku.app.core.common.UiError
 import com.kiroku.app.core.designsystem.BackButton
 import com.kiroku.app.core.designsystem.ErrorPane
+import com.kiroku.app.core.designsystem.ExpandableText
 import com.kiroku.app.core.designsystem.InlineErrorBanner
 import com.kiroku.app.core.designsystem.LoadingPane
 import com.kiroku.app.core.designsystem.MessagePane
 import com.kiroku.app.core.designsystem.OfflineBanner
 import com.kiroku.app.core.designsystem.ReconnectEffect
+import com.kiroku.app.core.designsystem.Section
 import com.kiroku.app.core.model.ContentRestriction
 
 /** What can be done on the page of a series. */
@@ -64,6 +66,9 @@ class SeriesActions(
     val onGenreSelected: (String) -> Unit = {},
     val onTagSelected: (String) -> Unit = {},
     val onSeriesSelected: (Long) -> Unit = {},
+    val onAuthorSelected: (id: Long, name: String) -> Unit = { _, _ -> },
+    val onPublisherSelected: (id: Long, name: String) -> Unit = { _, _ -> },
+    val onMagazineSelected: (String) -> Unit = {},
     val onFollowChanged: (Boolean) -> Unit = {},
     val onOfficialSourcesNeeded: () -> Unit = {},
     val onReconnected: () -> Unit = {},
@@ -271,7 +276,7 @@ private fun SeriesContent(
 
             content.description?.let { description ->
                 item(key = "description") {
-                    SeriesSection(title = stringResource(R.string.series_description)) {
+                    Section(title = stringResource(R.string.series_description)) {
                         ExpandableText(text = description)
                     }
                 }
@@ -299,9 +304,16 @@ private fun SeriesContent(
                     RecommendationsSection(content.recommendations, onSeriesSelected = actions.onSeriesSelected)
                 }
             }
-            contributorSections(content)
+            contributorSections(content, onAuthorSelected = actions.onAuthorSelected)
             if (content.publishers.isNotEmpty()) {
-                item(key = "publishers") { PublishersSection(content.publishers) }
+                item(key = "publishers") {
+                    PublishersSection(content.publishers, onPublisherSelected = actions.onPublisherSelected)
+                }
+            }
+            if (content.magazines.isNotEmpty()) {
+                item(key = "magazines") {
+                    MagazinesSection(content.magazines, onMagazineSelected = actions.onMagazineSelected)
+                }
             }
             if (content.categories.isNotEmpty()) {
                 item(key = "categories") {

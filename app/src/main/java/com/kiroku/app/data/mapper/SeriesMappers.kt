@@ -116,6 +116,7 @@ fun SeriesDetailDto.toMappedDetail(cachedAtEpochMillis: Long): MappedSeriesDetai
             unfinishedCount = rank?.lists?.unfinished.nonNegativeOrNull(),
             animeStart = anime?.start.cleanText(),
             animeEnd = anime?.end.cleanText(),
+            magazines = publications?.mapNotNull { it.publicationName.cleanText() }?.distinct(),
         ),
         alternativeTitles =
         associated
@@ -285,6 +286,7 @@ fun SeriesDetailRecord.toDomain(): SeriesDetails = SeriesDetails(
     popularity = detail?.toPopularity(),
     animeStart = detail?.animeStart,
     animeEnd = detail?.animeEnd,
+    magazines = detail?.magazines.orEmpty(),
 )
 
 private fun SeriesDetailEntity.toPopularity(): Popularity? = Popularity(

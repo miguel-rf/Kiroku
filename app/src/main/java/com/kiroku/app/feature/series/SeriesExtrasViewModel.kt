@@ -3,10 +3,9 @@ package com.kiroku.app.feature.series
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kiroku.app.core.common.SectionState
-import com.kiroku.app.core.common.toUiError
+import com.kiroku.app.core.common.loadSection
 import com.kiroku.app.core.model.OfficialSource
 import com.kiroku.app.data.repository.OnlineCatalogue
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -49,14 +48,7 @@ class SeriesExtrasViewModel(
         if (current is SectionState.Loading || current is SectionState.Loaded) return
         mutableSections.update { it.show(SectionState.Loading) }
         viewModelScope.launch {
-            val result =
-                try {
-                    SectionState.Loaded(request())
-                } catch (failure: CancellationException) {
-                    throw failure
-                } catch (failure: Throwable) {
-                    SectionState.Failed(failure.toUiError())
-                }
+            val result = loadSection(request)
             mutableSections.update { it.show(result) }
         }
     }

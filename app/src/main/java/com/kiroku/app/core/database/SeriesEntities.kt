@@ -52,6 +52,7 @@ data class SeriesDetailEntity(
     val unfinishedCount: Int? = null,
     val animeStart: String? = null,
     val animeEnd: String? = null,
+    val magazines: List<String>? = null,
 )
 
 @Entity(

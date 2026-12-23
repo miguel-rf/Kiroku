@@ -22,6 +22,11 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.kiroku.app.alerts.rememberNotificationRequest
 import com.kiroku.app.feature.browse.BrowseScreen
 import com.kiroku.app.feature.browse.BrowseViewModel
+import com.kiroku.app.feature.credits.AuthorScreen
+import com.kiroku.app.feature.credits.AuthorViewModel
+import com.kiroku.app.feature.credits.PublisherActions
+import com.kiroku.app.feature.credits.PublisherScreen
+import com.kiroku.app.feature.credits.PublisherViewModel
 import com.kiroku.app.feature.discover.titleRes
 import com.kiroku.app.feature.search.SeriesFilterActions
 import com.kiroku.app.feature.series.SeriesActions
@@ -90,6 +95,22 @@ internal fun AppNavDisplay(
                     onOpen = { next -> backStack.openOnTop(next) },
                 )
             }
+            entry<AuthorRoute> { route ->
+                AuthorEntry(
+                    route = route,
+                    container = container,
+                    onBack = backAction(route),
+                    onOpen = { next -> backStack.openOnTop(next) },
+                )
+            }
+            entry<PublisherRoute> { route ->
+                PublisherEntry(
+                    route = route,
+                    container = container,
+                    onBack = backAction(route),
+                    onOpen = { next -> backStack.openOnTop(next) },
+                )
+            }
             entry<SettingsRoute> { route ->
                 val settings by container.settings.current.collectAsStateWithLifecycle()
                 SettingsScreen(
@@ -138,6 +159,9 @@ private fun SeriesEntry(
             onGenreSelected = { genre -> onOpen(BrowseRoute(genre = genre)) },
             onTagSelected = { tag -> onOpen(BrowseRoute(tag = tag)) },
             onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
+            onAuthorSelected = { id, name -> onOpen(AuthorRoute(id, name)) },
+            onPublisherSelected = { id, name -> onOpen(PublisherRoute(id, name)) },
+            onMagazineSelected = { magazine -> onOpen(BrowseRoute(magazine = magazine)) },
             onFollowChanged = { isFollowed ->
                 seriesViewModel.setFollowed(isFollowed)
                 if (isFollowed && container.settings.current.value.chapterAlerts) requestNotifications()
@@ -147,6 +171,73 @@ private fun SeriesEntry(
         ),
         showBackButton = showBackButton,
         extras = extras,
+    )
+}
+
+@Composable
+private fun AuthorEntry(
+    route: AuthorRoute,
+    container: AppContainer,
+    onBack: (() -> Unit)?,
+    onOpen: (NavKey) -> Unit,
+) {
+    val factory =
+        remember(route, container) {
+            viewModelFactory {
+                initializer {
+                    AuthorViewModel(
+                        authorId = route.authorId,
+                        catalogue = container.onlineCatalogue,
+                        networkMonitor = container.networkMonitor,
+                        settings = container.settings,
+                    )
+                }
+            }
+        }
+    val authorViewModel: AuthorViewModel = viewModel(factory = factory)
+    val state by authorViewModel.uiState.collectAsStateWithLifecycle()
+    AuthorScreen(
+        name = route.name,
+        state = state,
+        onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
+        onRetry = authorViewModel::retry,
+        onBack = onBack,
+    )
+}
+
+@Composable
+private fun PublisherEntry(
+    route: PublisherRoute,
+    container: AppContainer,
+    onBack: (() -> Unit)?,
+    onOpen: (NavKey) -> Unit,
+) {
+    val factory =
+        remember(route, container) {
+            viewModelFactory {
+                initializer {
+                    PublisherViewModel(
+                        publisherId = route.publisherId,
+                        onlineCatalogue = container.onlineCatalogue,
+                        networkMonitor = container.networkMonitor,
+                        settings = container.settings,
+                    )
+                }
+            }
+        }
+    val publisherViewModel: PublisherViewModel = viewModel(factory = factory)
+    val state by publisherViewModel.uiState.collectAsStateWithLifecycle()
+    PublisherScreen(
+        name = route.name,
+        state = state,
+        actions =
+        PublisherActions(
+            onLoadCatalogue = publisherViewModel::loadCatalogue,
+            onRetry = publisherViewModel::retry,
+            onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
+            onMagazineSelected = { magazine -> onOpen(BrowseRoute(magazine = magazine)) },
+        ),
+        onBack = onBack,
     )
 }
 
@@ -187,6 +278,7 @@ private fun BrowseRoute.title(): String = when {
     genre != null -> genre
     tag != null -> tag
     year != null -> year.toString()
+    magazine != null -> magazine
     else -> stringResource(R.string.discover_title)
 }
 

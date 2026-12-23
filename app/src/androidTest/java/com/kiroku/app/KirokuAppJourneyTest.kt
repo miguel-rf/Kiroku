@@ -14,9 +14,12 @@ import androidx.paging.PagingData
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kiroku.app.core.designsystem.KirokuTheme
 import com.kiroku.app.core.model.Contributor
+import com.kiroku.app.core.model.CreditedSeries
 import com.kiroku.app.core.model.FollowedSeries
 import com.kiroku.app.core.model.OfficialSource
 import com.kiroku.app.core.model.Publisher
+import com.kiroku.app.core.model.PublisherCatalogue
+import com.kiroku.app.core.model.PublisherProfile
 import com.kiroku.app.core.model.RecentSearch
 import com.kiroku.app.core.model.SearchSpec
 import com.kiroku.app.core.model.SeriesDetails
@@ -180,6 +183,12 @@ class KirokuAppJourneyTest {
         override val onlineCatalogue: OnlineCatalogue =
             object : OnlineCatalogue {
                 override suspend fun officialSources(seriesId: Long): List<OfficialSource> = emptyList()
+
+                override suspend fun seriesByAuthor(authorId: Long): List<CreditedSeries> = emptyList()
+
+                override suspend fun publisher(publisherId: Long): PublisherProfile = error("Not opened in these tests")
+
+                override suspend fun publisherCatalogue(publisherId: Long): PublisherCatalogue = error("Not opened in these tests")
             }
         override val networkMonitor: NetworkMonitor =
             object : NetworkMonitor {

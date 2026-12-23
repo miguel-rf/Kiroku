@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "5ead5dbc19778b2d43a1afb60879c557",
+    "identityHash": "a70515c3a1722fc439a40654c38eb32b",
     "entities": [
       {
         "tableName": "series_summaries",
@@ -102,7 +102,7 @@
       },
       {
         "tableName": "series_details",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`seriesId` INTEGER NOT NULL, `status` TEXT, `licensed` INTEGER, `completed` INTEGER, `cachedAtEpochMillis` INTEGER NOT NULL, `rankMonth` INTEGER, `rankMonthPrevious` INTEGER, `readingCount` INTEGER, `wishCount` INTEGER, `completeCount` INTEGER, `unfinishedCount` INTEGER, `animeStart` TEXT, `animeEnd` TEXT, PRIMARY KEY(`seriesId`), FOREIGN KEY(`seriesId`) REFERENCES `series_summaries`(`seriesId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`seriesId` INTEGER NOT NULL, `status` TEXT, `licensed` INTEGER, `completed` INTEGER, `cachedAtEpochMillis` INTEGER NOT NULL, `rankMonth` INTEGER, `rankMonthPrevious` INTEGER, `readingCount` INTEGER, `wishCount` INTEGER, `completeCount` INTEGER, `unfinishedCount` INTEGER, `animeStart` TEXT, `animeEnd` TEXT, `magazines` TEXT, PRIMARY KEY(`seriesId`), FOREIGN KEY(`seriesId`) REFERENCES `series_summaries`(`seriesId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "seriesId",
@@ -169,6 +169,11 @@
           {
             "fieldPath": "animeEnd",
             "columnName": "animeEnd",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "magazines",
+            "columnName": "magazines",
             "affinity": "TEXT"
           }
         ],
@@ -941,7 +946,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '5ead5dbc19778b2d43a1afb60879c557')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'a70515c3a1722fc439a40654c38eb32b')"
     ]
   }
 }

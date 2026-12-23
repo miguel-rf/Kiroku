@@ -82,7 +82,7 @@ class KirokuDatabaseDeviceTest {
     }
 
     private companion object {
-        const val EXPECTED_IDENTITY_HASH = "5ead5dbc19778b2d43a1afb60879c557"
+        const val EXPECTED_IDENTITY_HASH = "a70515c3a1722fc439a40654c38eb32b"
         val EXPECTED_TABLES =
             setOf(
                 "series_summaries",

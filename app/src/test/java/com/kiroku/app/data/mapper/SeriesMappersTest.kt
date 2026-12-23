@@ -18,6 +18,7 @@ import com.kiroku.app.core.network.SeriesDetailDto
 import com.kiroku.app.core.network.SeriesRecordDto
 import com.kiroku.app.core.network.createNetworkJson
 import com.kiroku.app.core.network.fixture
+import com.kiroku.app.feature.series.PersonUiModel
 import com.kiroku.app.feature.series.toUiModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -40,8 +41,8 @@ class SeriesMappersTest {
 
         assertEquals(55_099_564_912L, ui.id)
         assertEquals(listOf("ONE PIECE", "ワンピース"), ui.alternativeTitles)
-        assertEquals(listOf("Eiichiro Oda"), ui.authors)
-        assertEquals(listOf("Eiichiro Oda"), ui.artists)
+        assertEquals(listOf(PersonUiModel(id = 7L, name = "Eiichiro Oda")), ui.authors)
+        assertEquals(listOf(PersonUiModel(id = 7L, name = "Eiichiro Oda")), ui.artists)
         assertEquals("A pirate adventure\n\nFollow Luffy and his crew.", ui.description)
         assertEquals("Ongoing in Japan", ui.status)
         assertNull(mapped.publishers.single().url)
@@ -67,6 +68,7 @@ class SeriesMappersTest {
             ),
             domain.popularity,
         )
+        assertEquals(listOf("Shuukan Shounen Jump"), domain.magazines)
         assertEquals("Vol 1, Chap 1", domain.animeStart)
         assertNull(domain.animeEnd)
         // The second relation has no name, so there is nothing to show for it.

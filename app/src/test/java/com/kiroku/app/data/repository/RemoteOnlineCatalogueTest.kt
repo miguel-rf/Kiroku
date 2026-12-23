@@ -14,6 +14,7 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
@@ -71,6 +72,69 @@ class RemoteOnlineCatalogueTest {
             catalogue.officialSources(42L),
         )
         assertEquals("/series/42/groups", server.takeRequest().target)
+    }
+
+    @Test
+    fun authorSeries_acceptYearsAsNumberOrText() = runTest {
+        server.enqueue(
+            json(
+                """
+                {
+                  "total_series": 4,
+                  "series_list": [
+                    {"title": "Newest", "series_id": 1, "year": 2022, "genres": ["Adventure"]},
+                    {"title": "Undated", "series_id": 2, "year": "", "genres": []},
+                    {"title": "As text", "series_id": 3, "year": "1997"},
+                    {"title": null, "series_id": 4, "year": null}
+                  ]
+                }
+                """.trimIndent(),
+            ),
+        )
+
+        val series = catalogue.seriesByAuthor(7L)
+
+        assertEquals(listOf(2022, null, 1997), series.map { it.year })
+        assertEquals(listOf("Adventure"), series.first().genres)
+        assertNull(series.last().genres)
+        val request = server.takeRequest()
+        assertEquals("/authors/7/series", request.target)
+        assertEquals("""{"orderby":"year"}""", checkNotNull(request.body).utf8())
+    }
+
+    @Test
+    fun publisher_isReadInTwoSteps() = runTest {
+        server.enqueue(
+            json(
+                """
+                {
+                  "publisher_id": 10, "name": "Shueisha", "type": "Japanese", "info": "**Home** of Jump",
+                  "site": "https://www.shueisha.co.jp/", "stats": {"total_series": 13170, "total_publications": 158}
+                }
+                """.trimIndent(),
+            ),
+        )
+        server.enqueue(
+            json(
+                """
+                {
+                  "series_list": [{"title": "One Piece", "series_id": 1, "year": 1997}],
+                  "publication_list": [
+                    {"publication_name": "Akamaru Jump", "count": 28},
+                    {"publication_name": "Shuukan Shounen Jump", "count": 1500}
+                  ]
+                }
+                """.trimIndent(),
+            ),
+        )
+
+        val profile = catalogue.publisher(10L)
+        val list = catalogue.publisherCatalogue(10L)
+
+        assertEquals("Home of Jump", profile.notes)
+        assertEquals(13_170, profile.seriesCount)
+        assertEquals(listOf("One Piece"), list.series.map { it.title })
+        assertEquals(listOf("Shuukan Shounen Jump", "Akamaru Jump"), list.magazines.map { it.name })
     }
 
     @Test

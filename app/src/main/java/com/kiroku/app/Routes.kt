@@ -26,21 +26,37 @@ data class SeriesRoute(
     }
 }
 
-/** A list of series that starts from one ranking, genre, tag, or year. */
+/** A list of series that starts from one ranking, genre, tag, year, or magazine. */
 @Serializable
 data class BrowseRoute(
     val chart: SeriesChart? = null,
     val genre: String? = null,
     val tag: String? = null,
     val year: Int? = null,
+    val magazine: String? = null,
 ) : NavKey {
     fun toSearchSpec(): SearchSpec = SearchSpec(
         chart = chart,
         genres = setOfNotNull(genre),
         tags = setOfNotNull(tag),
         year = year,
+        magazine = magazine,
     )
 }
+
+/** Everything one person wrote or drew. The name is shown while the list loads. */
+@Serializable
+data class AuthorRoute(
+    val authorId: Long,
+    val name: String,
+) : NavKey
+
+/** A company and everything it published. */
+@Serializable
+data class PublisherRoute(
+    val publisherId: Long,
+    val name: String,
+) : NavKey
 
 @Serializable
 data object SettingsRoute : NavKey

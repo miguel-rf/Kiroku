@@ -14,6 +14,8 @@ data class SeriesSearchRequestDto(
     val year: String? = null,
     val genre: List<String>? = null,
     val category: List<String>? = null,
+    // The name of a magazine. Despite its name it does not match publishers.
+    val pubname: String? = null,
     @SerialName("exclude_genre")
     val excludeGenre: List<String>? = null,
     val orderby: String? = null,
@@ -83,6 +85,7 @@ data class SeriesDetailDto(
     val completed: Boolean? = null,
     val authors: List<ContributorDto>? = null,
     val publishers: List<PublisherDto>? = null,
+    val publications: List<PublicationDto>? = null,
     val rank: SeriesRankDto? = null,
     val anime: AnimeDto? = null,
     @SerialName("related_series")
@@ -192,6 +195,58 @@ data class PublisherDto(
     val url: String? = null,
     val type: String? = null,
     val notes: String? = null,
+)
+
+/** A magazine or web platform that serialises a series. */
+@Serializable
+data class PublicationDto(
+    @SerialName("publication_name")
+    val publicationName: String? = null,
+    val count: Int? = null,
+)
+
+@Serializable
+data class AuthorSeriesRequestDto(
+    val orderby: String,
+)
+
+@Serializable
+data class AuthorSeriesDto(
+    @SerialName("series_list")
+    val series: List<CreditedSeriesDto>? = null,
+)
+
+@Serializable
+data class PublisherSeriesDto(
+    @SerialName("series_list")
+    val series: List<CreditedSeriesDto>? = null,
+    @SerialName("publication_list")
+    val publications: List<PublicationDto>? = null,
+)
+
+/** Only an author's list names the genres. The year is a number here, but empty text when it is unknown. */
+@Serializable
+data class CreditedSeriesDto(
+    @SerialName("series_id")
+    val seriesId: Long? = null,
+    val title: String? = null,
+    val year: JsonElement? = null,
+    val genres: List<String>? = null,
+)
+
+@Serializable
+data class PublisherProfileDto(
+    val name: String? = null,
+    val type: String? = null,
+    val info: String? = null,
+    val site: String? = null,
+    val stats: PublisherStatsDto? = null,
+)
+
+@Serializable
+data class PublisherStatsDto(
+    @SerialName("total_series")
+    val totalSeries: Int? = null,
 )
 
 @Serializable

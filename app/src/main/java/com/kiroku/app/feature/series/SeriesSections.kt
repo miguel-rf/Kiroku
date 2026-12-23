@@ -2,7 +2,6 @@ package com.kiroku.app.feature.series
 
 import android.content.Context
 import android.content.Intent
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,18 +22,10 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,18 +33,19 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.kiroku.app.R
 import com.kiroku.app.core.common.SectionState
+import com.kiroku.app.core.designsystem.CollapsibleSection
 import com.kiroku.app.core.designsystem.CoverCard
 import com.kiroku.app.core.designsystem.DetailRow
+import com.kiroku.app.core.designsystem.QuietText
 import com.kiroku.app.core.designsystem.RowGroup
-import com.kiroku.app.core.designsystem.SectionError
+import com.kiroku.app.core.designsystem.Section
+import com.kiroku.app.core.designsystem.SelfLoadingContent
 import com.kiroku.app.core.designsystem.Tag
 import com.kiroku.app.core.designsystem.WrappingRow
 import com.kiroku.app.core.model.OfficialSource
@@ -61,7 +53,7 @@ import com.kiroku.app.core.model.Popularity
 
 @Composable
 internal fun InformationSection(content: SeriesDetailsUiModel) {
-    SeriesSection(title = stringResource(R.string.series_information)) {
+    Section(title = stringResource(R.string.series_information)) {
         FactGroup {
             content.status?.let {
                 LabelValue(stringResource(R.string.series_status), it)
@@ -94,7 +86,7 @@ internal fun OfficialSourcesSection(
     onLoad: () -> Unit,
     onOpenOnWeb: (String) -> Unit,
 ) {
-    SeriesSection(title = stringResource(R.string.series_official_sources)) {
+    Section(title = stringResource(R.string.series_official_sources)) {
         SelfLoadingContent(
             state = state,
             loadingRes = R.string.series_official_sources_loading,
@@ -120,7 +112,7 @@ internal fun OfficialSourcesSection(
 
 @Composable
 internal fun PopularitySection(popularity: Popularity) {
-    SeriesSection(title = stringResource(R.string.series_popularity)) {
+    Section(title = stringResource(R.string.series_popularity)) {
         FactGroup {
             popularity.monthRank?.let { rank ->
                 val previous = popularity.previousMonthRank
@@ -176,7 +168,7 @@ internal fun RecommendationsSection(
     recommendations: List<RecommendedSeriesUiModel>,
     onSeriesSelected: (Long) -> Unit,
 ) {
-    SeriesSection(title = stringResource(R.string.series_recommendations)) {
+    Section(title = stringResource(R.string.series_recommendations)) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(recommendations) { series ->
                 CoverCard(
@@ -221,66 +213,79 @@ internal fun AlternativeTitlesSection(titles: List<String>) {
     ) { shown -> BulletList(shown) }
 }
 
-internal fun LazyListScope.contributorSections(content: SeriesDetailsUiModel) {
+internal fun LazyListScope.contributorSections(
+    content: SeriesDetailsUiModel,
+    onAuthorSelected: (id: Long, name: String) -> Unit,
+) {
     // Many series are written and drawn by the same person. One heading then
     // says more than the same name under two.
     if (content.authors.isNotEmpty() && content.authors == content.artists) {
         item(key = "authors") {
-            TagSection(
+            PeopleSection(
                 title = stringResource(R.string.series_authors_and_artists),
-                values = content.authors,
+                people = content.authors,
+                onAuthorSelected = onAuthorSelected,
             )
         }
     } else {
         if (content.authors.isNotEmpty()) {
             item(key = "authors") {
-                TagSection(
+                PeopleSection(
                     title = stringResource(R.string.series_authors),
-                    values = content.authors,
+                    people = content.authors,
+                    onAuthorSelected = onAuthorSelected,
                 )
             }
         }
         if (content.artists.isNotEmpty()) {
             item(key = "artists") {
-                TagSection(
+                PeopleSection(
                     title = stringResource(R.string.series_artists),
-                    values = content.artists,
+                    people = content.artists,
+                    onAuthorSelected = onAuthorSelected,
                 )
             }
         }
     }
     if (content.otherContributors.isNotEmpty()) {
         item(key = "contributors") {
-            TagSection(
+            PeopleSection(
                 title = stringResource(R.string.series_contributors),
-                values = content.otherContributors,
+                people = content.otherContributors,
+                onAuthorSelected = onAuthorSelected,
             )
         }
     }
 }
 
 @Composable
-internal fun PublishersSection(publishers: List<SeriesPublisherUiModel>) {
-    SeriesSection(title = stringResource(R.string.series_publishers)) {
-        publishers.forEach { publisher ->
-            Column {
-                Text(
-                    text =
-                    stringResource(
-                        R.string.series_publisher_value,
-                        publisher.name,
-                        publisher.type,
-                    ),
-                    style = MaterialTheme.typography.bodyLarge,
+internal fun PublishersSection(
+    publishers: List<SeriesPublisherUiModel>,
+    onPublisherSelected: (id: Long, name: String) -> Unit,
+) {
+    Section(title = stringResource(R.string.series_publishers)) {
+        RowGroup {
+            publishers.forEach { publisher ->
+                DetailRow(
+                    title = publisher.name,
+                    supportingText =
+                    listOfNotNull(publisher.type, publisher.notes)
+                        .joinToString(stringResource(R.string.metadata_separator)),
+                    onClick = publisher.id?.let { id -> { onPublisherSelected(id, publisher.name) } },
                 )
-                publisher.notes?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
+        }
+    }
+}
+
+@Composable
+internal fun MagazinesSection(
+    magazines: List<String>,
+    onMagazineSelected: (String) -> Unit,
+) {
+    Section(title = stringResource(R.string.series_magazines)) {
+        WrappingRow(modifier = Modifier.fillMaxWidth()) {
+            magazines.forEach { magazine -> Tag(text = magazine, onClick = { onMagazineSelected(magazine) }) }
         }
     }
 }
@@ -342,125 +347,20 @@ private fun IconTextButton(
     }
 }
 
-/** Asks for its content when it comes into view, so a page that is only glanced at costs one request. */
 @Composable
-private fun <T> SelfLoadingContent(
-    state: SectionState<T>?,
-    @StringRes loadingRes: Int,
-    onLoad: () -> Unit,
-    content: @Composable (T) -> Unit,
-) {
-    LaunchedEffect(Unit) { onLoad() }
-    when (state) {
-        null, SectionState.Loading -> {
-            val loadingDescription = stringResource(loadingRes)
-            LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = loadingDescription },
-            )
-        }
-
-        is SectionState.Failed -> SectionError(error = state.error, onRetry = onLoad)
-
-        is SectionState.Loaded -> content(state.value)
-    }
-}
-
-@Composable
-private fun QuietText(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
-@Composable
-internal fun SeriesSection(
+private fun PeopleSection(
     title: String,
-    content: @Composable ColumnScope.() -> Unit,
+    people: List<PersonUiModel>,
+    onAuthorSelected: (id: Long, name: String) -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            modifier = Modifier.semantics { heading() },
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-        )
-        content()
-    }
-}
-
-@Composable
-private fun TagSection(
-    title: String,
-    values: List<String>,
-) {
-    SeriesSection(title = title) {
+    Section(title = title) {
         WrappingRow(modifier = Modifier.fillMaxWidth()) {
-            values.forEach { value -> Tag(value) }
-        }
-    }
-}
-
-/** Shows the first [collapsedCount] values, with a button for the rest when there are more. */
-@Composable
-private fun <T> CollapsibleSection(
-    title: String,
-    values: List<T>,
-    collapsedCount: Int,
-    content: @Composable (List<T>) -> Unit,
-) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    SeriesSection(title = title) {
-        content(if (expanded) values else values.take(collapsedCount))
-        if (values.size > collapsedCount) {
-            TextButton(onClick = { expanded = !expanded }) {
-                Text(
-                    if (expanded) {
-                        stringResource(R.string.series_show_fewer)
-                    } else {
-                        stringResource(R.string.series_show_all, values.size)
-                    },
+            people.forEach { person ->
+                Tag(
+                    text = person.name,
+                    onClick = person.id?.let { id -> { onAuthorSelected(id, person.name) } },
                 )
             }
-        }
-    }
-}
-
-/**
- * Long descriptions start collapsed so the facts below stay reachable. The
- * toggle only appears when the collapsed text is actually truncated.
- */
-@Composable
-internal fun ExpandableText(text: String) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    var isTruncated by remember(text) { mutableStateOf(false) }
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyLarge,
-        maxLines = if (expanded) Int.MAX_VALUE else COLLAPSED_DESCRIPTION_LINES,
-        overflow = TextOverflow.Ellipsis,
-        onTextLayout = { layoutResult ->
-            // Expanded text never overflows, so only the collapsed layout says
-            // whether a toggle is needed.
-            if (!expanded) isTruncated = layoutResult.hasVisualOverflow
-        },
-    )
-    // The expanded state outlives scrolling away and rotating, but the measured
-    // answer does not. Expanded text therefore always offers a way back.
-    if (expanded || isTruncated) {
-        TextButton(onClick = { expanded = !expanded }) {
-            Text(
-                stringResource(
-                    if (expanded) {
-                        R.string.series_description_collapse
-                    } else {
-                        R.string.series_description_expand
-                    },
-                ),
-            )
         }
     }
 }
@@ -540,4 +440,3 @@ private fun Context.shareSeries(
 private const val COLLAPSED_CATEGORY_COUNT = 12
 private const val COLLAPSED_TITLE_COUNT = 5
 private const val COLLAPSED_RELATED_COUNT = 5
-private const val COLLAPSED_DESCRIPTION_LINES = 8
