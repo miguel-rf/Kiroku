@@ -11,7 +11,6 @@ import com.kiroku.app.core.model.SearchSpec
 import com.kiroku.app.core.model.SeriesChart
 import com.kiroku.app.core.model.SeriesSummary
 import com.kiroku.app.core.network.NetworkMonitor
-import com.kiroku.app.core.settings.AppSettings
 import com.kiroku.app.core.settings.SettingsStore
 import com.kiroku.app.data.repository.CatalogueRepository
 import kotlinx.coroutines.CancellationException
@@ -79,7 +78,7 @@ class DiscoverViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     private val series: Flow<Map<SeriesChart, List<SeriesSummary>>> =
         settings.current
-            .map(AppSettings::showAdultTitles)
+            .map { it.showAdultTitles }
             .distinctUntilChanged()
             .flatMapLatest {
                 combine(SeriesChart.entries.map(::savedSeries)) { lists ->
@@ -132,7 +131,7 @@ class DiscoverViewModel(
             // The rankings differ with and without adult titles, so the ones on
             // screen are loaded again when that setting changes.
             settings.current
-                .map(AppSettings::showAdultTitles)
+                .map { it.showAdultTitles }
                 .distinctUntilChanged()
                 .drop(1)
                 .collect { loadStatus.value.keys.forEach { chart -> load(chart, force = false) } }
