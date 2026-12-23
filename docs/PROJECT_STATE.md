@@ -54,14 +54,22 @@ profile.
 | Official sources, authors, publishers | `2ed1857` | [51295138529](https://github.com/miguel-rf/Kiroku/actions/runs/51295138529) | passed on both |
 | History, reviews, votes | `d2ac0a6` | [51296864421](https://github.com/miguel-rf/Kiroku/actions/runs/51296864421) | passed on both |
 | Signing in and lists | `db18d8a` | [51298865029](https://github.com/miguel-rf/Kiroku/actions/runs/51298865029) | 18/18 on both |
+| Links back to MangaUpdates, notes | `3da5b7e` | [51301325343](https://github.com/miguel-rf/Kiroku/actions/runs/51301325343) | 18/18 on both |
 
 Two earlier pushes (`9a01178`, `7e5e3c6`) did not compile. The next commit fixed
 each. Later runs are listed on the pull request.
 
+A run can also fail for a reason outside the project. In run
+[51303447465](https://github.com/miguel-rf/Kiroku/actions/runs/51303447465)
+(`23bdd01`) the seven JVM test classes that use Robolectric failed because it could
+not download its Android files. The same can happen with the KSP plugin. Running the
+job again helps.
+
 The host job still ends red at "Verify reports and APKs" for the reason given in
 section 0a.0: the lint report holds 16 notices that a newer library version
 exists. The decision about them is still open. Run `51298865029` also reported one
-finding of these changes, a text that lint wants as a plural; it is fixed.
+finding of these changes, a text that lint wants as a plural. It is fixed, and run
+`51301325343` reports the 16 notices only.
 
 ### 0.3 What was not checked
 
