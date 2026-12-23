@@ -79,7 +79,11 @@ class ListsViewModel(
     val entries: Flow<PagingData<ListEntry>> =
         combine(selectedListId, listRepository.membershipChanges) { listId, _ -> listId }
             .flatMapLatest { listId ->
-                if (listId == null) flowOf(PagingData.empty<ListEntry>()) else listRepository.entries(listId)
+                if (listId == null) {
+                    flowOf(PagingData.empty<ListEntry>())
+                } else {
+                    listRepository.entries(listId, onLoaded = progress::confirmRows)
+                }
             }.cachedIn(viewModelScope)
 
     val uiState: StateFlow<ListsUiState> =
@@ -108,9 +112,8 @@ class ListsViewModel(
         chosenListId.value = listId
     }
 
-    /** Reads the names of the lists again. The entries are refreshed by the paged list itself. */
+    /** Reads the names of the lists again. The entries of the open one follow, as they do after signing in. */
     fun reload() {
-        progress.forgetSaved()
         reloads.update { it + 1 }
     }
 

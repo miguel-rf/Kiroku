@@ -48,10 +48,10 @@ This step was added on 2026-11-11 and first ran on 2026-12-23.
 
 On 2026-12-23, at commit `db18d8a`, the project had 147 JVM tests in 32 classes,
 counted in the source, and 18 device tests in five classes. All of them passed on
-hosted runners, the device tests on the compact and the large profile. The commit
-after it added four JVM tests; its result is on pull request 2. PROJECT_STATE.md
-section 0 lists the runs and what was not checked. The counts and results further
-below are from 2026-07-14.
+hosted runners, the device tests on the compact and the large profile. Later
+commits add tests, and pull request 2 shows their results. PROJECT_STATE.md section
+0 lists the runs and what was not checked. The counts and results further below are
+from 2026-07-14.
 
 How the newer parts are tested:
 

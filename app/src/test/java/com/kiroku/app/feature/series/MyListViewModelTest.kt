@@ -54,6 +54,36 @@ class MyListViewModelTest {
     }
 
     @Test
+    fun addedSeries_startsAtTheChapterTheServerChose() = runTest {
+        val viewModel = viewModel()
+        viewModel.load()
+        runCurrent()
+        repository.changeBlock = { repository.savedEntry = listEntry(listId = 1L, chapter = 1) }
+
+        viewModel.moveTo(1L)
+        runCurrent()
+
+        assertEquals(1, viewModel.status().entry?.chapter)
+    }
+
+    @Test
+    fun removedSeries_startsOverOnTheNextList() = runTest {
+        repository.savedEntry = listEntry(chapter = 5)
+        val viewModel = viewModel()
+        viewModel.load()
+        runCurrent()
+        repository.changeBlock = { repository.savedEntry = null }
+
+        viewModel.removeFromList()
+        runCurrent()
+        viewModel.moveTo(1L)
+        runCurrent()
+
+        assertEquals(1L, viewModel.status().entry?.listId)
+        assertNull(viewModel.status().entry?.chapter)
+    }
+
+    @Test
     fun movingASeries_keepsAChapterThatWasJustTapped() = runTest {
         repository.savedEntry = listEntry(chapter = 5)
         val viewModel = viewModel()
@@ -74,7 +104,26 @@ class MyListViewModelTest {
     }
 
     @Test
-    fun openingThePage_correctsTheNumberInTheListsToo() = runTest {
+    fun failedMove_goesBackToTheChapterThatWasSavedLast() = runTest {
+        repository.savedEntry = listEntry(chapter = 5)
+        val viewModel = viewModel()
+        viewModel.load()
+        runCurrent()
+        viewModel.setChapter(8)
+        advanceTimeBy(1_001L)
+        runCurrent()
+        repository.changeBlock = { throw AppFailure(FailureKind.SERVER) }
+
+        viewModel.setChapter(9)
+        viewModel.moveTo(1L)
+        runCurrent()
+
+        assertEquals(8, viewModel.status().entry?.chapter)
+        assertEquals(0L, viewModel.status().entry?.listId)
+    }
+
+    @Test
+    fun pageAndLists_showTheNumberThatWasReadLast() = runTest {
         repository.savedEntry = listEntry(chapter = 9)
         val progress = ReadingProgress(backgroundScope, account, repository)
         val viewModel = viewModel(progress)
@@ -83,6 +132,11 @@ class MyListViewModelTest {
         runCurrent()
 
         assertEquals(mapOf(42L to 9), progress.chapters.value)
+
+        progress.confirmRows(listOf(listEntry(chapter = 12)))
+        runCurrent()
+
+        assertEquals(12, viewModel.status().entry?.chapter)
     }
 
     @Test

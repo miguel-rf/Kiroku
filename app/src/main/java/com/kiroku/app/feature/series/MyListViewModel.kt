@@ -5,14 +5,13 @@ import androidx.lifecycle.viewModelScope
 import com.kiroku.app.core.common.SectionState
 import com.kiroku.app.core.common.UiError
 import com.kiroku.app.core.common.loadSection
-import com.kiroku.app.core.common.toUiError
 import com.kiroku.app.core.model.ListEntry
 import com.kiroku.app.core.model.ReadingList
 import com.kiroku.app.data.repository.AccountRepository
 import com.kiroku.app.data.repository.AccountState
 import com.kiroku.app.data.repository.ReadingListRepository
 import com.kiroku.app.data.repository.ReadingProgress
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -56,6 +55,7 @@ class MyListViewModel(
     )
 
     private val work = MutableStateFlow(Work())
+    private var loading: Job? = null
     private val isSignedIn = accountRepository.state.map { it is AccountState.SignedIn }.distinctUntilChanged()
 
     val uiState: StateFlow<MyListUiState> =
@@ -75,7 +75,12 @@ class MyListViewModel(
     init {
         viewModelScope.launch {
             // Whoever signs in next must not see what belonged to the session before.
-            isSignedIn.collect { isSignedIn -> if (!isSignedIn) work.value = Work() }
+            isSignedIn.collect { isSignedIn ->
+                if (!isSignedIn) {
+                    loading?.cancel()
+                    work.value = Work()
+                }
+            }
         }
     }
 
@@ -84,18 +89,19 @@ class MyListViewModel(
         val current = work.value.status
         if (current is SectionState.Loading || current is SectionState.Loaded) return
         work.update { it.copy(status = SectionState.Loading) }
-        viewModelScope.launch {
-            val status =
-                loadSection {
-                    ListStatus(
-                        lists = listRepository.lists(),
-                        entry = listRepository.entry(seriesId),
-                        rating = listRepository.rating(seriesId),
-                    )
-                }
-            if (status is SectionState.Loaded) progress.confirm(seriesId, status.value.entry?.chapter)
-            work.update { it.copy(status = status) }
-        }
+        loading =
+            viewModelScope.launch {
+                val status =
+                    loadSection {
+                        ListStatus(
+                            lists = listRepository.lists(),
+                            entry = listRepository.entry(seriesId),
+                            rating = listRepository.rating(seriesId),
+                        )
+                    }
+                if (status is SectionState.Loaded) progress.confirm(seriesId, status.value.entry?.chapter)
+                work.update { it.copy(status = status) }
+            }
     }
 
     fun retryFailed() {
@@ -108,17 +114,30 @@ class MyListViewModel(
         change(
             replacesChapterChange = true,
             request = {
-                if (entry == null) listRepository.add(seriesId, listId) else listRepository.move(entry, listId)
+                val saved =
+                    if (entry == null) {
+                        listRepository.add(seriesId, listId)
+                        addedEntry(listId)
+                    } else {
+                        listRepository.move(entry, listId)
+                        entry.copy(listId = listId)
+                    }
+                progress.confirm(seriesId, saved.chapter)
+                saved
             },
-            result = { it.copy(entry = entry?.copy(listId = listId) ?: newEntry(listId)) },
+            result = { status, saved -> status.copy(entry = saved) },
         )
     }
 
     fun removeFromList() {
         change(
             replacesChapterChange = true,
-            request = { listRepository.remove(seriesId) },
-            result = { it.copy(entry = null) },
+            request = {
+                listRepository.remove(seriesId)
+                // Added again later, the series starts over.
+                progress.confirm(seriesId, chapter = null)
+            },
+            result = { status, _ -> status.copy(entry = null) },
         )
     }
 
@@ -131,7 +150,7 @@ class MyListViewModel(
     fun setRating(rating: Double?) {
         change(
             request = { listRepository.setRating(seriesId, rating) },
-            result = { it.copy(rating = rating) },
+            result = { status, _ -> status.copy(rating = rating) },
         )
     }
 
@@ -145,50 +164,52 @@ class MyListViewModel(
      * then carries the chapter itself. A chapter sent on its own afterwards
      * would still name the old list and move the series back there.
      */
-    private fun change(
+    private fun <T> change(
         replacesChapterChange: Boolean = false,
-        request: suspend () -> Unit,
-        result: (ListStatus) -> ListStatus,
+        request: suspend () -> T,
+        result: (ListStatus, T) -> ListStatus,
     ) {
         if (work.value.isSaving) return
         work.update { it.copy(isSaving = true, error = null) }
         if (replacesChapterChange) progress.cancelPending(seriesId)
         viewModelScope.launch {
-            val error =
-                try {
+            val outcome =
+                loadSection {
                     // A change can wait a few seconds for its turn. Closing the
                     // page meanwhile must not drop it.
-                    withContext(NonCancellable) { request() }
-                    null
-                } catch (failure: CancellationException) {
-                    throw failure
-                } catch (failure: Throwable) {
-                    if (replacesChapterChange) progress.forget(seriesId)
-                    failure.toUiError()
+                    withContext(NonCancellable) {
+                        runCatching { request() }
+                            .onFailure { if (replacesChapterChange) progress.undo(seriesId) }
+                            .getOrThrow()
+                    }
                 }
             work.update { current ->
                 val status = current.status
                 current.copy(
-                    status = if (error == null && status is SectionState.Loaded) SectionState.Loaded(result(status.value)) else status,
+                    status =
+                    if (outcome is SectionState.Loaded && status is SectionState.Loaded) {
+                        SectionState.Loaded(result(status.value, outcome.value))
+                    } else {
+                        status
+                    },
                     isSaving = false,
-                    error = error,
+                    error = (outcome as? SectionState.Failed)?.error,
                 )
             }
         }
+    }
+
+    /** What the server made of a series that was just added. It decides at which chapter the series starts. */
+    private suspend fun addedEntry(listId: Long): ListEntry {
+        val saved = loadSection { listRepository.entry(seriesId) } as? SectionState.Loaded
+        return saved?.value
+            ?: ListEntry(seriesId = seriesId, title = "", listId = listId, chapter = null, volume = null)
     }
 
     private fun loadedStatus(): ListStatus? {
         val status = work.value.status as? SectionState.Loaded ?: return null
         return (status.withChapter(progress.chapters.value[seriesId]) as? SectionState.Loaded)?.value
     }
-
-    private fun newEntry(listId: Long): ListEntry = ListEntry(
-        seriesId = seriesId,
-        title = "",
-        listId = listId,
-        chapter = null,
-        volume = null,
-    )
 
     private fun SectionState<ListStatus>.withChapter(chapter: Int?): SectionState<ListStatus> {
         if (chapter == null || this !is SectionState.Loaded) return this

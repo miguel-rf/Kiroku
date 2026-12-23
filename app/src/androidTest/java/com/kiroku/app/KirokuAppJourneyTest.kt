@@ -357,7 +357,10 @@ class KirokuAppJourneyTest {
 
         override suspend fun lists(force: Boolean): List<ReadingList> = notExpected()
 
-        override fun entries(listId: Long): Flow<PagingData<ListEntry>> = notExpected()
+        override fun entries(
+            listId: Long,
+            onLoaded: (List<ListEntry>) -> Unit,
+        ): Flow<PagingData<ListEntry>> = notExpected()
 
         override suspend fun entry(seriesId: Long): ListEntry? = notExpected()
 

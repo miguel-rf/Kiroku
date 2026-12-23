@@ -1,5 +1,7 @@
 package com.kiroku.app.data.repository
 
+import androidx.paging.testing.asSnapshot
+import com.kiroku.app.core.model.ListEntry
 import com.kiroku.app.core.model.ReadingList
 import com.kiroku.app.core.network.AppFailure
 import com.kiroku.app.core.network.FailureKind
@@ -118,6 +120,59 @@ class AccountRepositoriesTest {
 
         repository.lists(force = true)
         assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun rowsOfAList_holdWhatTheListShows() = runTest {
+        store.session = Session("reader", "abc")
+        server.enqueue(
+            json(
+                """
+                {
+                  "total_hits": 2, "page": 1, "per_page": 25,
+                  "results": [
+                    {
+                      "record": {
+                        "series": {"id": 42, "title": "One Piece"}, "list_id": 0, "status": {"volume": 2, "chapter": 12}
+                      },
+                      "metadata": {
+                        "series": {
+                          "series_id": 42, "title": "One Piece", "latest_chapter": 1200, "genres": [{"genre": "Action"}],
+                          "image": {"url": {"original": "https://example.com/full.png", "thumb": "https://example.com/thumb.png"}}
+                        },
+                        "user_rating": 9.5
+                      }
+                    },
+                    {"record": {"list_id": 0}, "metadata": null}
+                  ]
+                }
+                """.trimIndent(),
+            ),
+        )
+        val loaded = mutableListOf<ListEntry>()
+
+        val rows = lists().entries(listId = 0L, onLoaded = { loaded += it }).asSnapshot()
+
+        assertEquals(
+            listOf(
+                ListEntry(
+                    seriesId = 42L,
+                    title = "One Piece",
+                    listId = 0L,
+                    chapter = 12,
+                    volume = 2,
+                    rating = 9.5,
+                    coverUrl = "https://example.com/thumb.png",
+                    latestChapter = 1_200,
+                    genres = listOf("Action"),
+                ),
+            ),
+            rows,
+        )
+        assertEquals(rows, loaded)
+        val request = server.takeRequest()
+        assertEquals("/lists/0/search", request.target)
+        assertEquals("""{"page":1,"perpage":25}""", checkNotNull(request.body).utf8())
     }
 
     @Test

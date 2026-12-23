@@ -261,8 +261,8 @@ only; the offline outbox below is still planned.
 - `ReadingProgress` shows a tapped chapter at once and sends it a second later, so
   five taps send one request. It belongs to the process and not to a screen,
   because leaving the screen must not lose the last tap. The lists and the page of
-  a series read their number from it, so they always show the same one, and
-  signing out clears it.
+  a series both read their number from it. Whatever either of them loads from the
+  server is passed on to it, so both show the newest one. Signing out clears it.
 - Moving a series to another list carries its chapter along and cancels a chapter
   change that was not sent yet. That change would name the old list and move the
   series back.

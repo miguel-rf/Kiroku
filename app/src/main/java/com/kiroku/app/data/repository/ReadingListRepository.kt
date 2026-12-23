@@ -13,7 +13,11 @@ interface ReadingListRepository {
 
     suspend fun lists(force: Boolean = false): List<ReadingList>
 
-    fun entries(listId: Long): Flow<PagingData<ListEntry>>
+    /** The series on one list. [onLoaded] also gets every page as soon as the server has sent it. */
+    fun entries(
+        listId: Long,
+        onLoaded: (List<ListEntry>) -> Unit = {},
+    ): Flow<PagingData<ListEntry>>
 
     /** Null while the series is on no list. */
     suspend fun entry(seriesId: Long): ListEntry?

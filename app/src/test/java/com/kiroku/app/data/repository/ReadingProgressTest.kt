@@ -37,7 +37,24 @@ class ReadingProgressTest {
     }
 
     @Test
-    fun failedChange_goesBackToTheSavedNumber() = runTest {
+    fun failedChange_goesBackToTheNumberThatWasSavedLast() = runTest {
+        val progress = progress()
+        progress.setChapter(listEntry(chapter = 5), chapter = 8)
+        letChangesSettle()
+        repository.changeBlock = { throw AppFailure(FailureKind.OFFLINE) }
+
+        progress.setChapter(listEntry(chapter = 5), chapter = 9)
+        letChangesSettle()
+
+        // The row was loaded with 5. Going back to that would lose three chapters on the next tap.
+        assertEquals(mapOf(42L to 8), progress.chapters.value)
+        assertEquals(UiError.OFFLINE, progress.error.value)
+        progress.dismissError()
+        assertNull(progress.error.value)
+    }
+
+    @Test
+    fun firstChangeThatFails_leavesTheNumberToTheRow() = runTest {
         repository.changeBlock = { throw AppFailure(FailureKind.OFFLINE) }
         val progress = progress()
 
@@ -45,22 +62,19 @@ class ReadingProgressTest {
         letChangesSettle()
 
         assertTrue(progress.chapters.value.isEmpty())
-        assertEquals(UiError.OFFLINE, progress.error.value)
-        progress.dismissError()
-        assertNull(progress.error.value)
     }
 
     @Test
-    fun freshLists_replaceOnlyWhatWasSaved() = runTest {
+    fun rowsOfAList_replaceOnlyWhatWasSaved() = runTest {
         val progress = progress()
         progress.setChapter(listEntry(seriesId = 1L), chapter = -1)
         letChangesSettle()
         progress.setChapter(listEntry(seriesId = 2L), chapter = 9)
 
-        progress.forgetSaved()
+        progress.confirmRows((1L..3L).map { seriesId -> listEntry(seriesId = seriesId, chapter = 5) })
 
-        // The second change is still waiting to be sent, so it keeps showing.
-        assertEquals(mapOf(2L to 9), progress.chapters.value)
+        // The second change is still waiting to be sent. Nothing hides the third row's number.
+        assertEquals(mapOf(1L to 5, 2L to 9), progress.chapters.value)
         letChangesSettle()
         assertEquals(listOf("chapter 0 of 1", "chapter 9 of 2"), repository.requests)
     }

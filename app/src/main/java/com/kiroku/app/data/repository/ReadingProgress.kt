@@ -28,10 +28,13 @@ class ReadingProgress(
 ) {
     private val mutableChapters = MutableStateFlow<Map<Long, Int>>(emptyMap())
     private val mutableError = MutableStateFlow<UiError?>(null)
+
+    // What the server has, as far as that is known. A change that fails goes back to it.
+    private val savedChapters = ConcurrentHashMap<Long, Int>()
     private val jobs = ConcurrentHashMap<Long, Job>()
     private var signOutWatch: Job? = null
 
-    /** Chapters that are newer than the ones a list was loaded with, by series. */
+    /** The newest chapters of the series that were changed or opened. Rows of a list can be older. */
     val chapters: StateFlow<Map<Long, Int>> = mutableChapters.asStateFlow()
 
     /** Why the last change could not be saved. */
@@ -50,24 +53,35 @@ class ReadingProgress(
                 delay(SETTLE_DELAY_MILLIS)
                 try {
                     repository.setChapter(entry, wanted)
+                    savedChapters[seriesId] = wanted
                     mutableError.value = null
                 } catch (failure: CancellationException) {
                     throw failure
                 } catch (failure: Throwable) {
                     // Showing a number that was not saved would be worse than going back.
-                    mutableChapters.update { it - seriesId }
+                    showSaved(seriesId)
                     mutableError.value = failure.toUiError()
                 }
             }
     }
 
-    /** Takes over a number that was just read from the server, unless a newer one is on its way there. */
+    /**
+     * Takes over the number that the server has for one series, or null when it
+     * has none. A change that is still on its way there keeps showing.
+     */
     fun confirm(
         seriesId: Long,
         chapter: Int?,
     ) {
-        if (jobs[seriesId]?.isActive == true) return
-        if (chapter == null) mutableChapters.update { it - seriesId } else show(seriesId, chapter)
+        if (chapter == null) savedChapters.remove(seriesId) else savedChapters[seriesId] = chapter
+        if (jobs[seriesId]?.isActive != true) showSaved(seriesId)
+    }
+
+    /** Does the same for rows of a list. They only matter where a known number would hide a newer one. */
+    fun confirmRows(entries: List<ListEntry>) {
+        entries
+            .filter { it.seriesId in chapters.value }
+            .forEach { confirm(it.seriesId, it.chapter ?: 0) }
     }
 
     /**
@@ -78,15 +92,10 @@ class ReadingProgress(
         jobs[seriesId]?.cancel()
     }
 
-    /** Goes back to the server's number for one series. */
-    fun forget(seriesId: Long) {
+    /** Drops a change that was not saved and goes back to the number the server has. */
+    fun undo(seriesId: Long) {
         cancelPending(seriesId)
-        mutableChapters.update { it - seriesId }
-    }
-
-    /** Makes room for freshly loaded lists, except where a change is still on its way. */
-    fun forgetSaved() {
-        mutableChapters.update { chapters -> chapters.filterKeys { jobs[it]?.isActive == true } }
+        showSaved(seriesId)
     }
 
     fun dismissError() {
@@ -101,6 +110,11 @@ class ReadingProgress(
         forgetAllAfterSigningOut()
     }
 
+    private fun showSaved(seriesId: Long) {
+        val saved = savedChapters[seriesId]
+        if (saved == null) mutableChapters.update { it - seriesId } else show(seriesId, saved)
+    }
+
     /** Another account that signs in later must not see these numbers. */
     @Synchronized
     private fun forgetAllAfterSigningOut() {
@@ -109,6 +123,7 @@ class ReadingProgress(
             scope.launch {
                 accountRepository.state.first { it is AccountState.SignedOut }
                 jobs.values.forEach { it.cancel() }
+                savedChapters.clear()
                 mutableChapters.value = emptyMap()
                 mutableError.value = null
             }

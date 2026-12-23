@@ -2,6 +2,7 @@ package com.kiroku.app.feature.lists
 
 import com.kiroku.app.core.common.SectionState
 import com.kiroku.app.core.common.UiError
+import com.kiroku.app.core.model.ReadingList
 import com.kiroku.app.core.network.AppFailure
 import com.kiroku.app.core.network.FailureKind
 import com.kiroku.app.data.repository.AccountState
@@ -13,6 +14,7 @@ import com.kiroku.app.test.FakeSettingsStore
 import com.kiroku.app.test.MainDispatcherRule
 import com.kiroku.app.test.listEntry
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -78,6 +80,23 @@ class ListsViewModelTest {
     }
 
     @Test
+    fun reload_readsTheNamesAndTheOpenListAgain() = runTest {
+        repository.listsBlock = {
+            delay(100L)
+            listOf(ReadingList(0L, "Reading"))
+        }
+        val viewModel = viewModel()
+        advanceTimeBy(101L)
+        runCurrent()
+
+        viewModel.reload()
+        advanceTimeBy(101L)
+        runCurrent()
+
+        assertEquals(listOf("lists", "entries 0", "lists again", "entries 0"), repository.requests)
+    }
+
+    @Test
     fun plusOne_showsAtOnceAndIsSentSoonAfter() = runTest {
         val viewModel = viewModel()
 
@@ -88,6 +107,21 @@ class ListsViewModelTest {
         runCurrent()
 
         assertEquals("chapter 6 of 42", repository.requests.last())
+    }
+
+    @Test
+    fun rowsThatAreLoadedAgain_replaceAnEarlierPlusOne() = runTest {
+        val viewModel = viewModel()
+        viewModel.setChapter(listEntry(), chapter = 6)
+        advanceTimeBy(1_001L)
+        runCurrent()
+
+        // Read further on the website in the meantime.
+        repository.rows = listOf(listEntry(chapter = 9))
+        repository.membershipChanges.value++
+        runCurrent()
+
+        assertEquals(mapOf(42L to 9), viewModel.uiState.value.chapters)
     }
 
     @Test

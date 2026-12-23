@@ -187,10 +187,7 @@ private fun rememberListsTab(
                 onListSelected = listsViewModel::selectList,
                 onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
                 onChapterChanged = listsViewModel::setChapter,
-                onRefresh = {
-                    listsViewModel.reload()
-                    entries.refresh()
-                },
+                onRefresh = listsViewModel::reload,
                 onReconnected = listsViewModel::retryFailed,
                 onImport = { onOpen(ImportRoute) },
                 onDismissError = listsViewModel::dismissError,

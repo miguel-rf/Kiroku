@@ -10,7 +10,7 @@ import com.kiroku.app.data.repository.AccountState
 import com.kiroku.app.data.repository.ReadingListRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flow
 
 class InMemorySessionStore(
     var session: Session? = null,
@@ -49,6 +49,7 @@ class FakeReadingListRepository : ReadingListRepository {
     override val membershipChanges = MutableStateFlow(0)
     val requests = mutableListOf<String>()
     var listsBlock: suspend () -> List<ReadingList> = { listOf(ReadingList(0L, "Reading"), ReadingList(1L, "Wish")) }
+    var rows: List<ListEntry> = emptyList()
     var savedEntry: ListEntry? = null
     var savedRating: Double? = null
     var changeBlock: suspend () -> Unit = {}
@@ -58,9 +59,15 @@ class FakeReadingListRepository : ReadingListRepository {
         return listsBlock()
     }
 
-    override fun entries(listId: Long): Flow<PagingData<ListEntry>> {
+    override fun entries(
+        listId: Long,
+        onLoaded: (List<ListEntry>) -> Unit,
+    ): Flow<PagingData<ListEntry>> {
         requests += "entries $listId"
-        return flowOf(PagingData.empty())
+        return flow {
+            onLoaded(rows)
+            emit(PagingData.from(rows))
+        }
     }
 
     override suspend fun entry(seriesId: Long): ListEntry? = savedEntry

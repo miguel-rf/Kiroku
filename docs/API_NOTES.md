@@ -158,7 +158,9 @@ the `search` text returns the releases of one series, newest first.
 
 - The five standard lists are numbered from 0 (Reading) to 4 (On hold), as Mihon
   uses them. Zero is a valid identifier.
-- GET /lists/series/{id} answers 404 while the series is on no list.
+- GET /lists/series/{id} answers 404 while the series is on no list. The contract
+  does not say at which chapter a series starts, so Kiroku reads the entry again
+  after adding one.
 - Kiroku sends absolute chapter numbers. Increments exist, but a repeated request
   would count twice.
 - Every change documents 412 as a "five second update delay". Kiroku leaves five
