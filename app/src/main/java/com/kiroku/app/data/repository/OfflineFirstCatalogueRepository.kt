@@ -7,6 +7,7 @@ import androidx.paging.PagingData
 import androidx.paging.map
 import androidx.room.withTransaction
 import com.kiroku.app.core.common.Clock
+import com.kiroku.app.core.database.FollowedSeriesUpdate
 import com.kiroku.app.core.database.KirokuDatabase
 import com.kiroku.app.core.database.RecentSearchEntity
 import com.kiroku.app.core.model.RecentSearch
@@ -31,7 +32,7 @@ class OfflineFirstCatalogueRepository(
 
     @OptIn(ExperimentalPagingApi::class)
     override fun search(spec: SearchSpec): Flow<PagingData<SeriesSummary>> {
-        require(spec.isSearchable) { "A searchable query is required" }
+        require(spec.isSearchable) { "A searchable specification is required" }
         return Pager(
             config =
             PagingConfig(
@@ -51,6 +52,33 @@ class OfflineFirstCatalogueRepository(
             pagingSourceFactory = { searchDao.pagingSource(spec.cacheKey) },
         ).flow.map { pagingData -> pagingData.map { entity -> entity.toDomain() } }
     }
+
+    override fun observeTopResults(
+        spec: SearchSpec,
+        limit: Int,
+    ): Flow<List<SeriesSummary>> = searchDao.observeFirstResults(spec.cacheKey, limit).map { series ->
+        series.map { it.toDomain() }
+    }
+
+    override suspend fun refreshTopResults(
+        spec: SearchSpec,
+        force: Boolean,
+    ) {
+        require(spec.isSearchable) { "A searchable specification is required" }
+        if (!force && hasRecentResults(spec)) return
+        SearchPageLoader(spec, database, remoteDataSource, clock)
+            .load(page = SearchPageLoader.FIRST_PAGE, isRefresh = true)
+    }
+
+    private suspend fun hasRecentResults(spec: SearchSpec): Boolean {
+        val loadedAt = searchDao.getQuery(spec.cacheKey)?.updatedAtEpochMillis ?: return false
+        return clock.nowEpochMillis() - loadedAt in 0..CHART_FRESHNESS_MILLIS
+    }
+
+    override suspend fun suggestTags(prefix: String): List<String> = remoteDataSource
+        .findCategories(prefix.trim())
+        .mapNotNull { it.category?.trim()?.takeIf(String::isNotEmpty) }
+        .distinct()
 
     override fun observeRecentSearches(): Flow<List<RecentSearch>> = searchDao.observeRecentSearches(RECENT_SEARCH_LIMIT).map { searches ->
         searches.map { it.toDomain() }
@@ -111,6 +139,8 @@ class OfflineFirstCatalogueRepository(
             seriesDao.deleteCategories(seriesId)
             seriesDao.deleteContributors(seriesId)
             seriesDao.deletePublishers(seriesId)
+            seriesDao.deleteRelations(seriesId)
+            seriesDao.deleteRecommendations(seriesId)
             if (mapped.alternativeTitles.isNotEmpty()) {
                 seriesDao.insertAlternativeTitles(mapped.alternativeTitles)
             }
@@ -123,6 +153,20 @@ class OfflineFirstCatalogueRepository(
             if (mapped.publishers.isNotEmpty()) {
                 seriesDao.insertPublishers(mapped.publishers)
             }
+            if (mapped.relations.isNotEmpty()) {
+                seriesDao.insertRelations(mapped.relations)
+            }
+            if (mapped.recommendations.isNotEmpty()) {
+                seriesDao.insertRecommendations(mapped.recommendations)
+            }
+            database.followDao().updateFollowed(
+                FollowedSeriesUpdate(
+                    seriesId = seriesId,
+                    title = mapped.summary.title,
+                    coverUrl = mapped.summary.imageThumbnailUrl ?: mapped.summary.imageOriginalUrl,
+                    genres = mapped.summary.genres,
+                ),
+            )
         }
     }
 
@@ -131,5 +175,8 @@ class OfflineFirstCatalogueRepository(
     private companion object {
         const val RECENT_SEARCH_LIMIT = 8
         const val DETAIL_FRESHNESS_MILLIS = 60L * 60L * 1_000L
+
+        // Rankings barely move within a day.
+        const val CHART_FRESHNESS_MILLIS = 6L * 60L * 60L * 1_000L
     }
 }

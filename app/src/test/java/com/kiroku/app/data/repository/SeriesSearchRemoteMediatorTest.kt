@@ -11,8 +11,11 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.kiroku.app.core.database.KirokuDatabase
 import com.kiroku.app.core.database.SeriesSummaryEntity
+import com.kiroku.app.core.model.Genres
 import com.kiroku.app.core.model.SearchSort
 import com.kiroku.app.core.model.SearchSpec
+import com.kiroku.app.core.model.SeriesChart
+import com.kiroku.app.core.network.GenreDto
 import com.kiroku.app.core.network.MangaUpdatesRemoteDataSource
 import com.kiroku.app.core.network.SeriesRecordDto
 import com.kiroku.app.core.network.SeriesSearchResponseDto
@@ -22,6 +25,7 @@ import com.kiroku.app.core.network.createNetworkJson
 import com.kiroku.app.core.network.createOkHttpClient
 import com.kiroku.app.test.MutableTestClock
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.MockResponse
@@ -202,6 +206,52 @@ class SeriesSearchRemoteMediatorTest {
         assertFalse("orderby" in requestBody())
         assertEquals("rating", requestBody().getValue("orderby").jsonPrimitive.content)
     }
+
+    @Test
+    fun browsing_sendsItsCriteriaWithoutASearchText() = runTest {
+        server.enqueue(searchResponse(page = 1, ids = listOf(1L), totalHits = 1))
+        val browse =
+            SearchSpec(genres = setOf("Mystery"), tags = setOf("Time Travel"), year = 2024, magazine = "Shounen Jump")
+
+        mediator(browse).load(LoadType.REFRESH, emptyPagingState())
+
+        val body = requestBody()
+        assertFalse("search" in body)
+        assertEquals("Mystery", body.getValue("genre").jsonArray.single().jsonPrimitive.content)
+        assertEquals("Time Travel", body.getValue("category").jsonArray.single().jsonPrimitive.content)
+        assertEquals("2024", body.getValue("year").jsonPrimitive.content)
+        assertEquals("Shounen Jump", body.getValue("pubname").jsonPrimitive.content)
+        assertEquals(SeriesChart.TRENDING.apiValue, body.getValue("orderby").jsonPrimitive.content)
+    }
+
+    @Test
+    fun adultTitles_areLeftOutUnlessTurnedOn() = runTest {
+        server.enqueue(searchResponse(page = 1, ids = listOf(1L), totalHits = 1))
+        server.enqueue(searchResponse(page = 1, ids = listOf(1L), totalHits = 1))
+
+        mediator().load(LoadType.REFRESH, emptyPagingState())
+        mediator(spec.copy(includesAdult = true)).load(LoadType.REFRESH, emptyPagingState())
+
+        assertEquals(Genres.excluded(includeAdult = false), excludedGenres())
+        assertEquals(Genres.excluded(includeAdult = true), excludedGenres())
+    }
+
+    @Test
+    fun hiddenGenres_areDroppedEvenWhenTheServerSendsThem() = runTest {
+        val records =
+            listOf(
+                SeriesRecordDto(seriesId = 1L, title = "General", genres = listOf(GenreDto("Action"))),
+                SeriesRecordDto(seriesId = 2L, title = "Adult", genres = listOf(GenreDto("Adult"))),
+                SeriesRecordDto(seriesId = 3L, title = "Blocked", genres = listOf(GenreDto(Genres.BLOCKED.first()))),
+            )
+        server.enqueue(searchResponse(page = 1, totalHits = 3, records = records))
+
+        mediator().load(LoadType.REFRESH, emptyPagingState())
+
+        assertEquals(listOf(1L), loadCachedPage().data.map { it.seriesId })
+    }
+
+    private fun excludedGenres(): List<String> = requestBody().getValue("exclude_genre").jsonArray.map { it.jsonPrimitive.content }
 
     private fun requestBody() = json.parseToJsonElement(checkNotNull(server.takeRequest().body).utf8()).jsonObject
 

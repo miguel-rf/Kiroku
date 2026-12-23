@@ -22,6 +22,22 @@ interface SearchDao {
     )
     fun pagingSource(cacheKey: String): PagingSource<Int, SeriesSummaryEntity>
 
+    @Query(
+        """
+        SELECT series_summaries.*
+        FROM search_results
+        INNER JOIN series_summaries
+            ON search_results.seriesId = series_summaries.seriesId
+        WHERE search_results.cacheKey = :cacheKey
+        ORDER BY search_results.position ASC
+        LIMIT :limit
+        """,
+    )
+    fun observeFirstResults(
+        cacheKey: String,
+        limit: Int,
+    ): Flow<List<SeriesSummaryEntity>>
+
     @Upsert
     suspend fun insertQuery(query: SearchQueryEntity)
 

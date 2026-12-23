@@ -12,21 +12,15 @@ The app does not handle manga files, payments, or its own server credentials.
 
 ## Implementation checkpoint
 
-The verified search/detail build disables cleartext in the application manifest
-for the complete API 23+ range. OkHttp uses injectable finite timeouts,
-release builds omit HTTP logging, and debug builds use BASIC metadata logging
-with Authorization, Cookie, and Set-Cookie redaction. Request and response
-bodies are never logged. Debug and minified release variants compile, network
-failure tests pass, lint reports no issues, and `aapt2` inspection confirms
-`usesCleartextTraffic=false` in the packaged manifest.
+The build disables cleartext in the application manifest for the complete API
+23+ range. OkHttp uses finite timeouts, release builds omit HTTP logging, and
+debug builds use BASIC metadata logging with Authorization, Cookie, and
+Set-Cookie redaction. Request and response bodies are never logged.
 
-No login UI, bearer interceptor, token store, Tink dependency, account cache,
-or authenticated request code exists. Consequently no MangaUpdates password or
-token is accepted or persisted by the current application.
-
-Authentication remains blocked because the official login response does not
-define the token field or expiry metadata. Kiroku will not create a speculative
-credential parser or plaintext placeholder while waiting for that evidence.
+Signing in exists since 2026-12-23. It was tested against a local server and, for
+the encrypted store, on emulators. It has not been tried with a real account,
+because no account was available to the author of the change. API_NOTES.md names
+the one login field that comes from another client and not from the contract.
 
 ## Network
 
@@ -38,8 +32,12 @@ credential parser or plaintext placeholder while waiting for that evidence.
 - Debug logging is BASIC metadata only. Authorization, Cookie, and Set-Cookie
   headers are explicitly redacted; request and response bodies are never logged.
 - Interceptors never log or stringify token-store values.
-- A 401 is retried at most once only if a documented refresh mechanism is later
-  confirmed. Concurrent refresh would be serialized.
+- The token is passed to each account request as an argument. There is no
+  interceptor that could add it to a public request or an image download.
+- A 401 ends the session on this device and is never retried. Rating requests
+  are the exception, because they also answer 401 for a missing role.
+- Links open in the browser and only with https. Links to official publishers
+  that are written with http are changed to https.
 
 Certificate pinning is not planned initially. Pinning without an operational
 backup/rotation channel can create an avoidable outage and is not required by
@@ -47,36 +45,48 @@ the API documentation.
 
 ## Credentials and token lifecycle
 
-The login password will be held only in form state and the active request. It is
-never written to Room, DataStore, SavedStateHandle, BuildConfig, logs,
-analytics, crash reports, screenshots, or tests. Login state clears the
-password immediately after the request finishes or the screen leaves.
+The password lives in the text field of the sign-in form and in the one request
+that carries it. It is not part of the ViewModel state, and it is deliberately
+not saveable, so rotating the device clears it. The request and session classes
+are not data classes, so printing them shows neither password nor token.
 
-The planned token store will:
+`KeystoreSessionStore` keeps the user name and the token in the shared
+preferences file `secure_session.xml`:
 
-1. create authenticated-encryption key material;
-2. protect that material with Android Keystore;
-3. encrypt the token with associated data binding it to Kiroku's token record;
-4. store only ciphertext and required non-sensitive metadata;
-5. clear ciphertext on logout or confirmed revocation;
-6. report corruption as signed-out state without exposing plaintext.
+- the token is encrypted with AES-GCM and a key that the Android Keystore
+  generates and never releases;
+- each save uses a new initialisation vector, which is stored with the text;
+- anything that cannot be decrypted is deleted and means "signed out";
+- both backup rule files exclude the preferences file.
 
-Tink is the preferred high-level implementation, but it will be added only when
-the official login token shape is confirmed. The Context7 audit confirmed AEAD
-and Android Keystore-backed keyset patterns but did not establish the long-term
-status of the returned Android keyset API clearly enough for a production
-choice. Tink will be re-audited against Context7 and primary security
-documentation immediately before implementation; no uncertain crypto API is
-being scaffolded early.
+The platform API is used directly instead of Tink. One value with one key needs
+no keyset or rotation, and the Jetpack security library that wrapped this is
+deprecated. Google's Keystore documentation describes the same calls.
+
+Signing out deletes the stored session and sends nothing. MangaUpdates has one
+session per account, so ending it on the server would also sign the user out of
+the website. The server's copy stays valid until it expires or the user signs
+out there.
 
 ## Local data
 
-Reading history and cached account data are private application data. Android
-backup rules will exclude encrypted token material and, before authenticated
-features ship, will explicitly decide whether list caches are excluded.
-Database files are sandboxed but not claimed to be encrypted at rest; the
-session token receives stronger authenticated encryption because it grants
+Reading lists, reviews, and votes are kept in memory only. The database holds the
+catalogue cache, recent searches, and the series followed on this device. It is
+part of Android backups, so what a user follows survives a new phone. The
+database is sandboxed but not encrypted; the session token is, because it grants
 remote access.
+
+## Permissions and background work
+
+- `POST_NOTIFICATIONS` is asked for when the user follows a first series, not at
+  launch. Following works without it.
+- WorkManager adds `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, and
+  `FOREGROUND_SERVICE` to the packaged manifest.
+- The background check reads the public release list. It carries no token and
+  does not tell the server which series are followed.
+- A tapped notification opens the app through an immutable intent with a series
+  identifier. The identifier is checked before use, because any app can start
+  the exported launcher activity.
 
 ## Diagnostics
 
@@ -98,5 +108,6 @@ CONTEXT7_API_KEY is accepted only from the host environment and is never stored
 in project files. Context7 is not part of the Android application or its
 runtime dependency graph.
 
-The complete Context7 security and dependency audit, including the deferred
-Tink decision, is recorded in DEPENDENCIES.md.
+The complete Context7 security and dependency audit is recorded in
+DEPENDENCIES.md. Its section on Tink describes the plan of 2026-07-13; the
+decision above replaced it.

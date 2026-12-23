@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "MangaUpdates API",
-    "description": "This API powers our website.\nMost API functions are public and do not require an account. For user-based functions, you must register an account.\nCurrently, user registration must be done through our main website and is disabled via this API.\n\nDownload OpenAPI Specification: [openapi.yaml](openapi.yaml)\n\nPlease contact us at the following emails if you have questions:\n\n* lambchopsil@mangaupdates.com\n* manick@mangaupdates.com\n\n## Warranties\n\nMangaUpdates makes no warranties about service availability, correctness of the data, or anything else. The service is provided as is, and may change at any time.\n\n## Acceptable Use Policy\n\n* You will credit MangaUpdates when using data provided by this API.\n* You will use reasonable spacing between requests so as not to overwhelm the MangaUpdates servers, and employ caching mechanisms when accessing data.\n* You will NOT use MangaUpdates data or API in a way that will:\n    * Deceive or defraud users\n    * Assist or perform an illegal action\n    * Create spam\n    * Damage the database\n\nWe reserve the right to change this policy at any time.",
+    "description": "This API powers our website.\nMost API functions are public and do not require an account. For user-based functions, you must register an account.\nCurrently, user registration must be done through our main website and is disabled via this API.\n\nDownload OpenAPI Specification: [openapi.yaml](openapi.yaml)\n\nPlease contact us at the following emails if you have questions:\n\n* lambchopsil@mangaupdates.com\n* manick@mangaupdates.com\n\n## Warranties\n\nThe API is provided as is. MangaUpdates makes no promises about availability, the correctness of the data, or anything else, and the API may change at any time.\n\n## Acceptable Use Policy\n\n**Identify your app.** Send a `User-Agent` that names your app and how to reach you, for example `MyReader/2.1 (+https://example.com/contact)`. Clients with an empty or generic user agent (python-requests, Dart, curl, ...), or one that imitates a browser, get the lowest priority and may be blocked.\n\n**Stay within the limits.** Search (series, releases, forum) allows about 2 requests per second per client (address plus user agent), about 5 per second per address, and about 5 per second per app across all its addresses. These limits may be tuned at any time. Cache results and space out your requests; other endpoints have no published limit, but the same care applies.\n\n**Back off when asked.** A `429` means you are over a limit; a `503` means the service is busy. When the response has a `Retry-After` header, wait that many seconds before trying again; otherwise back off for at least a few seconds.\n\n**Credit MangaUpdates** when you show data from this API, with a link back to the relevant page where you can.\n\n**Commercial use** is discouraged but not prohibited.\n\nYou will NOT:\n\n* Get around the limits by rotating addresses or user agents, or by pretending to be a browser or this website\n* Copy the database in bulk or run a mirror\n* Use MangaUpdates data, in whole or in part, to train or fine-tune AI or machine-learning models, or to build datasets for that purpose\n* Collect or republish members' personal information\n* Automate votes, polls or mass account actions, or share login tokens\n* Use the API to deceive or defraud users, break the law, send spam, or damage the database\n\nWe may limit or block any client without notice, and may change this policy at any time.",
     "version": "1.0.0"
   },
   "servers": [
@@ -617,7 +617,7 @@
         "tags": [
           "account"
         ],
-        "summary": "update a password change using an auth hash",
+        "summary": "old emailed links, no longer accepted: use /account/password/reset",
         "operationId": "confirmAndChangePassword",
         "parameters": [
           {
@@ -661,7 +661,8 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/account/forgotpass/{captcha_response}": {
@@ -1008,7 +1009,7 @@
         "tags": [
           "account"
         ],
-        "summary": "confirm a new member registration",
+        "summary": "old emailed links, no longer accepted: use /account/email/verify",
         "operationId": "confirmRegistration",
         "parameters": [
           {
@@ -1042,7 +1043,8 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/account/register/{captcha_response}": {
@@ -1196,6 +1198,212 @@
             "bearerAuth": []
           }
         ]
+      }
+    },
+    "/account/verification/resend/{captcha_response}": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "summary": "send a new verification email to an unverified member",
+        "description": "Captcha action: RESEND_VERIFICATION. The answer is the same whether or not an email is sent.",
+        "operationId": "resendVerificationEmail",
+        "parameters": [
+          {
+            "name": "captcha_response",
+            "in": "path",
+            "description": "response of captcha",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountForgotPassModelV1"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Request was accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseV1"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseV1"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/account/tokens/inspect": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "summary": "check an emailed account link without using it up",
+        "operationId": "inspectAccountToken",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountTokenInspectModelV1"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The link is valid. The context has the username and expires_at (unix time)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseV1"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The link is invalid, expired or used (context code link_invalid)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseV1"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many failed attempts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseV1"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/account/email/verify": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "summary": "verify the email address of a new account with an emailed link",
+        "operationId": "verifyAccountEmail",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountTokenModelV1"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Email address was verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseV1"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The link is invalid, expired or used (context code link_invalid)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseV1"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many failed attempts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseV1"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/account/password/reset": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "summary": "set a new password with an emailed link",
+        "operationId": "resetAccountPassword",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountTokenResetPasswordModelV1"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password was changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseV1"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The link is invalid, expired or used (context code link_invalid), or the password is not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseV1"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many failed attempts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseV1"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/authors": {
@@ -12754,6 +12962,39 @@
           }
         }
       },
+      "AccountTokenModelV1": {
+        "properties": {
+          "token": {
+            "title": "token",
+            "type": "string"
+          }
+        }
+      },
+      "AccountTokenInspectModelV1": {
+        "properties": {
+          "token": {
+            "title": "token",
+            "type": "string"
+          },
+          "purpose": {
+            "title": "purpose",
+            "type": "string"
+          }
+        }
+      },
+      "AccountTokenResetPasswordModelV1": {
+        "properties": {
+          "token": {
+            "title": "token",
+            "type": "string"
+          },
+          "password": {
+            "title": "password",
+            "type": "string",
+            "format": "password"
+          }
+        }
+      },
       "ApiContextV1": {
         "title": "ApiContextV1",
         "additionalProperties": true
@@ -15246,6 +15487,10 @@
             "title": "active",
             "type": "boolean"
           },
+          "official_publisher": {
+            "title": "official_publisher",
+            "type": "boolean"
+          },
           "notes": {
             "title": "notes",
             "type": "string"
@@ -15327,6 +15572,10 @@
             "title": "active",
             "type": "boolean"
           },
+          "official_publisher": {
+            "title": "official_publisher",
+            "type": "boolean"
+          },
           "notes": {
             "title": "notes",
             "type": "string"
@@ -15401,6 +15650,10 @@
           },
           "active": {
             "title": "active",
+            "type": "boolean"
+          },
+          "official_publisher": {
+            "title": "official_publisher",
             "type": "boolean"
           },
           "notes": {
@@ -18004,7 +18257,8 @@
               "Nordic",
               "French",
               "Spanish",
-              "German"
+              "German",
+              "Russian"
             ]
           },
           "year": {
@@ -18378,7 +18632,8 @@
               "Nordic",
               "French",
               "Spanish",
-              "German"
+              "German",
+              "Russian"
             ]
           },
           "year": {
@@ -18560,7 +18815,8 @@
               "Nordic",
               "French",
               "Spanish",
-              "German"
+              "German",
+              "Russian"
             ]
           },
           "year": {
@@ -19275,7 +19531,8 @@
                     "Nordic",
                     "French",
                     "Spanish",
-                    "German"
+                    "German",
+                    "Russian"
                   ]
                 }
               },
@@ -19480,6 +19737,10 @@
               "banned": {
                 "title": "banned",
                 "type": "boolean"
+              },
+              "hold_submissions": {
+                "title": "hold_submissions",
+                "type": "boolean"
               }
             },
             "type": "object"
@@ -19683,7 +19944,8 @@
                     "Nordic",
                     "French",
                     "Spanish",
-                    "German"
+                    "German",
+                    "Russian"
                   ]
                 }
               },
@@ -19731,6 +19993,10 @@
               },
               "banned": {
                 "title": "banned",
+                "type": "boolean"
+              },
+              "hold_submissions": {
+                "title": "hold_submissions",
                 "type": "boolean"
               }
             },

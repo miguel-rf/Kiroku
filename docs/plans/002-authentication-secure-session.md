@@ -249,12 +249,15 @@ compilation of instrumented tests is not a passed device test.
   `29335569517` passed the host, compact, and large jobs. Authentication remains
   blocked only on the official login token/expiry contract.
 - [ ] Obtain official evidence for the bearer token, expiry, and session
-  metadata response fields and update this plan before coding.
-- [ ] Audit and implement Keystore-backed AEAD session storage.
-- [ ] Implement the account service, authenticated client, and repository state
-  machine.
-- [ ] Implement and test login, restoration, expiry, account, and logout UI.
-- [ ] Run all host and device quality gates and update the handoff.
+  metadata response fields. Not obtained. The owner asked for the feature
+  without it; see the decision of 2026-12-23.
+- [x] (2026-12-23) Implemented Keystore-backed session storage
+  (`core/session/KeystoreSessionStore`).
+- [x] (2026-12-23) Implemented the account service, the requests with a token,
+  and the session states (`SessionAccountRepository`).
+- [x] (2026-12-23) Implemented and tested signing in, restoring, expiry, and
+  signing out (`feature/account`, My lists tab, settings).
+- [ ] Sign in with a real account once. Nobody has done that yet.
 
 ## Decision log
 
@@ -277,8 +280,36 @@ compilation of instrumented tests is not a passed device test.
   adequate; framework cost is not yet justified.
   Date/Author: 2026-07-14, Codex.
 
+- Decision: Implement signing in although the contract does not name the token
+  field. Read `context.session_token`, as the open source client Mihon does.
+  Rationale: The owner asked for every listed feature after being told that this
+  name is not official. The risk is contained: only this one field depends on it,
+  and an answer without it leaves the user signed out with a message that the
+  answer could not be read.
+  Date/Author: 2026-12-23, Claude.
+- Decision: Use AES-GCM from the platform with an Android Keystore key instead of
+  Tink, and store the result in the excluded preferences file.
+  Rationale: One short value with one key needs no keyset or rotation, and
+  another dependency would add nothing.
+  Date/Author: 2026-12-23, Claude.
+- Decision: Sign out on the device only and never call `POST /account/logout`.
+  Rationale: MangaUpdates staff state that an account has one session, so the
+  call would also sign the user out of the website.
+  Date/Author: 2026-12-23, Claude.
+- Decision: Pass the token to each request as an argument instead of using an
+  interceptor.
+  Rationale: No public request or image download can then carry it by accident.
+  Date/Author: 2026-12-23, Claude.
+- Decision: Leave out the profile request.
+  Rationale: The app shows only the name that was typed, and lists are not stored
+  per account, so no account identifier is needed yet.
+  Date/Author: 2026-12-23, Claude.
+
 ## Unexpected discoveries
 
+- Observation: `PUT /series/{id}/rating` documents 401 for a missing role.
+  Evidence: its 401 reads "User does not have correct role". Rating requests
+  therefore report "not allowed" and keep the session.
 - Observation: The schema advertises JWT bearer authentication but does not
   describe the JSON member that returns the JWT.
   Evidence: `PUT /account/login` returns the generic `ApiResponseV1`, whose
@@ -295,22 +326,26 @@ compilation of instrumented tests is not a passed device test.
 
 ## Outcomes & Retrospective
 
-The repository validation prerequisite is complete, but no authentication
-implementation milestone has completed. Authentication is intentionally
-contract-blocked; the absence of a speculative token parser is the correct
-current result. Replace this section with security, behavior, and gate outcomes
-after the official contract is confirmed and implementation finishes.
+Signing in works against a local server that answers as described, and the
+encrypted store works on the emulators; PROJECT_STATE.md section 0 lists the
+hosted runs. Whether MangaUpdates answers this way was not checked, because that
+takes a real account.
 
 ## Remaining work
 
-The immediate next action is obtaining official successful-login response
-evidence. Every coding milestone remains pending behind that gate. If evidence
-cannot be obtained, leave authentication unavailable, keep public catalogue
-features functional, and record the blocker rather than weakening token
-handling or making a live credential experiment.
+Sign in once with a real account, then open a list, add a series, change its
+chapter, rate it, and sign out. If signing in ends with "Could not read this
+response", compare the login answer with `LoginResponseDto.sessionToken()`. Never
+put a real password or token into the repository, a test, or a transcript.
 
 Revision note (2026-07-14): Initial self-contained authentication plan created
 from the Phase 2 handoff and checked-in OpenAPI contract. No application code or
 dependency was changed. Later the same day, recorded Plan 001's completed local
 and hosted validation prerequisite without changing the remaining official
 login-contract blocker.
+
+Revision note (2026-12-23): Recorded the implementation the owner asked for, the
+unofficial source of the token field, and the choices that differ from this plan:
+platform cryptography, sign-out on the device only, no interceptor, and no
+profile request. The sections above "Progress" still describe the original
+design.

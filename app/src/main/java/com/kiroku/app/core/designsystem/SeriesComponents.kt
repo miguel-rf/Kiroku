@@ -1,10 +1,16 @@
 package com.kiroku.app.core.designsystem
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material3.Icon
@@ -21,6 +27,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -70,6 +78,61 @@ fun SeriesCover(
     }
 }
 
+/** A cover with its title below, for rows that scroll sideways. */
+@Composable
+fun CoverCard(
+    title: String,
+    coverUrl: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    supportingText: String? = null,
+) {
+    Column(
+        modifier =
+        modifier
+            .width(COVER_CARD_WIDTH)
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(onClick = onClick),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        SeriesCover(
+            url = coverUrl,
+            contentDescription = null,
+            modifier = Modifier.fillMaxWidth().aspectRatio(COVER_ASPECT_RATIO),
+        )
+        Text(
+            text = title,
+            modifier = Modifier.padding(horizontal = 4.dp),
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (supportingText != null) {
+            Text(
+                text = supportingText,
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** Stands in for a row of [CoverCard] while it loads. */
+@Composable
+fun CoverCardPlaceholder(modifier: Modifier = Modifier) {
+    Box(
+        modifier =
+        modifier
+            .width(COVER_CARD_WIDTH)
+            .aspectRatio(COVER_ASPECT_RATIO)
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+    )
+}
+
 @Composable
 fun CoverPlaceholderIcon(modifier: Modifier = Modifier) {
     Icon(
@@ -81,8 +144,9 @@ fun CoverPlaceholderIcon(modifier: Modifier = Modifier) {
 }
 
 /**
- * A small non-interactive label for genres, categories, and contributor names.
- * It is a single text node because some series have hundreds of categories.
+ * A small label for genres, categories, and names, which opens something when
+ * [onClick] is set. It is a single text node because some series have hundreds
+ * of categories.
  */
 @Composable
 fun Tag(
@@ -90,6 +154,7 @@ fun Tag(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    onClick: (() -> Unit)? = null,
 ) {
     Text(
         text = text,
@@ -97,6 +162,7 @@ fun Tag(
         modifier
             .clip(MaterialTheme.shapes.small)
             .background(containerColor)
+            .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
             .padding(horizontal = 12.dp, vertical = 6.dp),
         color = contentColor,
         style = MaterialTheme.typography.labelLarge,
@@ -177,3 +243,6 @@ fun WrappingRow(
         }
     }
 }
+
+private val COVER_CARD_WIDTH = 120.dp
+private const val COVER_ASPECT_RATIO = 0.69f

@@ -5,6 +5,8 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import com.kiroku.app.core.database.KirokuDatabase
+import com.kiroku.app.core.model.SearchSpec
+import com.kiroku.app.core.model.SeriesChart
 import com.kiroku.app.core.network.AppFailure
 import com.kiroku.app.core.network.FailureKind
 import com.kiroku.app.core.network.MangaUpdatesRemoteDataSource
@@ -87,6 +89,18 @@ class OfflineFirstCatalogueRepositoryTest {
     }
 
     @Test
+    fun connectedSeries_gainTheirGenresOnceTheyAreLoaded() = runTest {
+        server.enqueue(jsonResponse(fixture("fixtures/series_detail.json")))
+        repository.refreshSeries(SERIES_ID)
+        assertNull(repository.observeSeries(SERIES_ID).first()?.recommendations?.single()?.genres)
+
+        server.enqueue(jsonResponse("""{"series_id":61251107617,"title":"Fairy Tail","genres":[{"genre":"Fantasy"}]}"""))
+        repository.refreshSeries(61_251_107_617L)
+
+        assertEquals(listOf("Fantasy"), repository.observeSeries(SERIES_ID).first()?.recommendations?.single()?.genres)
+    }
+
+    @Test
     fun failedRefresh_preservesPreviouslyCachedDetail() = runTest {
         server.enqueue(jsonResponse(fixture("fixtures/series_detail.json")))
         repository.refreshSeries(SERIES_ID)
@@ -124,6 +138,23 @@ class OfflineFirstCatalogueRepositoryTest {
     }
 
     @Test
+    fun topResults_areLoadedAgainOnlyWhenOldOrAskedFor() = runTest {
+        val spec = SearchSpec(chart = SeriesChart.TRENDING)
+        repeat(3) { server.enqueue(jsonResponse(fixture("fixtures/series_search.json"))) }
+
+        repository.refreshTopResults(spec, force = false)
+        repository.refreshTopResults(spec, force = false)
+        assertEquals(1, server.requestCount)
+        assertEquals(listOf(SERIES_ID), repository.observeTopResults(spec, limit = 1).first().map { it.id })
+
+        repository.refreshTopResults(spec, force = true)
+        assertEquals(2, server.requestCount)
+        clock.now += SIX_HOURS_MILLIS + 1L
+        repository.refreshTopResults(spec, force = false)
+        assertEquals(3, server.requestCount)
+    }
+
+    @Test
     fun oneRecentSearch_canBeRemovedWhateverItsCase() = runTest {
         repository.recordRecentSearch("One Piece")
         clock.now += 1L
@@ -151,5 +182,6 @@ class OfflineFirstCatalogueRepositoryTest {
     private companion object {
         const val SERIES_ID = 55_099_564_912L
         const val ONE_HOUR_MILLIS = 60L * 60L * 1_000L
+        const val SIX_HOURS_MILLIS = 6L * ONE_HOUR_MILLIS
     }
 }

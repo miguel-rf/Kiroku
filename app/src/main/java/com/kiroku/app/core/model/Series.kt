@@ -37,6 +37,32 @@ data class Publisher(
     val url: String?,
 )
 
+/** Another version, sequel, or side story. [genres] is null until that series was loaded once. */
+data class RelatedSeries(
+    val id: Long,
+    val title: String,
+    val relation: String?,
+    val genres: List<String>? = null,
+)
+
+/** A series that members recommend. [genres] is null until that series was loaded once. */
+data class RecommendedSeries(
+    val id: Long,
+    val title: String,
+    val coverUrl: String?,
+    val genres: List<String>? = null,
+)
+
+/** The place in the monthly ranking, and how many members keep the series on their lists. */
+data class Popularity(
+    val monthRank: Int?,
+    val previousMonthRank: Int?,
+    val reading: Int?,
+    val wished: Int?,
+    val completed: Int?,
+    val unfinished: Int?,
+)
+
 data class SeriesDetails(
     val summary: SeriesSummary,
     val alternativeTitles: List<String>,
@@ -47,6 +73,12 @@ data class SeriesDetails(
     val licensed: Boolean?,
     val completed: Boolean?,
     val isFullDetailCached: Boolean,
+    val relatedSeries: List<RelatedSeries> = emptyList(),
+    val recommendations: List<RecommendedSeries> = emptyList(),
+    val popularity: Popularity? = null,
+    val animeStart: String? = null,
+    val animeEnd: String? = null,
+    val magazines: List<String> = emptyList(),
 )
 
 data class RecentSearch(

@@ -44,6 +44,12 @@ interface SeriesDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPublishers(publishers: List<PublisherEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRelations(relations: List<SeriesRelationEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRecommendations(recommendations: List<SeriesRecommendationEntity>)
+
     @Query("DELETE FROM series_alternative_titles WHERE seriesId = :seriesId")
     suspend fun deleteAlternativeTitles(seriesId: Long)
 
@@ -55,4 +61,10 @@ interface SeriesDao {
 
     @Query("DELETE FROM series_publishers WHERE seriesId = :seriesId")
     suspend fun deletePublishers(seriesId: Long)
+
+    @Query("DELETE FROM series_relations WHERE seriesId = :seriesId")
+    suspend fun deleteRelations(seriesId: Long)
+
+    @Query("DELETE FROM series_recommendations WHERE seriesId = :seriesId")
+    suspend fun deleteRecommendations(seriesId: Long)
 }

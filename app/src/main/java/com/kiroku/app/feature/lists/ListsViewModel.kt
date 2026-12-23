@@ -1,0 +1,138 @@
+package com.kiroku.app.feature.lists
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
+import com.kiroku.app.core.common.SectionState
+import com.kiroku.app.core.common.UiError
+import com.kiroku.app.core.common.loadSection
+import com.kiroku.app.core.model.ListEntry
+import com.kiroku.app.core.model.ReadingList
+import com.kiroku.app.core.network.NetworkMonitor
+import com.kiroku.app.core.settings.SettingsStore
+import com.kiroku.app.data.repository.AccountRepository
+import com.kiroku.app.data.repository.AccountState
+import com.kiroku.app.data.repository.ReadingListRepository
+import com.kiroku.app.data.repository.ReadingProgress
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class ListsUiState(
+    // Null until the saved session was read.
+    val account: AccountState? = null,
+    val lists: SectionState<List<ReadingList>> = SectionState.Loading,
+    val selectedListId: Long? = null,
+    // Newer than the numbers in the list, by series.
+    val chapters: Map<Long, Int> = emptyMap(),
+    val showsAdultTitles: Boolean = false,
+    val isOffline: Boolean = false,
+    val changeError: UiError? = null,
+)
+
+class ListsViewModel(
+    private val accountRepository: AccountRepository,
+    private val listRepository: ReadingListRepository,
+    private val progress: ReadingProgress,
+    networkMonitor: NetworkMonitor,
+    settings: SettingsStore,
+) : ViewModel() {
+    private data class Content(
+        val account: AccountState,
+        val lists: SectionState<List<ReadingList>>,
+    )
+
+    private val reloads = MutableStateFlow(0)
+    private val chosenListId = MutableStateFlow<Long?>(null)
+    private val isOnline = networkMonitor.isOnline.catch { emit(true) }
+
+    // Starts with the first look at the tab, not with the app, and then stays.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val content: StateFlow<Content?> =
+        combine(accountRepository.state.distinctUntilChanged(), reloads, ::Pair)
+            .transformLatest { (account, reload) ->
+                emit(Content(account, SectionState.Loading))
+                if (account is AccountState.SignedIn) {
+                    emit(Content(account, loadSection { listRepository.lists(force = reload > 0) }))
+                }
+            }.stateIn(viewModelScope, SharingStarted.Lazily, initialValue = null)
+
+    private val selectedListId: Flow<Long?> =
+        combine(content, chosenListId) { content, chosen ->
+            val lists = (content?.lists as? SectionState.Loaded)?.value.orEmpty()
+            (lists.firstOrNull { it.id == chosen } ?: lists.firstOrNull())?.id
+        }.distinctUntilChanged()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val entries: Flow<PagingData<ListEntry>> =
+        combine(selectedListId, listRepository.membershipChanges) { listId, _ -> listId }
+            .flatMapLatest { listId ->
+                if (listId == null) {
+                    flowOf(PagingData.empty<ListEntry>())
+                } else {
+                    listRepository.entries(listId, onLoaded = progress::confirmRows)
+                }
+            }.cachedIn(viewModelScope)
+
+    val uiState: StateFlow<ListsUiState> =
+        combine(
+            combine(content, selectedListId, ::Pair),
+            combine(progress.chapters, progress.error, ::Pair),
+            settings.current,
+            isOnline,
+        ) { (content, selected), (chapters, error), current, online ->
+            ListsUiState(
+                account = content?.account,
+                lists = content?.lists ?: SectionState.Loading,
+                selectedListId = selected,
+                chapters = chapters,
+                showsAdultTitles = current.showAdultTitles,
+                isOffline = !online,
+                changeError = error,
+            )
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
+            initialValue = ListsUiState(),
+        )
+
+    fun selectList(listId: Long) {
+        chosenListId.value = listId
+    }
+
+    /** Reads the names of the lists again. The entries of the open one follow, as they do after signing in. */
+    fun reload() {
+        reloads.update { it + 1 }
+    }
+
+    fun retryFailed() {
+        if (content.value?.lists is SectionState.Failed) reload()
+    }
+
+    fun setChapter(
+        entry: ListEntry,
+        chapter: Int,
+    ) {
+        progress.setChapter(entry, chapter)
+    }
+
+    fun dismissError() {
+        progress.dismissError()
+    }
+
+    fun signOut() {
+        viewModelScope.launch { accountRepository.signOut() }
+    }
+}

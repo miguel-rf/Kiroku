@@ -248,13 +248,17 @@ test counts, device configurations, and outcomes.
   search request/response contracts from `openapi.json`.
 - [x] (2026-07-14 07:24Z) Recorded the global-versus-operation security
   ambiguity and unspecified date/per-page formats.
-- [ ] Verify signed-out access to `GET /releases/days` through official evidence
-  or one minimal read-only request and update this plan.
-- [ ] Add and migrate the release cache schema.
-- [ ] Implement and test release networking, mapping, Paging, and repository.
-- [ ] Implement and test release UI and confirmed filters.
-- [ ] Implement and test conservative periodic refresh.
-- [ ] Run all host/device gates and content-boundary review.
+- [x] (2026-12-22) Verified with read-only requests that `GET /releases/days` and
+  `POST /releases/search` answer without a token.
+- [x] (2026-12-23) Added database version 2 with `followed_series`,
+  `followed_releases`, and `release_checks`, migrated automatically by Room.
+- [x] (2026-12-23) Implemented and tested release networking, mapping, and the
+  check for followed series (`ReleaseChecker`, `LocalFollowRepository`).
+- [x] (2026-12-23) Implemented the Following tab, the release history of a series,
+  and one notification for new chapters.
+- [x] (2026-12-23) Implemented the periodic check with WorkManager.
+- [ ] A browsable list of all recent releases with filters. Not requested so far.
+- [ ] Watch the background check on a real phone for a few days.
 
 ## Decision log
 
@@ -276,8 +280,37 @@ test counts, device configurations, and outcomes.
   display copyrighted chapter content.
   Date/Author: 2026-07-14, Codex.
 
+- Decision: Use the public release list to alert about followed series instead of
+  building a browsable feed first.
+  Rationale: The owner asked for following and alerts without an account. One or
+  two requests cover any number of followed series, while asking per series would
+  take one request each.
+  Date/Author: 2026-12-23, Claude.
+- Decision: Match releases to series by identifier only.
+  Rationale: 45% of the observed release titles differ from the series title.
+  Date/Author: 2026-12-23, Claude.
+- Decision: Recognise new releases by their identifier and by the time they were
+  added, not by comparing chapter numbers.
+  Rationale: Chapters are free text such as "11 (end)" and are released out of
+  order.
+  Date/Author: 2026-12-23, Claude.
+- Decision: Use WorkManager 2.11.2.
+  Rationale: 2.12 needs API 24 and Kiroku supports API 23.
+  Date/Author: 2026-12-23, Claude.
+- Decision: Keep the alert setting in the existing shared preferences.
+  Rationale: Settings must be known before the first screen is drawn, and one
+  more switch does not justify DataStore.
+  Date/Author: 2026-12-23, Claude.
+
 ## Unexpected discoveries
 
+- Observation: A few releases are entered late: 11% a day or more after their
+  date, 0.3% two days or more.
+  Evidence: two pages of the live list on 2026-12-22. The check reads the newest
+  known day again. Later entries are missed, which is accepted.
+- Observation: About 6% of the releases name no series.
+  Evidence: `metadata.series.series_id` was null in the same pages. They cannot
+  lead to an alert.
 - Observation: `GET /releases/days` does not locally declare security, while
   the OpenAPI root declares bearer security.
   Evidence: inspection of the operation and root `security` member in the
@@ -291,16 +324,20 @@ test counts, device configurations, and outcomes.
 
 ## Outcomes & Retrospective
 
-No implementation milestone has completed. The release contract and the
-reader-content boundary are documented; replace this section with cache,
-Paging, worker, UI, and gate results when the plan finishes.
+Series can be followed without an account, and new chapters appear in the
+Following tab and in one notification. Groups are named as text only; no link
+leads to unofficial chapters. The check itself is covered by tests with a local
+server. WorkManager running it every six hours on a phone was not observed.
 
 ## Remaining work
 
-All implementation remains. The public-access check can proceed independently
-while plan 002 is blocked. Authenticated search waits for plan 002. If this plan
-advances Room before plan 003, revise both plans' migration numbers first.
+A list of all recent releases, if it is wanted, and a look at the background check
+on a real phone. Plan 003 was revised, because this plan used database version 2.
 
 Revision note (2026-07-14): Initial self-contained releases and periodic-
 refresh plan created from the version-1 repository and confirmed OpenAPI
 schemas. No application implementation was changed.
+
+Revision note (2026-12-23): Recorded following and alerts, which replaced the
+browsable release feed as the first use of the release list, database version 2,
+and what the live list showed.

@@ -1,203 +1,192 @@
 # MangaUpdates API notes
 
-Last verified: 2026-07-13
+Last verified: 2026-12-23
 
 ## Sources
 
 Primary contract: repository openapi.json, OpenAPI 3.0.0, API version 1.0.0,
-SHA-256 cb0fe8290ec7a8f1179f92a62d0be5f5602ac15feca343da6c35bceb269f30aa.
+SHA-256 3e578e52fcb11d276aca3243b14821fdac256ea55511ec39d5a54d5e8377affb. It was
+converted on 2026-12-23 from the openapi.yaml published at
+https://api.mangaupdates.com/, whose introduction also holds the acceptable use
+policy quoted below.
 
-The official documentation URL is https://api.mangaupdates.com/. Two read-only
-production requests were made during discovery solely to verify public search
-and series-detail shapes. No authenticated or mutating request was made.
+Statements marked "observed" come from about 40 read-only public requests made
+one at a time on 2026-12-22 and 2026-12-23. They describe what the server did
+then and are not part of the contract. No request with an account was ever made.
 
-Context7 is intentionally not an API-contract source for this document. It was
-used to audit Retrofit, OkHttp, serialization, Room, and Paging behavior, as
-recorded in DEPENDENCIES.md, but no MangaUpdates endpoint, field, enum, or
-authentication behavior is inferred from third-party library documentation.
+Context7 is intentionally not an API-contract source for this document.
 
 ## Implementation checkpoint
 
-DTOs, a Retrofit service, remote-source error mapping, persistence mappings, and
-repository code exist only for POST /series/search and GET /series/{id}. The
-code compiles in debug and minified release variants and is covered by realistic
-DTO, mapping, MockWebServer, Room, repository, mediator, and ViewModel tests. No
-authenticated, list, mutation, or release operation is implemented. No
-production request beyond the two read-only discovery checks described here has
-been made. PROJECT_STATE.md records the exact state and commands.
+Every operation Kiroku uses:
 
-## Service and acceptable use
+| Use | Method and path | Account |
+| --- | --- | --- |
+| Search, rankings, browsing | POST /series/search | no |
+| Tag suggestions | POST /categories/findByPrefix | no |
+| Series details | GET /series/{id} | no |
+| Official publishers | GET /series/{id}/groups | no |
+| Votes per score | GET /series/{id}/ratingrainbow | no, but see below |
+| Release history | POST /releases/search | no, but see below |
+| New chapters | GET /releases/days | no |
+| Reviews | POST /reviews/search, GET /reviews/{id} | no |
+| Author's series | POST /authors/{id}/series | no |
+| Publisher and its series | GET /publishers/{id}, GET /publishers/{id}/series | no |
+| Sign in | PUT /account/login | password |
+| Reading lists | GET /lists, POST /lists/{id}/search, GET /lists/series/{id} | token |
+| List changes | POST /lists/series, /lists/series/update, /lists/series/delete | token |
+| Import by title | POST /lists/{id}/series/bulk | token |
+| Own rating | GET, PUT, DELETE /series/{id}/rating | token |
 
-- Confirmed base URL: https://api.mangaupdates.com/v1
-- Media type used by the documented operations: application/json
-- MangaUpdates requires credit when its data is used.
-- Clients must space requests reasonably and use caching.
-- The service provides no availability or stability warranty.
+The contract declares bearer security for /releases/search and
+/series/{id}/ratingrainbow. Observed: both answer without a token. If that ever
+changes, the affected screen says that signing in is needed and everything else
+keeps working.
 
-Kiroku identifies itself as unofficial, credits MangaUpdates on the search and
-detail screens, debounces search and filter changes, persists responses in Room,
-reuses recent ones, and does not prefetch unrelated records.
+## Acceptable use
+
+The policy in the contract asks every client to:
+
+- name itself and a way to reach its developer in the User-Agent. Kiroku sends
+  `Kiroku/<version> (+https://github.com/miguel-rf/Kiroku)` with API requests
+  and with cover downloads;
+- stay within about two searches per second per client (series, releases, and
+  forum searches count). Kiroku leaves 500 ms between searches, tag suggestions,
+  and release lists;
+- wait after 429 and 503 for as long as Retry-After says, or a few seconds
+  without it. Kiroku holds back all requests for that time. A wait of more than
+  ten seconds is shown as an error instead of a frozen screen;
+- credit MangaUpdates and link back where possible.
+
+It forbids bulk copying, training AI models, collecting or republishing members'
+personal information, automating votes or mass account actions, and sharing login
+tokens. For that reason Kiroku does not read the names of reviewers, limits an
+import to 100 titles that the user pasted, and never sends a change the user did
+not make.
 
 ## Authentication
 
-The contract declares HTTP bearer authentication with bearer format JWT.
-Authenticated endpoints use:
+Requests for a member carry `Authorization: Bearer <token>`.
 
-    Authorization: Bearer <token>
+PUT /account/login takes exactly username and password. The contract types the
+answer as ApiResponseV1, whose `context` is an open object, and does not name the
+field that holds the token. The open source client
+[Mihon](https://github.com/mihonapp/mihon) reads `context.session_token` (text)
+and `context.uid` (number), checked in its source on 2026-12-23. Kiroku reads
+`context.session_token`. **This is the one place where Kiroku relies on a source
+other than the contract, and it has not been tried with a real account.** A
+missing field is reported as an unreadable answer and leaves the user signed out.
 
-Confirmed account operations:
+MangaUpdates staff explain in the
+[API forum topic](https://www.mangaupdates.com/topic/4sw0ahm/mangaupdates-api-comments-suggestions-bugs)
+that an account has one session, so signing out through the API also signs the
+user out of the website. Kiroku therefore never calls POST /account/logout; it
+only forgets its own copy. GET /account/refresh is described for cookies and is
+not used. No expiry is documented: a 401 ends the session on this device.
 
-| Operation | Method and path | Authentication | Contract result |
-| --- | --- | --- | --- |
-| Login | PUT /account/login | Username/password request | ApiResponseV1 |
-| Logout | POST /account/logout | Bearer JWT | ApiResponseV1 |
-| Current profile | GET /account/profile | Bearer JWT | UserModelV1 |
-| Cookie refresh | GET /account/refresh | Described as cookie refresh | ApiResponseV1 |
+PUT /series/{id}/rating documents 401 for a missing role as well. Such an answer
+does not end the session.
 
-Login requires exactly username and password according to AccountLoginModelV1.
-The password is sent only in that JSON request.
+## Series search and browsing
 
-Blocking unknown: ApiResponseV1 defines status, reason, and an unrestricted
-context object. It does not define the context member containing the JWT, its
-expiry, or required session metadata. The refresh operation is explicitly
-cookie-oriented and cannot be assumed to refresh bearer tokens. Authentication
-implementation must wait for a sanitized successful response example or an
-updated official schema.
+- `search` must be left out when browsing. Observed: an empty text is a 400.
+- `orderby` directions, observed: rating, list_reading and month1_pos best
+  first; year and date_added newest first; title A to Z.
+- `genre` and `category` (the tags) take several values, and a result has to
+  match all of them. `exclude_genre` leaves out any match.
+- `pubname` matches the name of a magazine, not of a publisher.
+- `year` is text in requests.
+- Observed: `total_hits` stops at 10,000, `perpage` of 25 and 50 is honoured,
+  smaller values become 25, and `latest_chapter` is never part of a search
+  result although the contract lists it.
 
-The root OpenAPI document applies bearer security globally, but public search
-and detail operations omit a local security override. Both worked without a
-token in live verification, matching the contract description that most
-functions are public. This is a documentation inconsistency; Kiroku sends no
-fabricated bearer value on public requests.
+Adult, Hentai, and Smut are excluded from every request until the user turns
+adult titles on. Lolicon and Shotacon are always excluded. The answer is checked
+again on the device.
 
-## Confirmed product endpoints
+POST /categories/findByPrefix takes `{"category": "time tr"}` and answers with a
+list of objects that each hold a `category`.
 
-Only these documented routes are planned:
+## Series details
 
-| Journey | Method and path | Key request/response |
-| --- | --- | --- |
-| Series search | POST /series/search | SeriesSearchRequestV1 / SeriesSearchResponseV1 |
-| Series detail | GET /series/{id} | SeriesModelV1 |
-| User lists | GET /lists | array of ListsModelV1 |
-| List metadata | GET /lists/{id} | ListsModelV1 |
-| Search a list | POST /lists/{id}/search | ListsSearchRequestV1 / ListsSearchResponseV1 |
-| Series list state | GET /lists/series/{series_id} | ListsSeriesModelV1 |
-| Add to list | POST /lists/series | array of ListsSeriesModelUpdateV1 |
-| Update/move/progress | POST /lists/series/update | array of ListsSeriesModelUpdateV1 |
-| Remove from list | POST /lists/series/delete | array of integer series IDs |
-| Recent releases | GET /releases/days | ReleaseSearchResponseV1 |
-| Search releases | POST /releases/search | ReleaseSearchRequestV1 / ReleaseSearchResponseV1 |
+Used besides the basic fields: `rank` (position, old_position, and how many
+members keep the series on each list), `anime` (free text for start and end),
+`related_series`, `recommendations`, and `publications` (magazines).
 
-The first vertical slice implements only the first two routes.
+- `recommendations` holds members' votes, but no genres. An adult title can
+  therefore appear there by name until it was opened once. On pages with an
+  Ecchi, Mature, or adult genre its cover is left out.
+- `category_recommendations` is computed from tags. Observed: it listed explicit
+  titles for a general series, so it is not used.
+- Descriptions, status, anime notes, and publisher notes can contain Markdown.
 
-## Series search
+GET /series/{id}/groups lists every group with `active`, `official_publisher`,
+and `social.site`. Only active official publishers with a site are shown. The
+endpoint documents 503 with Retry-After.
 
-Confirmed request fields include search, stype, licensed, type, year,
-filter_types, category, pubname, filters, list, page, perpage, letter, genre,
-exclude_genre, orderby, pending, include_rank_metadata, and
-exclude_filtered_genres. The deprecated singular filter field is documented but
-Kiroku will use filters.
+## Releases
 
-Confirmed stype values: title and description.
+GET /releases/days returns every release of two days per page. Page 1 holds today
+and yesterday in Pacific time.
 
-Confirmed filter values: scanlated, completed, oneshots, no_oneshots,
-some_releases, and no_releases. Kiroku offers scanlated, completed, and
-some_releases.
+- Observed: a page is about 50 to 80 KB compressed. Identifiers grow with the
+  time a release was added.
+- `metadata.series.series_id` needs `include_metadata=true`. It was missing for
+  about 6% of the releases. Titles are no substitute: 45% of them differ from
+  the title of the series.
+- About 11% of the releases were added a day or more after their date, and 0.3%
+  two days or more. The check therefore reads the newest known day again. A
+  release added later than that is not found.
+- `volume` and `chapter` are text such as "19c", "11 (end)", or "257-258".
+  `release_date` is a day such as 2026-12-20.
 
-Confirmed orderby values: score, title, rank, rating, year, date_added,
-week_pos, month1_pos, month3_pos, month6_pos, year_pos, list_reading, list_wish,
-list_complete, and list_unfinished. The contract states neither the default nor
-the direction of any order. Kiroku offers title, rating, year, and date_added,
-and leaves the field out for the default order.
+POST /releases/search with `search_type` "series" and the series identifier as
+the `search` text returns the releases of one series, newest first.
 
-The response contains total_hits, page, per_page, and results. Each result may
-contain record, hit_title, and authenticated-user metadata.
+## Authors, publishers, reviews, and scores
 
-Observed behavior for a title search:
+- POST /authors/{id}/series accepts `{"orderby": "year"}` and names the genres of
+  each series.
+- GET /publishers/{id}/series answers with the whole list at once, without
+  genres. Observed: 13,173 series and 844 KB compressed for Shueisha. Lists of
+  more than 1,500 series are loaded only when the user asks.
+- In both lists `year` is a number, or empty text when it is unknown, although
+  the contract declares text.
+- Review scores go up to 5, ratings up to 10.
 
-- request page 1 and perpage 2 returned page 1 and per_page 25;
-- 25 results were returned;
-- total_hits was 10,000;
-- series ID 55,099,564,912 was returned, which exceeds Int.MAX_VALUE.
+## Reading lists
 
-The contract does not state allowed perpage bounds or whether 10,000 is a hard
-cap. Kiroku therefore requests the confirmed 25-item page size, stores IDs as
-Long, and considers pagination complete only when the returned page/per_page
-and total_hits indicate completion or a returned page is empty.
-
-## Series detail
-
-GET /series/{id} supports optional unrenderedFields. Kiroku does not request
-unrendered editing fields.
-
-Confirmed useful fields include series_id, title, url, associated, description,
-image, type, year, bayesian_rating, rating_votes, genres, categories,
-latest_chapter, status, licensed, completed, authors, artists represented by the
-author type field, publishers, related series, recommendations, rank, and
-last_updated.
-
-Descriptions and status values can contain Markdown and line breaks. Categories
-can contain hundreds of entries. The UI preserves all cached categories but
-collapses the initial presentation.
+- The five standard lists are numbered from 0 (Reading) to 4 (On hold), as Mihon
+  uses them. Zero is a valid identifier.
+- GET /lists/series/{id} answers 404 while the series is on no list. The contract
+  does not say at which chapter a series starts, so Kiroku reads the entry again
+  after adding one.
+- Kiroku sends absolute chapter numbers. Increments exist, but a repeated request
+  would count twice.
+- Every change documents 412 as a "five second update delay". Kiroku leaves five
+  seconds between changes and repeats a change once after a 412.
+- The bulk import answers 200 when titles were "(partially) added". The shape of
+  a per-title result is not documented, so the app asks the user to look through
+  the list.
 
 ## Nullability and inconsistencies
 
-Most top-level series schema properties are not marked required. Live responses
-also showed explicit null values where the OpenAPI property only declared a
-non-null primitive:
-
-- record.description can be null or an empty string;
-- bayesian_rating can be null;
-- image.url.original and image.url.thumb can be null;
-- image height and width can be null;
-- last_updated.as_rfc3339 and as_string can be null while timestamp is zero;
-- year can be an empty string;
-- optional properties such as latest_chapter may be absent.
-
-DTOs model these confirmed optional or null values safely. Domain mapping
-requires a positive series_id and non-blank title; invalid records never receive
-invented values. In a search response they are skipped, as are repeated records,
-and paging still counts what the server sent; a page without any usable record
-is an error. In a detail response an invalid identity is an error, while child
-rows without their required text are left out. Response type values remain
-strings so a new server value does not become a serialization failure.
+Most schema properties are not marked required, and live answers contain null
+where the contract declares a plain value. DTOs therefore allow null almost
+everywhere, and mapping checks what is needed: a positive identifier and a
+non-blank title. Unusable rows are left out, and an answer without any usable row
+is an error. Type values stay text, so a new server value does not break reading.
 
 ## Errors
 
-ApiResponseV1 requires:
-
-- status: string
-- reason: string
-- context: optional arbitrary object, optionally shaped as validation errors
-
-Validation context is a map from field names to arrays containing an optional
-index and string error list. Several 400 responses use this envelope. Some 401,
-403, 404, and 412 responses have no documented body.
-
-The contract documents no 429 response on any operation and no Retry-After
-format. Kiroku still maps an actual HTTP 429 generically and honors a standard
-numeric Retry-After header if supplied. Host lookup failures, refused
-connections, and other non-timeout I/O connectivity failures map to Offline;
-socket/read/call timeouts map to Timeout. MockWebServer and deterministic fake
-service tests verify these cases without calling production.
-
-## Rate limits and mutation delay
-
-No numeric request quota, rate-limit headers, or reset policy is documented.
-The acceptable-use policy only requires reasonable spacing and caching.
-
-Many list mutations document HTTP 412 as a five-second update delay. Phase 3
-must serialize relevant mutations, avoid immediate retries inside that window,
-and preserve the outbox item. This is not treated as an ordinary permanent
-precondition failure.
+ApiResponseV1 requires `status` and `reason`, with an optional `context`. Kiroku
+maps the status code: 400 validation, 401 authentication, 403 permission, 404 not
+found, 408 timeout, 412 and 429 rate limited, 5xx server. Host lookup failures and
+refused connections map to offline, and socket or call timeouts to timeout.
 
 ## Unknowns requiring confirmation
 
-- Login context token and expiry field names.
-- Whether bearer token refresh exists separately from cookie refresh.
-- Numeric rate limits or official Retry-After behavior.
-- Exact supported perpage bounds and whether total_hits is capped at 10,000.
-- Cache validators or freshness headers suitable for detail reconciliation.
-- Idempotency-key support for mutation endpoints; none is documented.
-
-No endpoint or field depending on these unknowns will be guessed.
+- The login answer: the name of the token field and how long a token lasts.
+- What the bulk import reports for titles it does not recognise.
+- Whether /releases/search and /series/{id}/ratingrainbow stay public.
+- Cache validators or freshness headers. None are documented.

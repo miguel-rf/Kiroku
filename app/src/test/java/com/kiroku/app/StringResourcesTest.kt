@@ -2,6 +2,8 @@ package com.kiroku.app
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.kiroku.app.core.common.label
+import com.kiroku.app.test.seriesRelease
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,5 +27,14 @@ class StringResourcesTest {
 
         assertEquals("1 vote", resources.getQuantityString(R.plurals.rating_votes, 1, 1))
         assertEquals("12,345 votes", resources.getQuantityString(R.plurals.rating_votes, 12_345, 12_345))
+    }
+
+    @Test
+    fun releases_areNamedByWhatIsKnownAboutThem() {
+        assertEquals("Volume 3, chapter 19c", seriesRelease(id = 1L, volume = "3", chapter = "19c").label.resolve(context))
+        assertEquals("Chapter 11 (end)", seriesRelease(id = 1L, chapter = "11 (end)").label.resolve(context))
+        assertEquals("Volume 3", seriesRelease(id = 1L, volume = "3", chapter = null).label.resolve(context))
+        assertEquals("Oneshot", seriesRelease(id = 1L, chapter = "Oneshot").label.resolve(context))
+        assertEquals("New release", seriesRelease(id = 1L, chapter = null).label.resolve(context))
     }
 }

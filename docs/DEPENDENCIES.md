@@ -1,6 +1,6 @@
 # Dependency and Context7 audit
 
-Last reviewed: 2026-07-13
+Last reviewed: 2026-12-23 (WorkManager only; everything else on 2026-07-13)
 
 ## Purpose
 
@@ -60,11 +60,18 @@ incomplete:
   `SavedStateHandle`. It shares the Lifecycle 2.10.0 pin. Context7 was not
   available during that review; the Android Developers reference was used.
 
+- WorkManager 2.11.2 (`androidx.work:work-runtime`) was added on 2026-12-23 for
+  the background check for new chapters. The next line, 2.12, needs Android 7
+  (API 24), while Kiroku supports API 23. The Kotlin extensions are part of this
+  artifact; the separate `-ktx` artifact is empty. Context7 was not available, so
+  the AndroidX release notes and Google's Maven repository were used.
+
 Primary fallback pages:
 
 - https://developer.android.com/build/releases/agp-8-13-0-release-notes
 - https://developer.android.com/jetpack/androidx/versions
 - https://developer.android.com/jetpack/androidx/releases/room
+- https://developer.android.com/jetpack/androidx/releases/work
 - https://developer.android.com/develop/ui/compose/bom
 - https://kotlinlang.org/docs/releases.html
 - https://square.github.io/okhttp/changelogs/changelog/
@@ -75,8 +82,8 @@ No alpha, beta, or release-candidate dependency is selected. The vertical slice
 has three narrow experimental API opt-ins. Paging's `RemoteMediator` is the
 documented mechanism for durable network-to-Room pagination of the large offline
 result set. Flow's `transformLatest` and `flatMapLatest` cancel stale query and
-cache streams. The two screens opt in to `ExperimentalMaterial3Api` for the top
-app bar and, since 2026-12-22, its scroll behaviours. Each opt-in is placed at its
+cache streams. Screens and shared components opt in to `ExperimentalMaterial3Api` for the top
+app bar and, in two of them, its scroll behaviours. Each opt-in is placed at its
 use site; the first two are covered by mediator or ViewModel tests.
 
 Experimental adaptive scaffolds, Navigation 3 scene integrations, and

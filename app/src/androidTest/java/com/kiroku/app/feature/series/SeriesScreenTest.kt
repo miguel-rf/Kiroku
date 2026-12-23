@@ -1,5 +1,9 @@
 package com.kiroku.app.feature.series
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -8,8 +12,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import com.kiroku.app.core.common.SectionState
 import com.kiroku.app.core.common.UiError
 import com.kiroku.app.core.designsystem.KirokuTheme
+import com.kiroku.app.core.model.OfficialSource
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -30,8 +37,7 @@ class SeriesScreenTest {
                         content = detail(),
                         isLoading = false,
                     ),
-                    onBack = { backClicked = true },
-                    onRefresh = {},
+                    actions = SeriesActions(onBack = { backClicked = true }),
                     showBackButton = true,
                 )
             }
@@ -57,8 +63,7 @@ class SeriesScreenTest {
                         content = detail(),
                         isLoading = false,
                     ),
-                    onBack = {},
-                    onRefresh = {},
+                    actions = SeriesActions(),
                     showBackButton = false,
                 )
             }
@@ -80,8 +85,7 @@ class SeriesScreenTest {
                         content = detail().copy(description = longDescription),
                         isLoading = false,
                     ),
-                    onBack = {},
-                    onRefresh = {},
+                    actions = SeriesActions(),
                     showBackButton = true,
                 )
             }
@@ -97,6 +101,74 @@ class SeriesScreenTest {
     }
 
     @Test
+    fun genreAndRelatedSeriesOpenTheirPages() {
+        val opened = mutableListOf<Any>()
+        composeRule.setContent {
+            KirokuTheme(dynamicColor = false) {
+                SeriesScreen(
+                    state =
+                    SeriesUiState(
+                        seriesId = SERIES_ID,
+                        content =
+                        detail().copy(
+                            relatedSeries =
+                            listOf(RelatedSeriesUiModel(id = 7L, title = "One Piece Party", relation = "Spin-Off")),
+                        ),
+                        isLoading = false,
+                    ),
+                    actions =
+                    SeriesActions(
+                        onGenreSelected = { opened += it },
+                        onSeriesSelected = { opened += it },
+                    ),
+                    showBackButton = true,
+                )
+            }
+        }
+        val list = composeRule.onNode(hasScrollAction())
+
+        list.performScrollToNode(hasText("Adventure"))
+        composeRule.onNodeWithText("Adventure").performClick()
+        list.performScrollToNode(hasText("One Piece Party"))
+        composeRule.onNodeWithText("One Piece Party").performClick()
+
+        composeRule.runOnIdle { assertEquals(listOf<Any>("Adventure", 7L), opened) }
+    }
+
+    @Test
+    fun officialSourcesLoadThemselvesAndAreListed() {
+        var requestCount = 0
+        val sources = SectionState.Loaded(listOf(OfficialSource(name = "MANGA Plus", url = "https://mangaplus.example")))
+        composeRule.setContent {
+            var extras by remember { mutableStateOf(SeriesExtras()) }
+            KirokuTheme(dynamicColor = false) {
+                SeriesScreen(
+                    state =
+                    SeriesUiState(
+                        seriesId = SERIES_ID,
+                        content = detail(),
+                        isLoading = false,
+                    ),
+                    actions =
+                    SeriesActions(
+                        onOfficialSourcesNeeded = {
+                            requestCount++
+                            extras = SeriesExtras(officialSources = sources)
+                        },
+                    ),
+                    showBackButton = true,
+                    extras = extras,
+                )
+            }
+        }
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("MANGA Plus"))
+
+        composeRule.onNodeWithText("mangaplus.example").assertIsDisplayed()
+        composeRule.runOnIdle { assertTrue(requestCount > 0) }
+    }
+
+    @Test
     fun fatalOfflineStateOffersRetry() {
         var retried = false
         composeRule.setContent {
@@ -108,8 +180,7 @@ class SeriesScreenTest {
                         isLoading = false,
                         error = UiError.OFFLINE,
                     ),
-                    onBack = {},
-                    onRefresh = { retried = true },
+                    actions = SeriesActions(onRefresh = { retried = true }),
                     showBackButton = true,
                 )
             }
@@ -133,8 +204,8 @@ class SeriesScreenTest {
         latestChapter = 1120,
         alternativeTitles = listOf("ONE PIECE"),
         categories = listOf("Pirates"),
-        authors = listOf("Eiichiro Oda"),
-        artists = listOf("Eiichiro Oda"),
+        authors = listOf(PersonUiModel(id = 7L, name = "Eiichiro Oda")),
+        artists = listOf(PersonUiModel(id = 7L, name = "Eiichiro Oda")),
         otherContributors = emptyList(),
         publishers =
         listOf(

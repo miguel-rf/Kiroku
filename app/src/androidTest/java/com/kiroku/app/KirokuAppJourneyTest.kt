@@ -14,15 +14,35 @@ import androidx.paging.PagingData
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kiroku.app.core.designsystem.KirokuTheme
 import com.kiroku.app.core.model.Contributor
+import com.kiroku.app.core.model.CreditedSeries
+import com.kiroku.app.core.model.FollowedSeries
+import com.kiroku.app.core.model.ListEntry
+import com.kiroku.app.core.model.OfficialSource
 import com.kiroku.app.core.model.Publisher
+import com.kiroku.app.core.model.PublisherCatalogue
+import com.kiroku.app.core.model.PublisherProfile
+import com.kiroku.app.core.model.ReadingList
 import com.kiroku.app.core.model.RecentSearch
+import com.kiroku.app.core.model.Review
+import com.kiroku.app.core.model.ScoreVotes
 import com.kiroku.app.core.model.SearchSpec
 import com.kiroku.app.core.model.SeriesDetails
+import com.kiroku.app.core.model.SeriesRelease
 import com.kiroku.app.core.model.SeriesSummary
 import com.kiroku.app.core.network.AppFailure
 import com.kiroku.app.core.network.FailureKind
 import com.kiroku.app.core.network.NetworkMonitor
+import com.kiroku.app.core.settings.AppSettings
+import com.kiroku.app.core.settings.SettingsStore
+import com.kiroku.app.data.repository.AccountRepository
+import com.kiroku.app.data.repository.AccountState
 import com.kiroku.app.data.repository.CatalogueRepository
+import com.kiroku.app.data.repository.FollowRepository
+import com.kiroku.app.data.repository.OnlineCatalogue
+import com.kiroku.app.data.repository.ReadingListRepository
+import com.kiroku.app.data.repository.ReadingProgress
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -112,6 +132,17 @@ class KirokuAppJourneyTest {
         assertCachedDetailsDisplayed()
     }
 
+    @Test
+    fun listsTab_offersToSignInWithoutAskingForAnything() {
+        setAppContent(container(JourneyRepository()))
+
+        composeRule.onNode(hasText("My lists") and hasClickAction()).performClick()
+        composeRule.onNode(hasText("Your reading lists")).assertIsDisplayed()
+        composeRule.onNode(hasText("Sign in") and hasClickAction()).performClick()
+
+        composeRule.onNode(hasText("Password")).assertIsDisplayed()
+    }
+
     private fun setAppContent(container: AppContainer) {
         composeRule.setContent { AppUnderTest(container) }
     }
@@ -138,6 +169,7 @@ class KirokuAppJourneyTest {
         .isNotEmpty()
 
     private fun openCachedResult() {
+        composeRule.onNode(hasText("Search") and hasClickAction()).performClick()
         composeRule.onNode(hasSetTextAction()).performTextInput("One Piece")
         composeRule.onNode(hasSetTextAction()).performImeAction()
         composeRule.waitUntil(timeoutMillis = 5_000L) {
@@ -169,9 +201,40 @@ class KirokuAppJourneyTest {
         isOnline: Flow<Boolean> = flowOf(true),
     ): AppContainer = object : AppContainer {
         override val catalogueRepository: CatalogueRepository = repository
+        override val followRepository: FollowRepository = JourneyFollowRepository()
+        override val onlineCatalogue: OnlineCatalogue =
+            object : OnlineCatalogue {
+                override suspend fun officialSources(seriesId: Long): List<OfficialSource> = emptyList()
+
+                override suspend fun seriesByAuthor(authorId: Long): List<CreditedSeries> = emptyList()
+
+                override suspend fun publisher(publisherId: Long): PublisherProfile = error("Not opened in these tests")
+
+                override suspend fun publisherCatalogue(publisherId: Long): PublisherCatalogue = error("Not opened in these tests")
+
+                override fun releaseHistory(seriesId: Long): Flow<PagingData<SeriesRelease>> = flowOf(PagingData.empty())
+
+                override fun reviews(seriesId: Long): Flow<PagingData<Review>> = flowOf(PagingData.empty())
+
+                override suspend fun reviewText(reviewId: Long): String = error("Not opened in these tests")
+
+                override suspend fun scoreVotes(seriesId: Long): List<ScoreVotes> = emptyList()
+            }
+        override val accountRepository: AccountRepository = SignedOutAccount()
+        override val readingLists: ReadingListRepository = NoReadingLists()
+        override val readingProgress =
+            ReadingProgress(CoroutineScope(Dispatchers.Default), accountRepository, readingLists)
         override val networkMonitor: NetworkMonitor =
             object : NetworkMonitor {
                 override val isOnline: Flow<Boolean> = isOnline
+            }
+        override val settings: SettingsStore =
+            object : SettingsStore {
+                override val current = MutableStateFlow(AppSettings())
+
+                override fun setShowAdultTitles(show: Boolean) = Unit
+
+                override fun setChapterAlerts(enabled: Boolean) = Unit
             }
     }
 
@@ -241,6 +304,18 @@ class KirokuAppJourneyTest {
             return flowOf(PagingData.from(listOf(summary)))
         }
 
+        override fun observeTopResults(
+            spec: SearchSpec,
+            limit: Int,
+        ): Flow<List<SeriesSummary>> = flowOf(emptyList())
+
+        override suspend fun refreshTopResults(
+            spec: SearchSpec,
+            force: Boolean,
+        ) = Unit
+
+        override suspend fun suggestTags(prefix: String): List<String> = emptyList()
+
         override fun observeRecentSearches(): Flow<List<RecentSearch>> = flowOf(emptyList())
 
         override suspend fun recordRecentSearch(query: String) = Unit
@@ -263,6 +338,79 @@ class KirokuAppJourneyTest {
                 throw AppFailure(FailureKind.OFFLINE, "Device validation offline fixture")
             }
         }
+    }
+
+    private class SignedOutAccount : AccountRepository {
+        override val state: Flow<AccountState> = flowOf(AccountState.SignedOut())
+
+        override suspend fun signIn(
+            username: String,
+            password: String,
+        ) = Unit
+
+        override suspend fun signOut() = Unit
+    }
+
+    /** Nobody signs in here, so no list may ever be asked for. */
+    private class NoReadingLists : ReadingListRepository {
+        override val membershipChanges = MutableStateFlow(0)
+
+        override suspend fun lists(force: Boolean): List<ReadingList> = notExpected()
+
+        override fun entries(
+            listId: Long,
+            onLoaded: (List<ListEntry>) -> Unit,
+        ): Flow<PagingData<ListEntry>> = notExpected()
+
+        override suspend fun entry(seriesId: Long): ListEntry? = notExpected()
+
+        override suspend fun add(
+            seriesId: Long,
+            listId: Long,
+        ) = notExpected()
+
+        override suspend fun move(
+            entry: ListEntry,
+            listId: Long,
+        ) = notExpected()
+
+        override suspend fun remove(seriesId: Long) = notExpected()
+
+        override suspend fun setChapter(
+            entry: ListEntry,
+            chapter: Int,
+        ) = notExpected()
+
+        override suspend fun rating(seriesId: Long): Double? = notExpected()
+
+        override suspend fun setRating(
+            seriesId: Long,
+            rating: Double?,
+        ) = notExpected()
+
+        override suspend fun importTitles(
+            listId: Long,
+            titles: List<String>,
+        ) = notExpected()
+
+        private fun notExpected(): Nothing = error("Requested without an account")
+    }
+
+    private class JourneyFollowRepository : FollowRepository {
+        override val followed = MutableStateFlow<List<FollowedSeries>>(emptyList())
+        override val lastCheckedAtEpochMillis = flowOf<Long?>(null)
+
+        override fun isFollowed(seriesId: Long): Flow<Boolean> = flowOf(false)
+
+        override suspend fun follow(seriesId: Long) = Unit
+
+        override suspend fun unfollow(seriesId: Long) = Unit
+
+        override suspend fun markSeen(seriesId: Long) = Unit
+
+        override suspend fun markAllSeen() = Unit
+
+        override suspend fun checkForReleases(maxAgeMillis: Long): Set<Long> = emptySet()
     }
 
     private companion object {

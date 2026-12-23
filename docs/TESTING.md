@@ -46,11 +46,25 @@ signs with its own generated debug key, so an APK from a newer run cannot
 update one installed from an older run: uninstall `com.kiroku.app.debug` first.
 This step was added on 2026-11-11 and first ran on 2026-12-23.
 
-The counts and results below are from 2026-07-14. The reviews of 2026-11-11 and
-2026-12-22 were first run on hosted runners on 2026-12-23. The JVM suites passed
-(52 tests in twelve classes, counted in the source), and all thirteen device
-tests in four classes passed on the compact and the large profile.
-PROJECT_STATE.md section 0 lists the runs, the changes, and what is still open.
+On 2026-12-23, at commit `db18d8a`, the project had 147 JVM tests in 32 classes,
+counted in the source, and 18 device tests in five classes. All of them passed on
+hosted runners, the device tests on the compact and the large profile. Later
+commits add tests, and pull request 2 shows their results. PROJECT_STATE.md section
+0 lists the runs and what was not checked. The counts and results further below are
+from 2026-07-14.
+
+How the newer parts are tested:
+
+- Account, list, release, review, and publisher requests run against MockWebServer
+  with answers shaped like the contract. No test signs in anywhere.
+- Waiting times (500 ms between searches, five seconds between list changes) use
+  the virtual clock of `runTest`, so no test sleeps.
+- `DatabaseMigrationTest` builds a version 1 database from the exported schema and
+  opens it with the current code.
+- `KeystoreSessionStoreDeviceTest` needs a device, because host tests have no
+  Android Keystore.
+- What the background check decides is tested in `ReleaseAlertsTest` and
+  `LocalFollowRepositoryTest`. WorkManager itself is not started in tests.
 
 ## Current vertical-slice evidence
 
@@ -167,13 +181,10 @@ cancellation behavior.
 
 ## Later-phase matrix
 
-- Authentication state restoration, successful and failed login, token
-  corruption, logout, expired session, and concurrent refresh.
 - Same-transaction library/outbox updates, deterministic ordering, coalescing,
   temporary/permanent retry, process restart, and reconciliation overlay.
-- Release caching and filtering.
-- Room migration tests for every version transition. Schema version 1 exports
-  its JSON now; the first migration fixture is added when version 2 is designed.
+- Room migration tests for every version transition. The first one exists; version
+  3 needs its own.
 - Baseline Profile and macrobenchmark coverage for startup, search, library
   scrolling, and opening detail only after those flows stabilize.
 
