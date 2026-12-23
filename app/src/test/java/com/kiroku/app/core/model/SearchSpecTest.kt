@@ -36,4 +36,18 @@ class SearchSpecTest {
 
         assertNotEquals(unfiltered.cacheKey, filtered.cacheKey)
     }
+
+    @Test
+    fun cacheKey_changesWithEverySortOrder() {
+        val keys = SearchSort.entries.map { sort -> SearchSpec(query = "One Piece", sort = sort).cacheKey }
+
+        assertEquals(SearchSort.entries.size, keys.distinct().size)
+        assertEquals(SearchSpec(query = "One Piece").cacheKey, keys.first())
+    }
+
+    @Test
+    fun normalized_ignoresOuterSpacesOnly() {
+        assertEquals(SearchSpec(query = "One Piece"), SearchSpec(query = " One Piece ").normalized())
+        assertNotEquals(SearchSpec(query = "One Piece"), SearchSpec(query = "OnePiece").normalized())
+    }
 }

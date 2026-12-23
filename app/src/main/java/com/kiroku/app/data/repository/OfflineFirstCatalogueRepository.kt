@@ -63,13 +63,17 @@ class OfflineFirstCatalogueRepository(
         database.withTransaction {
             searchDao.insertRecentSearch(
                 RecentSearchEntity(
-                    normalizedQuery = displayQuery.lowercase(Locale.ROOT),
+                    normalizedQuery = displayQuery.toRecentSearchKey(),
                     displayQuery = displayQuery,
                     searchedAtEpochMillis = clock.nowEpochMillis(),
                 ),
             )
             searchDao.trimRecentSearches(RECENT_SEARCH_LIMIT)
         }
+    }
+
+    override suspend fun removeRecentSearch(query: String) {
+        searchDao.deleteRecentSearch(query.toRecentSearchKey())
     }
 
     override suspend fun clearRecentSearches() {
@@ -79,6 +83,12 @@ class OfflineFirstCatalogueRepository(
     override fun observeSeries(seriesId: Long): Flow<SeriesDetails?> {
         require(seriesId > 0L) { "A positive series ID is required" }
         return seriesDao.observeDetail(seriesId).map { record -> record?.toDomain() }
+    }
+
+    override suspend fun hasFreshSeries(seriesId: Long): Boolean {
+        val cachedAt = seriesDao.getDetailCachedAt(seriesId) ?: return false
+        val ageMillis = clock.nowEpochMillis() - cachedAt
+        return ageMillis in 0..DETAIL_FRESHNESS_MILLIS
     }
 
     override suspend fun refreshSeries(seriesId: Long) {
@@ -116,7 +126,10 @@ class OfflineFirstCatalogueRepository(
         }
     }
 
+    private fun String.toRecentSearchKey(): String = trim().lowercase(Locale.ROOT)
+
     private companion object {
         const val RECENT_SEARCH_LIMIT = 8
+        const val DETAIL_FRESHNESS_MILLIS = 60L * 60L * 1_000L
     }
 }

@@ -1,24 +1,108 @@
 # Kiroku project state
 
-Last updated: 2026-11-11 (section 0 only; sections 1-12 were last verified on
+Last updated: 2026-12-22 (section 0 only; sections 1-12 were last verified on
 2026-07-14)
 
 This is the authoritative, self-contained handoff. It distinguishes the
 completed Plan 001 local and hosted validation baseline from later work blocked
 on additional MangaUpdates contracts.
 
-## 0. Unverified review changes (2026-11-11)
+## 0. Unverified review changes (2026-11-11 and 2026-12-22)
 
-A code review on 2026-11-11 changed production source, resources, and tests
-**without running any Gradle task, test, lint, or Spotless command** (the
-review machine was not allowed to install or download a toolchain). Everything
-in sections 1-12 below describes the last *verified* state and predates these
-edits. Treat the items here as unverified until the canonical host gate and
-both device profiles pass again:
+Two code reviews changed production source, resources, and tests **without
+running any Gradle task, test, lint, or Spotless command**: the owner allowed
+editing only, with no installation and no testing. Everything in sections 1-12
+below describes the last *verified* state and predates these edits. Treat the
+items here as unverified until the canonical host gate and both device profiles
+pass again:
 
     ./gradlew spotlessApply
     ./gradlew spotlessCheck testDebugUnitTest lintDebug assembleDebug \
         assembleDebugAndroidTest assembleRelease --no-daemon --console=plain
+
+### 0.1 Review of 2026-12-22
+
+Context7 was not available. Version-sensitive behaviour was checked against the
+Android Developers reference and guides and AOSP instead.
+
+Bug fixes:
+
+- A second quick tap on Back in the details screen closed the whole app. A
+  popped Navigation 3 entry stays on screen and keeps reacting to taps while it
+  animates out. The button now only closes its own screen (`closeIfOnTop`).
+- `list_separator` and `metadata_separator` lost their outer spaces, because
+  aapt2 strips them from unquoted strings; the UI showed "Manga·1997".
+- One search record with a blank title, a missing identifier, or a repeated
+  identifier failed the entire result page, and one blank genre, category,
+  title, contributor, or publisher failed the entire series. Such rows are now
+  left out. A page without any usable record is still an error.
+- The search text field was fed through a combined `StateFlow`, which returns
+  typed text late and can drop or reorder characters. It now reads
+  `SearchViewModel.queryText` synchronously.
+- Every pause in typing was saved as a recent search. Only submitted searches
+  and searches whose result was opened are saved now.
+- The query, filters, and sort order were lost when the system ended the
+  process in the background. They are kept in `SavedStateHandle`.
+- "Show less" disappeared from an expanded description after scrolling away or
+  rotating, so it could not be collapsed again.
+- After a failed read of the cached details, a successful refresh left the
+  screen loading forever. The cache is read again after every such refresh.
+- Loading a further result page made the whole cached search count as new.
+  Freshness is now measured from the refresh.
+- Error, empty, and loading panes were cut off in landscape or with large text,
+  including the "Try again" button. They scroll now.
+- The launch window was white in dark mode (`values-night/theme.xml`).
+- With two panes, both kept clear of the camera cutout and system bars on both
+  sides of the window instead of only on their own side.
+- Release builds shortened the navigation key class names that Navigation 3
+  writes into saved state, so an update could crash when restoring a screen
+  saved by the previous version. The names are now kept.
+- A device that starts or resumes offline is no longer reported as online for a
+  moment (`onStart { emit(true) }` was removed from both ViewModels).
+
+Behaviour and UI changes:
+
+- Sort order (contract field `orderby`: rating, title, year, date added) and a
+  "Fully scanlated" filter. Both add no table or column.
+- Changing several filters within 350 ms sends one request. A partly loaded
+  search is reused for one hour, and details for one hour; explicit refresh
+  always asks the API.
+- Failed loads are repeated once when the device comes back online while their
+  screen is visible. Being offline shows one banner with a retry instead of two.
+- Each search has its own paging stream (`SearchResultStream`). Results stay
+  readable while the user types, a new search starts at the top, and stand-in
+  cards replace the spinner. "No matching series" waits 200 ms, because paging
+  briefly reports zero rows between storing and reading the first page.
+- Recent searches are a list with a remove action per entry. The title bar
+  slides away while results scroll. Scrolling hides the keyboard, and the search
+  field no longer autocorrects.
+- The details screen shows type, year, rating, and latest chapter under the
+  title, places the cover beside them from 560 dp, limits text to 720 dp, shows
+  the series title in the app bar once it has scrolled away, collapses long
+  category and title lists, merges identical author and artist lists, and ends
+  with a MangaUpdates credit, a link, and a share action.
+- The list pane is half the window up to 839 dp and 400 dp wide from there.
+- `androidx.lifecycle:lifecycle-viewmodel-savedstate` is now declared directly,
+  at the version the other Lifecycle artifacts already use.
+- The database is still version 1 with the same identity hash: two queries were
+  added, but no entity changed.
+
+Test changes (not executed):
+
+- The expected JVM total is 52 tests across twelve classes, and the expected
+  device total is thirteen tests across the same four classes.
+- `KirokuAppJourneyTest` retries while still offline and covers the automatic
+  retry separately. `SearchViewModelTest` no longer expects a pause in typing to
+  be recorded as a recent search.
+- Formatting was written by hand; run `spotlessApply` first.
+
+Not done, and worth deciding on:
+
+- `related_series` and `hit_title` (why a result matched) are in the contract
+  and would help users, but both need new columns or tables. They were left for
+  the coordinated version 2 migration described in plans 003 and 004.
+
+### 0.2 Review of 2026-11-11
 
 Bug fixes:
 

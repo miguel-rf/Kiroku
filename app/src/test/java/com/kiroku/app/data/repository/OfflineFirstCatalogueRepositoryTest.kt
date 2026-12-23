@@ -13,6 +13,7 @@ import com.kiroku.app.core.network.createNetworkJson
 import com.kiroku.app.core.network.createOkHttpClient
 import com.kiroku.app.core.network.fixture
 import com.kiroku.app.test.MutableTestClock
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -20,6 +21,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -107,6 +109,31 @@ class OfflineFirstCatalogueRepositoryTest {
         }
     }
 
+    @Test
+    fun details_areFreshForAnHourAfterARefresh() = runTest {
+        server.enqueue(jsonResponse(fixture("fixtures/series_detail.json")))
+        assertFalse(repository.hasFreshSeries(SERIES_ID))
+
+        repository.refreshSeries(SERIES_ID)
+        assertTrue(repository.hasFreshSeries(SERIES_ID))
+
+        clock.now += ONE_HOUR_MILLIS
+        assertTrue(repository.hasFreshSeries(SERIES_ID))
+        clock.now += 1L
+        assertFalse(repository.hasFreshSeries(SERIES_ID))
+    }
+
+    @Test
+    fun oneRecentSearch_canBeRemovedWhateverItsCase() = runTest {
+        repository.recordRecentSearch("One Piece")
+        clock.now += 1L
+        repository.recordRecentSearch("Naruto")
+
+        repository.removeRecentSearch("ONE PIECE")
+
+        assertEquals(listOf("Naruto"), repository.observeRecentSearches().first().map { it.query })
+    }
+
     private fun jsonResponse(body: String): MockResponse = MockResponse
         .Builder()
         .code(200)
@@ -123,5 +150,6 @@ class OfflineFirstCatalogueRepositoryTest {
 
     private companion object {
         const val SERIES_ID = 55_099_564_912L
+        const val ONE_HOUR_MILLIS = 60L * 60L * 1_000L
     }
 }

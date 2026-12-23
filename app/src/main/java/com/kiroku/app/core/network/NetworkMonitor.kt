@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 interface NetworkMonitor {
+    /** Emits the current state as soon as it is collected, and then every change. */
     val isOnline: Flow<Boolean>
 }
 

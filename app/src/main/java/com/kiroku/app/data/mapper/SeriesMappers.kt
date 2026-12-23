@@ -28,6 +28,9 @@ data class MappedSeriesDetail(
     val publishers: List<PublisherEntity>,
 )
 
+/** Whether a search record can be stored without inventing its identifier or title. */
+fun SeriesRecordDto.hasRequiredIdentity(): Boolean = (seriesId ?: 0L) > 0L && !title.isNullOrBlank()
+
 fun SeriesRecordDto.toSearchSummaryEntity(
     cachedAtEpochMillis: Long,
     existing: SeriesSummaryEntity?,
@@ -51,7 +54,7 @@ fun SeriesRecordDto.toSearchSummaryEntity(
         year = year.cleanText() ?: existing?.year,
         rating = bayesianRating.validRatingOrNull() ?: existing?.rating,
         ratingVotes = ratingVotes.nonNegativeOrNull() ?: existing?.ratingVotes,
-        genres = genres?.mapRequiredText("Search genre") { it.genre } ?: existing?.genres.orEmpty(),
+        genres = genres?.mapNotNull { it.genre.cleanText() } ?: existing?.genres.orEmpty(),
         latestChapter = latestChapter.nonNegativeOrNull() ?: existing?.latestChapter,
         apiLastUpdatedEpochSeconds =
         lastUpdated?.timestamp.positiveLongOrNull() ?: existing?.apiLastUpdatedEpochSeconds,
@@ -59,6 +62,10 @@ fun SeriesRecordDto.toSearchSummaryEntity(
     )
 }
 
+/**
+ * The series identifier and title are required. A child row without the text the
+ * contract requires is left out, so one blank entry cannot hide a whole series.
+ */
 fun SeriesDetailDto.toMappedDetail(cachedAtEpochMillis: Long): MappedSeriesDetail {
     val id = requiredPositiveId(seriesId, "Series detail ID")
     val mappedSummary =
@@ -75,7 +82,7 @@ fun SeriesDetailDto.toMappedDetail(cachedAtEpochMillis: Long): MappedSeriesDetai
             year = year.cleanText(),
             rating = bayesianRating.validRatingOrNull(),
             ratingVotes = ratingVotes.nonNegativeOrNull(),
-            genres = genres?.mapRequiredText("Series genre") { it.genre }.orEmpty(),
+            genres = genres?.mapNotNull { it.genre.cleanText() }.orEmpty(),
             latestChapter = latestChapter.nonNegativeOrNull(),
             apiLastUpdatedEpochSeconds = lastUpdated?.timestamp.positiveLongOrNull(),
             cachedAtEpochMillis = cachedAtEpochMillis,
@@ -93,46 +100,54 @@ fun SeriesDetailDto.toMappedDetail(cachedAtEpochMillis: Long): MappedSeriesDetai
         ),
         alternativeTitles =
         associated
-            ?.mapIndexed { index, value ->
-                AlternativeTitleEntity(
-                    seriesId = id,
-                    position = index,
-                    title = value.title.requiredText("Alternative title at index $index"),
-                )
+            ?.mapIndexedNotNull { index, value ->
+                value.title.cleanText()?.let { title ->
+                    AlternativeTitleEntity(seriesId = id, position = index, title = title)
+                }
             }.orEmpty(),
         categories =
         categories
-            ?.mapIndexed { index, value ->
-                CategoryEntity(
-                    seriesId = id,
-                    position = index,
-                    name = value.category.requiredText("Category at index $index"),
-                )
+            ?.mapIndexedNotNull { index, value ->
+                value.category.cleanText()?.let { name ->
+                    CategoryEntity(seriesId = id, position = index, name = name)
+                }
             }.orEmpty(),
         contributors =
         authors
-            ?.mapIndexed { index, value ->
-                ContributorEntity(
-                    seriesId = id,
-                    position = index,
-                    contributorId = value.authorId.positiveLongOrNull(),
-                    name = value.name.requiredText("Contributor name at index $index"),
-                    role = value.type.requiredText("Contributor role at index $index"),
-                    url = value.url.httpsUrlOrNull(),
-                )
+            ?.mapIndexedNotNull { index, value ->
+                val name = value.name.cleanText()
+                val role = value.type.cleanText()
+                if (name == null || role == null) {
+                    null
+                } else {
+                    ContributorEntity(
+                        seriesId = id,
+                        position = index,
+                        contributorId = value.authorId.positiveLongOrNull(),
+                        name = name,
+                        role = role,
+                        url = value.url.httpsUrlOrNull(),
+                    )
+                }
             }.orEmpty(),
         publishers =
         publishers
-            ?.mapIndexed { index, value ->
-                PublisherEntity(
-                    seriesId = id,
-                    position = index,
-                    publisherId = value.publisherId.positiveLongOrNull(),
-                    name = value.publisherName.requiredText("Publisher name at index $index"),
-                    type = value.type.requiredText("Publisher type at index $index"),
-                    notes = value.notes.cleanText(),
-                    url = value.url.httpsUrlOrNull(),
-                )
+            ?.mapIndexedNotNull { index, value ->
+                val name = value.publisherName.cleanText()
+                val type = value.type.cleanText()
+                if (name == null || type == null) {
+                    null
+                } else {
+                    PublisherEntity(
+                        seriesId = id,
+                        position = index,
+                        publisherId = value.publisherId.positiveLongOrNull(),
+                        name = name,
+                        type = type,
+                        notes = value.notes.cleanText(),
+                        url = value.url.httpsUrlOrNull(),
+                    )
+                }
             }.orEmpty(),
     )
 }
@@ -225,8 +240,3 @@ private fun Int?.nonNegativeOrNull(): Int? = this?.takeIf { it >= 0 }
 private fun Long?.positiveLongOrNull(): Long? = this?.takeIf { it > 0L }
 
 private fun Double?.validRatingOrNull(): Double? = this?.takeIf { it.isFinite() && it >= 0.0 }
-
-private inline fun <T> List<T>.mapRequiredText(
-    label: String,
-    value: (T) -> String?,
-): List<String> = mapIndexed { index, item -> value(item).requiredText("$label at index $index") }

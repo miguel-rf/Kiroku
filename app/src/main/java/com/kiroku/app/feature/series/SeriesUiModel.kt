@@ -34,15 +34,11 @@ data class SeriesDetailsUiModel(
     // The validated HTTPS catalogue page for this series, when the API supplied one.
     val webUrl: String? = null,
 ) {
+    val hasStats: Boolean
+        get() = rating != null || latestChapter != null
+
     val hasInformation: Boolean
-        get() =
-            type != null ||
-                year != null ||
-                status != null ||
-                latestChapter != null ||
-                rating != null ||
-                licensed != null ||
-                completed != null
+        get() = status != null || licensed != null || completed != null
 }
 
 fun SeriesDetails.toUiModel(): SeriesDetailsUiModel = SeriesDetailsUiModel(
@@ -52,10 +48,11 @@ fun SeriesDetails.toUiModel(): SeriesDetailsUiModel = SeriesDetailsUiModel(
     description = summary.description?.let(::markdownToPlainText)?.takeIf(String::isNotBlank),
     type = summary.type,
     year = summary.year,
-    rating = summary.rating,
+    // Zero means "none yet" for a rating or chapter, so it is not shown as one.
+    rating = summary.rating?.takeIf { it > 0.0 },
     ratingVotes = summary.ratingVotes,
     genres = summary.genres,
-    latestChapter = summary.latestChapter,
+    latestChapter = summary.latestChapter?.takeIf { it > 0 },
     alternativeTitles = alternativeTitles,
     categories = categories,
     authors = contributors.namesWithRole(AUTHOR_ROLE),

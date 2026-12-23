@@ -11,6 +11,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.kiroku.app.core.database.KirokuDatabase
 import com.kiroku.app.core.database.SeriesSummaryEntity
+import com.kiroku.app.core.model.SearchSort
 import com.kiroku.app.core.model.SearchSpec
 import com.kiroku.app.core.network.MangaUpdatesRemoteDataSource
 import com.kiroku.app.core.network.SeriesRecordDto
@@ -21,6 +22,8 @@ import com.kiroku.app.core.network.createNetworkJson
 import com.kiroku.app.core.network.createOkHttpClient
 import com.kiroku.app.test.MutableTestClock
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import org.junit.After
@@ -141,6 +144,67 @@ class SeriesSearchRemoteMediatorTest {
         assertEquals(listOf(1L), loadCachedPage().data.map { it.seriesId })
     }
 
+    @Test
+    fun partialCache_isReusedForAnHourAfterItsRefresh() = runTest {
+        server.enqueue(searchResponse(page = 1, ids = (1L..25L).toList(), totalHits = 60))
+        server.enqueue(searchResponse(page = 2, ids = (26L..50L).toList(), totalHits = 60))
+        val mediator = mediator()
+        mediator.load(LoadType.REFRESH, emptyPagingState())
+        assertEquals(RemoteMediator.InitializeAction.SKIP_INITIAL_REFRESH, mediator().initialize())
+
+        // A page loaded later must not make the first page look new again.
+        clock.now += HALF_AN_HOUR_MILLIS
+        mediator.load(LoadType.APPEND, emptyPagingState())
+        clock.now += HALF_AN_HOUR_MILLIS + 1L
+
+        assertEquals(RemoteMediator.InitializeAction.LAUNCH_INITIAL_REFRESH, mediator().initialize())
+    }
+
+    @Test
+    fun unusableRecords_areSkippedWithoutEndingPagination() = runTest {
+        val records =
+            (1L..25L).map { id ->
+                when (id) {
+                    2L -> SeriesRecordDto(seriesId = 2L, title = " ")
+                    3L -> SeriesRecordDto(seriesId = null, title = "No identifier")
+                    4L -> SeriesRecordDto(seriesId = 1L, title = "Repeated")
+                    else -> SeriesRecordDto(seriesId = id, title = "Series $id")
+                }
+            }
+        server.enqueue(searchResponse(page = 1, totalHits = 60, records = records))
+
+        val refresh = mediator().load(LoadType.REFRESH, emptyPagingState())
+
+        assertFalse((refresh as RemoteMediator.MediatorResult.Success).endOfPaginationReached)
+        assertEquals(listOf(1L) + (5L..25L), loadCachedPage().data.map { it.seriesId })
+        assertEquals(2, database.searchDao().getRemoteKey(spec.cacheKey)?.nextPage)
+    }
+
+    @Test
+    fun pageWithoutAnyUsableRecord_isAnError() = runTest {
+        server.enqueue(
+            searchResponse(page = 1, totalHits = 1, records = listOf(SeriesRecordDto(seriesId = 0L, title = "Invalid"))),
+        )
+
+        val refresh = mediator().load(LoadType.REFRESH, emptyPagingState())
+
+        assertTrue(refresh is RemoteMediator.MediatorResult.Error)
+    }
+
+    @Test
+    fun sortOrder_isSentOnlyWhenChosen() = runTest {
+        server.enqueue(searchResponse(page = 1, ids = listOf(1L), totalHits = 1))
+        server.enqueue(searchResponse(page = 1, ids = listOf(1L), totalHits = 1))
+
+        mediator().load(LoadType.REFRESH, emptyPagingState())
+        mediator(spec.copy(sort = SearchSort.RATING)).load(LoadType.REFRESH, emptyPagingState())
+
+        assertFalse("orderby" in requestBody())
+        assertEquals("rating", requestBody().getValue("orderby").jsonPrimitive.content)
+    }
+
+    private fun requestBody() = json.parseToJsonElement(checkNotNull(server.takeRequest().body).utf8()).jsonObject
+
     private fun mediator(searchSpec: SearchSpec = spec): SeriesSearchRemoteMediator = SeriesSearchRemoteMediator(
         spec = searchSpec,
         database = database,
@@ -175,23 +239,23 @@ class SeriesSearchRemoteMediatorTest {
         page: Int,
         ids: List<Long>,
         totalHits: Int,
+    ): MockResponse = searchResponse(
+        page = page,
+        totalHits = totalHits,
+        records = ids.map { id -> SeriesRecordDto(seriesId = id, title = "Series $id", type = "Manga") },
+    )
+
+    private fun searchResponse(
+        page: Int,
+        totalHits: Int,
+        records: List<SeriesRecordDto>,
     ): MockResponse {
         val response =
             SeriesSearchResponseDto(
                 totalHits = totalHits,
                 page = page,
                 perPage = SeriesSearchRemoteMediator.NETWORK_PAGE_SIZE,
-                results =
-                ids.map { id ->
-                    SeriesSearchResultDto(
-                        record =
-                        SeriesRecordDto(
-                            seriesId = id,
-                            title = "Series $id",
-                            type = "Manga",
-                        ),
-                    )
-                },
+                results = records.map { record -> SeriesSearchResultDto(record = record) },
             )
         return MockResponse
             .Builder()
@@ -202,6 +266,7 @@ class SeriesSearchRemoteMediatorTest {
     }
 
     private companion object {
+        const val HALF_AN_HOUR_MILLIS = 30L * 60L * 1_000L
         const val THIRTY_ONE_DAYS_MILLIS = 31L * 24L * 60L * 60L * 1_000L
     }
 }

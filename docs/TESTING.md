@@ -46,6 +46,12 @@ signs with its own generated debug key, so an APK from a newer run cannot
 update one installed from an older run: uninstall `com.kiroku.app.debug` first.
 This step was added on 2026-11-11 and has not yet executed on a hosted runner.
 
+The counts and results below are the last ones that were actually observed. The
+reviews of 2026-11-11 and 2026-12-22 edited code and tests without running
+anything. After them, a passing run is expected to report 52 JVM tests in twelve
+classes and thirteen device tests in four classes; PROJECT_STATE.md section 0
+lists what changed.
+
 ## Current vertical-slice evidence
 
 The host command runs Spotless, 28 JVM tests across ten suites, debug lint,

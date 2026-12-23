@@ -26,6 +26,9 @@ interface SeriesDao {
     @Query("SELECT * FROM series_summaries WHERE seriesId = :seriesId")
     fun observeDetail(seriesId: Long): Flow<SeriesDetailRecord?>
 
+    @Query("SELECT cachedAtEpochMillis FROM series_details WHERE seriesId = :seriesId")
+    suspend fun getDetailCachedAt(seriesId: Long): Long?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertDetail(detail: SeriesDetailEntity)
 

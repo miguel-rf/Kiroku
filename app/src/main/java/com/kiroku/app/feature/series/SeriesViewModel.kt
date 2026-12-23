@@ -8,13 +8,14 @@ import com.kiroku.app.core.common.toUiError
 import com.kiroku.app.core.network.NetworkMonitor
 import com.kiroku.app.data.repository.CatalogueRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -38,22 +39,28 @@ class SeriesViewModel(
         val error: UiError? = null,
     )
 
-    private val refreshState = MutableStateFlow(RefreshState(isRefreshing = true))
+    private val refreshState = MutableStateFlow(RefreshState())
     private var refreshJob: Job? = null
 
-    private val content =
-        repository
-            .observeSeries(seriesId)
-            .map { details -> details?.toUiModel() }
-            .catch { failure ->
-                refreshState.value = RefreshState(error = failure.toUiError())
-                emit(null)
-            }
+    // A failed read ends the flow it came from. Counting reads lets the next
+    // refresh start a new one; without it the screen would load forever.
+    private val cacheRead = MutableStateFlow(0)
+    private var didCacheReadFail = false
 
-    private val isOnline =
-        networkMonitor.isOnline
-            .onStart { emit(true) }
-            .catch { emit(true) }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val content =
+        cacheRead.flatMapLatest {
+            repository
+                .observeSeries(seriesId)
+                .map { details -> details?.toUiModel() }
+                .catch { failure ->
+                    didCacheReadFail = true
+                    refreshState.update { it.copy(error = failure.toUiError()) }
+                    emit(null)
+                }
+        }
+
+    private val isOnline = networkMonitor.isOnline.catch { emit(true) }
 
     val uiState =
         combine(content, refreshState, isOnline) { content, refresh, online ->
@@ -72,28 +79,37 @@ class SeriesViewModel(
         )
 
     init {
-        refresh()
+        // Going back and forth between the same few series must not send a
+        // request every time.
+        startRefresh(onlyIfStale = true)
     }
 
     fun refresh() {
+        startRefresh(onlyIfStale = false)
+    }
+
+    private fun startRefresh(onlyIfStale: Boolean) {
         if (refreshJob?.isActive == true) return
-        refreshState.update { RefreshState(isRefreshing = true) }
         refreshJob =
             viewModelScope.launch {
-                refreshState.value =
+                val error =
                     try {
-                        repository.refreshSeries(seriesId)
-                        RefreshState()
+                        if (!onlyIfStale || !repository.hasFreshSeries(seriesId)) {
+                            refreshState.value = RefreshState(isRefreshing = true)
+                            repository.refreshSeries(seriesId)
+                        }
+                        null
                     } catch (failure: CancellationException) {
                         throw failure
                     } catch (failure: Throwable) {
-                        RefreshState(error = failure.toUiError())
+                        failure.toUiError()
                     }
+                refreshState.value = RefreshState(error = error)
+                if (didCacheReadFail) {
+                    didCacheReadFail = false
+                    cacheRead.update { it + 1 }
+                }
             }
-    }
-
-    fun dismissError() {
-        refreshState.update { it.copy(error = null) }
     }
 
     class Factory(

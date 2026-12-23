@@ -91,12 +91,21 @@ Room tables separate:
 
 A Paging 3 RemoteMediator loads page 1 on refresh and later pages on append. The
 network response and its remote key are written in one Room transaction.
-Changing query or filter state creates a new Pager through flatMapLatest, which
-cancels collection of stale results. POST response data is never treated as
-cacheable by OkHttp; Room owns search caching.
+Changing the query, filters, or sort order creates a new Pager through
+transformLatest, which cancels the replaced one together with its request. Each
+search is exposed as its own SearchResultStream, so a new search never starts on
+the rows or the outcome of the previous one. POST response data is never treated
+as cacheable by OkHttp; Room owns search caching.
+
+Typing and filter changes settle for 350 ms before they become a search. The
+typed text itself is Compose state in the ViewModel, not part of the combined
+StateFlow, because a text field must get its value back synchronously. The
+search is also written to SavedStateHandle so it survives process death.
 
 Cache initialization may reuse a complete query result set younger than six
-hours. Explicit refresh always asks the API. Query mappings that have not been
+hours, or an incomplete one younger than one hour whose remaining pages still
+come from the API. Age is measured from the refresh, not from the last page.
+Explicit refresh always asks the API. Query mappings that have not been
 refreshed for 30 days are deleted inside the transaction of the next successful
 search refresh; their result rows and remote keys follow by foreign-key
 cascade. The query being refreshed is always excluded, and shared series
@@ -110,9 +119,11 @@ summary cannot erase richer cached fields. Child tables keep alternative
 titles, genres, categories, contributors, and publishers ordered and
 queryable. Refresh replaces detail children transactionally.
 
-The detail ViewModel observes Room immediately and starts a foreground refresh.
-With cache present, refresh errors produce a non-blocking offline/error banner.
-Without cache, the same failure becomes a full recoverable error state.
+The detail ViewModel observes Room immediately and starts a foreground refresh
+unless full details were stored within the last hour. With cache present,
+refresh errors produce a non-blocking offline/error banner. Without cache, the
+same failure becomes a full recoverable error state. A visible screen whose load
+failed tries once more when the device comes back online.
 
 API descriptions contain Markdown, and older entries embed simple HTML. The
 domain retains the source text; a screen mapper produces safe plain
@@ -132,8 +143,14 @@ keys. Material 3 Adaptive window information selects the presentation:
 - a direct detail destination still works at every width.
 
 Selection is derived from the saveable Navigation 3 back stack, so the same
-route survives recomposition and presentation-width changes. Lazy content uses
-Long series IDs as stable keys.
+route survives recomposition and presentation-width changes. The result list's
+scroll state is remembered above the pane switch for the same reason. Lazy
+content uses Long series IDs as stable keys.
+
+A popped entry stays composed and clickable until its exit animation ends.
+On-screen Back actions therefore close a specific route and only while it is on
+top; they never fall through to leaving the app. The class names of navigation
+keys are part of the saved state and must keep their names in release builds.
 
 The Context7 audit confirmed the stable `NavKey` plus `rememberNavBackStack`
 and `NavDisplay` pattern. It also showed that the high-level navigable adaptive

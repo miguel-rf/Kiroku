@@ -56,6 +56,8 @@ class FakeCatalogueRepository : CatalogueRepository {
     var searchFlow: (SearchSpec) -> Flow<PagingData<SeriesSummary>> = {
         flowOf(PagingData.empty())
     }
+    var seriesFlow: () -> Flow<SeriesDetails?> = { series }
+    var isSeriesFresh = false
     var refreshBlock: suspend (Long) -> Unit = {}
 
     override fun search(spec: SearchSpec): Flow<PagingData<SeriesSummary>> {
@@ -69,11 +71,17 @@ class FakeCatalogueRepository : CatalogueRepository {
         recordedRecentSearches += query
     }
 
+    override suspend fun removeRecentSearch(query: String) {
+        recentSearches.value = recentSearches.value.filterNot { it.query == query }
+    }
+
     override suspend fun clearRecentSearches() {
         recentSearches.value = emptyList()
     }
 
-    override fun observeSeries(seriesId: Long): Flow<SeriesDetails?> = series
+    override fun observeSeries(seriesId: Long): Flow<SeriesDetails?> = seriesFlow()
+
+    override suspend fun hasFreshSeries(seriesId: Long): Boolean = isSeriesFresh
 
     override suspend fun refreshSeries(seriesId: Long) {
         requestedSeriesIds += seriesId

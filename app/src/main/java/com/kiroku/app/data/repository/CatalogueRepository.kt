@@ -14,9 +14,14 @@ interface CatalogueRepository {
 
     suspend fun recordRecentSearch(query: String)
 
+    suspend fun removeRecentSearch(query: String)
+
     suspend fun clearRecentSearches()
 
     fun observeSeries(seriesId: Long): Flow<SeriesDetails?>
+
+    /** Whether full details were cached recently enough to show without asking the API again. */
+    suspend fun hasFreshSeries(seriesId: Long): Boolean
 
     suspend fun refreshSeries(seriesId: Long)
 }

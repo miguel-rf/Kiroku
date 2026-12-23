@@ -81,6 +81,9 @@ interface SearchDao {
     )
     suspend fun trimRecentSearches(limit: Int)
 
+    @Query("DELETE FROM recent_searches WHERE normalizedQuery = :normalizedQuery")
+    suspend fun deleteRecentSearch(normalizedQuery: String)
+
     @Query("DELETE FROM recent_searches")
     suspend fun clearRecentSearches()
 }

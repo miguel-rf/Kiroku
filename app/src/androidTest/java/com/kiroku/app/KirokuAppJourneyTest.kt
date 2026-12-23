@@ -81,31 +81,33 @@ class KirokuAppJourneyTest {
 
         openCachedResult()
         assertCachedDetailsDisplayed()
-        composeRule.waitUntil(timeoutMillis = 5_000L) {
-            composeRule
-                .onAllNodes(hasText("Offline · showing saved content"))
-                .fetchSemanticsNodes()
-                .isNotEmpty() &&
-                composeRule
-                    .onAllNodes(hasText("You are offline"))
-                    .fetchSemanticsNodes()
-                    .isNotEmpty()
-        }
+        waitForRefreshFailure()
 
         repository.refreshShouldFail = false
-        isOnline.value = true
         composeRule.onNode(hasText("Try again") and hasClickAction()).performClick()
 
         composeRule.waitUntil(timeoutMillis = 5_000L) {
+            repository.refreshAttempts.get() >= 2 && !isShown("Try again")
+        }
+        assertCachedDetailsDisplayed()
+    }
+
+    @Test
+    fun reconnecting_refreshesDetailsThatFailedOffline() {
+        val repository = JourneyRepository(refreshShouldFail = true)
+        val isOnline = MutableStateFlow(false)
+        setAppContent(container(repository, isOnline))
+
+        openCachedResult()
+        waitForRefreshFailure()
+
+        repository.refreshShouldFail = false
+        isOnline.value = true
+
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
             repository.refreshAttempts.get() >= 2 &&
-                composeRule
-                    .onAllNodes(hasText("You are offline"))
-                    .fetchSemanticsNodes()
-                    .isEmpty() &&
-                composeRule
-                    .onAllNodes(hasText("Offline · showing saved content"))
-                    .fetchSemanticsNodes()
-                    .isEmpty()
+                !isShown("Try again") &&
+                !isShown("Offline · showing saved content")
         }
         assertCachedDetailsDisplayed()
     }
@@ -123,6 +125,17 @@ class KirokuAppJourneyTest {
             )
         }
     }
+
+    private fun waitForRefreshFailure() {
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            isShown("Offline · showing saved content") && isShown("Try again")
+        }
+    }
+
+    private fun isShown(text: String): Boolean = composeRule
+        .onAllNodes(hasText(text))
+        .fetchSemanticsNodes()
+        .isNotEmpty()
 
     private fun openCachedResult() {
         composeRule.onNode(hasSetTextAction()).performTextInput("One Piece")
@@ -232,12 +245,16 @@ class KirokuAppJourneyTest {
 
         override suspend fun recordRecentSearch(query: String) = Unit
 
+        override suspend fun removeRecentSearch(query: String) = Unit
+
         override suspend fun clearRecentSearches() = Unit
 
         override fun observeSeries(seriesId: Long): Flow<SeriesDetails?> {
             check(seriesId == SERIES_ID) { "Unexpected selected series ID: $seriesId" }
             return detail
         }
+
+        override suspend fun hasFreshSeries(seriesId: Long): Boolean = false
 
         override suspend fun refreshSeries(seriesId: Long) {
             check(seriesId == SERIES_ID) { "Unexpected refreshed series ID: $seriesId" }

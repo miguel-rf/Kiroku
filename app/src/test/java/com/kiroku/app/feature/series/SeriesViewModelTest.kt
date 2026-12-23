@@ -13,6 +13,8 @@ import com.kiroku.app.test.FakeNetworkMonitor
 import com.kiroku.app.test.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -83,6 +85,58 @@ class SeriesViewModelTest {
         assertNull(viewModel.uiState.value.error)
         assertFalse(viewModel.uiState.value.isRefreshing)
         assertEquals(2, repository.requestedSeriesIds.size)
+    }
+
+    @Test
+    fun freshDetails_areShownWithoutARequestUntilTheUserAsks() = runTest {
+        val repository =
+            FakeCatalogueRepository().apply {
+                series.value = sampleDetails()
+                isSeriesFresh = true
+            }
+        val viewModel = SeriesViewModel(SERIES_ID, repository, FakeNetworkMonitor())
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+        advanceUntilIdle()
+        assertEquals("One Piece", viewModel.uiState.value.content?.title)
+        assertFalse(viewModel.uiState.value.isRefreshing)
+        assertTrue(repository.requestedSeriesIds.isEmpty())
+
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        assertEquals(listOf(SERIES_ID), repository.requestedSeriesIds)
+    }
+
+    @Test
+    fun failedCacheRead_isRepeatedAfterTheNextRefresh() = runTest {
+        var isCacheReadable = false
+        val repository =
+            FakeCatalogueRepository().apply {
+                seriesFlow = {
+                    if (isCacheReadable) {
+                        flowOf(sampleDetails())
+                    } else {
+                        flow { throw IllegalStateException("Unreadable cache") }
+                    }
+                }
+            }
+        val viewModel = SeriesViewModel(SERIES_ID, repository, FakeNetworkMonitor())
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.content)
+        assertEquals(UiError.UNKNOWN, viewModel.uiState.value.error)
+
+        isCacheReadable = true
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        assertEquals("One Piece", viewModel.uiState.value.content?.title)
+        assertNull(viewModel.uiState.value.error)
+        assertFalse(viewModel.uiState.value.isLoading)
     }
 
     private fun sampleDetails(): SeriesDetails = SeriesDetails(

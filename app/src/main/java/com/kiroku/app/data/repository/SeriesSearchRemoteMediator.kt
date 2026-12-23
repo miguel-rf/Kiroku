@@ -19,6 +19,7 @@ import com.kiroku.app.core.network.FailureKind
 import com.kiroku.app.core.network.MangaUpdatesRemoteDataSource
 import com.kiroku.app.core.network.SeriesSearchRequestDto
 import com.kiroku.app.core.network.invalidPayload
+import com.kiroku.app.data.mapper.hasRequiredIdentity
 import com.kiroku.app.data.mapper.toSearchSummaryEntity
 import kotlinx.coroutines.CancellationException
 
@@ -34,14 +35,23 @@ class SeriesSearchRemoteMediator(
 
     override suspend fun initialize(): InitializeAction {
         val now = clock.nowEpochMillis()
-        val canReuseCompleteCache =
+        val canReuseCache =
             database.withTransaction {
                 val query = searchDao.getQuery(spec.cacheKey) ?: return@withTransaction false
                 val key = searchDao.getRemoteKey(spec.cacheKey) ?: return@withTransaction false
                 val ageMillis = now - query.updatedAtEpochMillis
-                key.endOfPaginationReached && ageMillis in 0..CACHE_TIMEOUT_MILLIS
+                // The remaining pages of a partial result set come from the
+                // server later, so the pages already stored must be recent
+                // enough to still line up with them.
+                val timeoutMillis =
+                    if (key.endOfPaginationReached) {
+                        COMPLETE_CACHE_TIMEOUT_MILLIS
+                    } else {
+                        PARTIAL_CACHE_TIMEOUT_MILLIS
+                    }
+                ageMillis in 0..timeoutMillis
             }
-        return if (canReuseCompleteCache) {
+        return if (canReuseCache) {
             InitializeAction.SKIP_INITIAL_REFRESH
         } else {
             InitializeAction.LAUNCH_INITIAL_REFRESH
@@ -81,6 +91,7 @@ class SeriesSearchRemoteMediator(
                         search = spec.normalizedQuery,
                         type = spec.types.typeApiValuesOrNull(),
                         filters = spec.filters.filterApiValuesOrNull(),
+                        orderby = spec.sort.apiValue,
                         page = page,
                         perpage = NETWORK_PAGE_SIZE,
                     ),
@@ -108,25 +119,26 @@ class SeriesSearchRemoteMediator(
                 invalidPayload("Search response contained more records than its page size")
             }
 
+            // One unusable or repeated record must not hide the rest of the page.
+            // A page with nothing usable still fails: the contract has changed.
             val records =
-                responseResults.mapIndexed { index, result ->
-                    result.record
-                        ?: invalidPayload("Search result at index $index did not contain a record")
-                }
-            val ids =
-                records.mapIndexed { index, record ->
-                    record.seriesId?.takeIf { it > 0L }
-                        ?: invalidPayload("Search result at index $index had an invalid series ID")
-                }
-            if (ids.distinct().size != ids.size) {
-                invalidPayload("Search response contained duplicate series IDs")
+                responseResults
+                    .mapNotNull { result -> result.record }
+                    .filter { record -> record.hasRequiredIdentity() }
+                    .distinctBy { record -> record.seriesId }
+            if (records.isEmpty() && responseResults.isNotEmpty()) {
+                invalidPayload("Search response did not contain a usable series record")
             }
+            val ids = records.mapNotNull { record -> record.seriesId }
 
+            // Paging progress counts what the server sent, not what was kept.
             val firstPosition = (responsePage - FIRST_PAGE) * responsePageSize
             val reachedKnownTotal =
-                totalHits != null && firstPosition + records.size >= totalHits
+                totalHits != null && firstPosition + responseResults.size >= totalHits
             val endReached =
-                records.isEmpty() || reachedKnownTotal || records.size < responsePageSize
+                responseResults.isEmpty() ||
+                    reachedKnownTotal ||
+                    responseResults.size < responsePageSize
             val now = clock.nowEpochMillis()
 
             database.withTransaction {
@@ -140,6 +152,14 @@ class SeriesSearchRemoteMediator(
                         )
                     }
 
+                // Freshness counts from the refresh. Loading further pages must
+                // not make an old first page look new.
+                val refreshedAt =
+                    if (loadType == LoadType.REFRESH) {
+                        now
+                    } else {
+                        searchDao.getQuery(spec.cacheKey)?.updatedAtEpochMillis ?: now
+                    }
                 searchDao.insertQuery(
                     SearchQueryEntity(
                         cacheKey = spec.cacheKey,
@@ -147,7 +167,7 @@ class SeriesSearchRemoteMediator(
                         types = spec.types.map(SeriesTypeFilter::apiValue).sorted(),
                         filters = spec.filters.map(SearchFilter::apiValue).sorted(),
                         totalHits = totalHits,
-                        updatedAtEpochMillis = now,
+                        updatedAtEpochMillis = refreshedAt,
                     ),
                 )
                 if (loadType == LoadType.REFRESH) {
@@ -202,7 +222,8 @@ class SeriesSearchRemoteMediator(
     companion object {
         const val NETWORK_PAGE_SIZE = 25
         private const val FIRST_PAGE = 1
-        private const val CACHE_TIMEOUT_MILLIS = 6L * 60L * 60L * 1_000L
+        private const val COMPLETE_CACHE_TIMEOUT_MILLIS = 6L * 60L * 60L * 1_000L
+        private const val PARTIAL_CACHE_TIMEOUT_MILLIS = 60L * 60L * 1_000L
         private const val QUERY_RETENTION_MILLIS = 30L * 24L * 60L * 60L * 1_000L
     }
 }

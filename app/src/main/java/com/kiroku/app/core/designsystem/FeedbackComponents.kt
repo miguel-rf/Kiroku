@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -35,8 +37,15 @@ import androidx.compose.ui.unit.dp
 import com.kiroku.app.R
 import com.kiroku.app.core.common.UiError
 
+/**
+ * Says that saved content is on screen. Pass [onRetry] when a request also
+ * failed, so one banner covers both facts instead of two saying the same thing.
+ */
 @Composable
-fun OfflineBanner(modifier: Modifier = Modifier) {
+fun OfflineBanner(
+    modifier: Modifier = Modifier,
+    onRetry: (() -> Unit)? = null,
+) {
     Card(
         modifier =
         modifier
@@ -49,15 +58,27 @@ fun OfflineBanner(modifier: Modifier = Modifier) {
         ),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.padding(start = 16.dp, end = if (onRetry == null) 16.dp else 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(imageVector = Icons.Outlined.CloudOff, contentDescription = null)
             Text(
                 text = stringResource(R.string.offline_banner),
+                modifier = Modifier.weight(1f).padding(vertical = 12.dp),
                 style = MaterialTheme.typography.bodyMedium,
             )
+            if (onRetry != null) {
+                TextButton(
+                    onClick = onRetry,
+                    colors =
+                    ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    ),
+                ) {
+                    Text(stringResource(R.string.action_retry))
+                }
+            }
         }
     }
 }
@@ -70,6 +91,7 @@ fun LoadingPane(
     Column(
         modifier =
         modifier
+            .verticalScroll(rememberScrollState())
             .padding(32.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -86,16 +108,21 @@ fun LoadingPane(
     }
 }
 
-/** A centred icon, title, and optional message for empty and prompt states. */
+/**
+ * A centred icon, title, and optional message and action for empty and prompt
+ * states. Like the other panes it scrolls, because on a phone in landscape or
+ * with large text the content is taller than the space left for it.
+ */
 @Composable
 fun MessagePane(
     icon: ImageVector,
     @StringRes titleRes: Int,
     modifier: Modifier = Modifier,
     @StringRes messageRes: Int? = null,
+    action: (@Composable () -> Unit)? = null,
 ) {
     Column(
-        modifier = modifier.padding(32.dp),
+        modifier = modifier.verticalScroll(rememberScrollState()).padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -121,6 +148,10 @@ fun MessagePane(
                 textAlign = TextAlign.Center,
             )
         }
+        if (action != null) {
+            Spacer(Modifier.height(24.dp))
+            action()
+        }
     }
 }
 
@@ -133,6 +164,7 @@ fun ErrorPane(
     Column(
         modifier =
         modifier
+            .verticalScroll(rememberScrollState())
             .padding(32.dp)
             .semantics { liveRegion = LiveRegionMode.Assertive },
         horizontalAlignment = Alignment.CenterHorizontally,

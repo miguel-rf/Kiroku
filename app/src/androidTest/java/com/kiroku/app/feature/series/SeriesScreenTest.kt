@@ -69,6 +69,34 @@ class SeriesScreenTest {
     }
 
     @Test
+    fun expandedDescriptionCanBeCollapsedAfterScrollingAway() {
+        val longDescription = List(80) { line -> "Line $line of a long description." }.joinToString(" ")
+        composeRule.setContent {
+            KirokuTheme(dynamicColor = false) {
+                SeriesScreen(
+                    state =
+                    SeriesUiState(
+                        seriesId = SERIES_ID,
+                        content = detail().copy(description = longDescription),
+                        isLoading = false,
+                    ),
+                    onBack = {},
+                    onRefresh = {},
+                    showBackButton = true,
+                )
+            }
+        }
+        val list = composeRule.onNode(hasScrollAction())
+
+        list.performScrollToNode(hasText("Read more"))
+        composeRule.onNodeWithText("Read more").performClick()
+        list.performScrollToNode(hasText("Series data provided by MangaUpdates"))
+        list.performScrollToNode(hasText("Show less"))
+
+        composeRule.onNodeWithText("Show less").assertIsDisplayed()
+    }
+
+    @Test
     fun fatalOfflineStateOffersRetry() {
         var retried = false
         composeRule.setContent {
