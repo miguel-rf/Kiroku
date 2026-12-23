@@ -28,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -54,6 +53,7 @@ import com.kiroku.app.core.designsystem.RefreshButton
 import com.kiroku.app.core.designsystem.Section
 import com.kiroku.app.core.designsystem.page
 import com.kiroku.app.core.designsystem.pagePadding
+import com.kiroku.app.core.designsystem.rememberLinkOpener
 import com.kiroku.app.core.model.ContentRestriction
 
 /** What can be done on the page of a series. */
@@ -85,9 +85,7 @@ fun SeriesScreen(
     extras: SeriesExtras = SeriesExtras(),
     myList: MyListUiState = MyListUiState(),
 ) {
-    val uriHandler = LocalUriHandler.current
-    // A device without a browser must not crash the app.
-    val openOnWeb: (String) -> Unit = { url -> runCatching { uriHandler.openUri(url) } }
+    val openLink = rememberLinkOpener()
     // A title that may not be shown must not leak through the app bar either.
     val visibleContent = state.content?.takeIf { state.restriction == null }
     val listState = rememberLazyListState()
@@ -132,7 +130,7 @@ fun SeriesScreen(
                     myList = myList,
                     listState = listState,
                     actions = actions,
-                    onOpenOnWeb = openOnWeb,
+                    onOpenLink = openLink,
                     contentPadding = contentPadding,
                 )
             }
@@ -238,7 +236,7 @@ private fun SeriesContent(
     myList: MyListUiState,
     listState: LazyListState,
     actions: SeriesActions,
-    onOpenOnWeb: (String) -> Unit,
+    onOpenLink: (String) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -307,7 +305,7 @@ private fun SeriesContent(
                     myList = myList,
                     actions = actions,
                     sidePadding = sidePadding,
-                    onOpenOnWeb = onOpenOnWeb,
+                    onOpenLink = onOpenLink,
                 )
             }
         }
@@ -321,7 +319,7 @@ private fun LazyListScope.seriesDetails(
     myList: MyListUiState,
     actions: SeriesActions,
     sidePadding: Dp,
-    onOpenOnWeb: (String) -> Unit,
+    onOpenLink: (String) -> Unit,
 ) {
     if (myList.isSignedIn) {
         part("my-list", sidePadding) {
@@ -341,7 +339,7 @@ private fun LazyListScope.seriesDetails(
         OfficialSourcesSection(
             state = extras.officialSources,
             onLoad = actions.onOfficialSourcesNeeded,
-            onOpenOnWeb = onOpenOnWeb,
+            onOpenLink = onOpenLink,
         )
     }
     if (content.hasInformation) {
@@ -395,7 +393,7 @@ private fun LazyListScope.seriesDetails(
     if (content.alternativeTitles.isNotEmpty()) {
         part("alternative-titles", sidePadding) { AlternativeTitlesSection(content.alternativeTitles) }
     }
-    part("source", sidePadding) { SourceSection(webUrl = content.webUrl, onOpenOnWeb = onOpenOnWeb) }
+    part("source", sidePadding) { SourceSection(webUrl = content.webUrl, onOpenLink = onOpenLink) }
 }
 
 /** Adds a part of the page that keeps [sidePadding] to its sides. */

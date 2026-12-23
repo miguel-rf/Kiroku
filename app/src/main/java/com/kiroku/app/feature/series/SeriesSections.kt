@@ -79,7 +79,7 @@ private fun yesOrNo(value: Boolean): String = stringResource(if (value) R.string
 internal fun OfficialSourcesSection(
     state: SectionState<List<OfficialSource>>?,
     onLoad: () -> Unit,
-    onOpenOnWeb: (String) -> Unit,
+    onOpenLink: (String) -> Unit,
 ) {
     Section(title = stringResource(R.string.series_official_sources)) {
         SelfLoadingContent(
@@ -98,7 +98,7 @@ internal fun OfficialSourcesSection(
                                 shapes = shapes,
                                 supportingText = source.url.toUri().host,
                                 trailingIconRes = R.drawable.ic_open_in_new,
-                                onClick = { onOpenOnWeb(source.url) },
+                                onClick = { onOpenLink(source.url) },
                             )
                         }
                     }
@@ -422,7 +422,7 @@ internal fun MagazinesSection(
 @Composable
 internal fun SourceSection(
     webUrl: String?,
-    onOpenOnWeb: (String) -> Unit,
+    onOpenLink: (String) -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -434,7 +434,7 @@ internal fun SourceSection(
             SideButton(
                 text = stringResource(R.string.action_open_in_browser),
                 iconRes = R.drawable.ic_open_in_new,
-                onClick = { onOpenOnWeb(webUrl) },
+                onClick = { onOpenLink(webUrl) },
             )
         }
     }

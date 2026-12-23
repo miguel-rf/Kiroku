@@ -34,7 +34,6 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -241,12 +240,11 @@ fun OpenOnWebButton(
     url: String,
     modifier: Modifier = Modifier,
 ) {
-    val uriHandler = LocalUriHandler.current
+    val openLink = rememberLinkOpener()
     BarButton(
         iconRes = R.drawable.ic_open_in_new,
         label = stringResource(R.string.action_open_in_browser),
-        // A device without a browser must not crash the app.
-        onClick = { runCatching { uriHandler.openUri(url) } },
+        onClick = { openLink(url) },
         modifier = modifier,
     )
 }

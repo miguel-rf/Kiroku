@@ -48,6 +48,7 @@ import com.kiroku.app.core.designsystem.PageScrollState
 import com.kiroku.app.core.designsystem.PagedList
 import com.kiroku.app.core.designsystem.PagedListTexts
 import com.kiroku.app.core.designsystem.ReconnectEffect
+import com.kiroku.app.core.designsystem.RefreshButton
 import com.kiroku.app.core.designsystem.SeriesRow
 import com.kiroku.app.core.designsystem.SettingsButton
 import com.kiroku.app.core.designsystem.TabTopBar
@@ -81,6 +82,7 @@ fun ListsScreen(
     scrollState: PageScrollState = rememberPageScrollState(),
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(scrollState.topBar)
+    val isRefreshing = state.isReloading || entries.loadState.refresh is LoadState.Loading
     ReconnectEffect(isOffline = state.isOffline) {
         actions.onReconnected()
         entries.retry()
@@ -101,6 +103,7 @@ fun ListsScreen(
                             label = stringResource(R.string.import_title),
                             onClick = actions.onImport,
                         )
+                        RefreshButton(onClick = actions.onRefresh, isEnabled = !isRefreshing)
                     }
                     SettingsButton(onClick = actions.onOpenSettings)
                 },
@@ -133,6 +136,7 @@ fun ListsScreen(
                             lists = state.lists.value,
                             entries = entries,
                             selectedSeriesId = selectedSeriesId,
+                            isRefreshing = isRefreshing,
                             actions = actions,
                             topBar = scrollBehavior.nestedScrollConnection,
                             scrollState = scrollState,
@@ -166,6 +170,7 @@ private fun ListsContent(
     lists: List<ReadingList>,
     entries: LazyPagingItems<ListEntry>,
     selectedSeriesId: Long?,
+    isRefreshing: Boolean,
     actions: ListsActions,
     topBar: NestedScrollConnection,
     scrollState: PageScrollState,
@@ -197,7 +202,7 @@ private fun ListsContent(
             topBar = topBar,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             listState = scrollState.list,
-            isRefreshing = state.isReloading || entries.loadState.refresh is LoadState.Loading,
+            isRefreshing = isRefreshing,
             onRefresh = actions.onRefresh,
         ) { entry, shapes ->
             if (contentRestriction(entry.genres, state.showsAdultTitles) == null) {

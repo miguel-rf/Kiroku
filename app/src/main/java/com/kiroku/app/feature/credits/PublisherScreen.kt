@@ -10,7 +10,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -34,6 +33,7 @@ import com.kiroku.app.core.designsystem.Section
 import com.kiroku.app.core.designsystem.SectionError
 import com.kiroku.app.core.designsystem.Tag
 import com.kiroku.app.core.designsystem.TagFlow
+import com.kiroku.app.core.designsystem.rememberLinkOpener
 import com.kiroku.app.core.model.Magazine
 import com.kiroku.app.core.model.PublisherCatalogue
 import com.kiroku.app.core.model.PublisherProfile
@@ -99,7 +99,7 @@ private fun Profile(
     profile: PublisherProfile,
     modifier: Modifier = Modifier,
 ) {
-    val uriHandler = LocalUriHandler.current
+    val openLink = rememberLinkOpener()
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(SECTION_SPACING)) {
         val facts =
             listOfNotNull(
@@ -115,8 +115,7 @@ private fun Profile(
                         shapes = shapes,
                         supportingText = url.toUri().host,
                         trailingIconRes = R.drawable.ic_open_in_new,
-                        // A device without a browser must not crash the app.
-                        onClick = { runCatching { uriHandler.openUri(url) } },
+                        onClick = { openLink(url) },
                     )
                 }
             }

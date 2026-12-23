@@ -19,7 +19,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -33,6 +32,7 @@ import com.kiroku.app.core.designsystem.Section
 import com.kiroku.app.core.designsystem.SwitchRow
 import com.kiroku.app.core.designsystem.hasWallpaperColors
 import com.kiroku.app.core.designsystem.pagePadding
+import com.kiroku.app.core.designsystem.rememberLinkOpener
 import com.kiroku.app.core.network.KIROKU_CONTACT_URL
 import com.kiroku.app.core.settings.AppSettings
 import com.kiroku.app.data.repository.AccountState
@@ -195,9 +195,7 @@ private fun AdultTitlesDialog(
 
 @Composable
 private fun AboutSection() {
-    val uriHandler = LocalUriHandler.current
-    // A device without a browser must not crash the app.
-    val openPage: (String) -> Unit = { url -> runCatching { uriHandler.openUri(url) } }
+    val openLink = rememberLinkOpener()
     Section(title = stringResource(R.string.settings_about)) {
         RowGroup {
             row { shapes ->
@@ -207,7 +205,7 @@ private fun AboutSection() {
                     supportingText = stringResource(R.string.series_data_credit),
                     leadingIconRes = R.drawable.ic_info,
                     trailingIconRes = R.drawable.ic_open_in_new,
-                    onClick = { openPage(MANGA_UPDATES_HOME_URL) },
+                    onClick = { openLink(MANGA_UPDATES_HOME_URL) },
                 )
             }
             row { shapes ->
@@ -217,7 +215,7 @@ private fun AboutSection() {
                     supportingText = stringResource(R.string.settings_contact),
                     leadingIconRes = R.drawable.ic_code,
                     trailingIconRes = R.drawable.ic_open_in_new,
-                    onClick = { openPage(KIROKU_CONTACT_URL) },
+                    onClick = { openLink(KIROKU_CONTACT_URL) },
                 )
             }
         }

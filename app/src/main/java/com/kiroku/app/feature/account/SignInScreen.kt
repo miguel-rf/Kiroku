@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentType
@@ -50,6 +49,7 @@ import com.kiroku.app.core.designsystem.ScreenTopBar
 import com.kiroku.app.core.designsystem.messageRes
 import com.kiroku.app.core.designsystem.pagePadding
 import com.kiroku.app.core.designsystem.raisedFieldColors
+import com.kiroku.app.core.designsystem.rememberLinkOpener
 
 @Composable
 fun SignInScreen(
@@ -169,11 +169,10 @@ private fun PasswordField(
 
 @Composable
 private fun RegisterLink() {
-    val uriHandler = LocalUriHandler.current
-    // The API cannot create accounts, so this leads to the website. A device
-    // without a browser must not crash the app.
+    // The API cannot create accounts, so this leads to the website.
+    val openLink = rememberLinkOpener()
     TextButton(
-        onClick = { runCatching { uriHandler.openUri(WEBSITE_URL) } },
+        onClick = { openLink(WEBSITE_URL) },
         shapes = ButtonDefaults.shapes(),
     ) {
         Text(stringResource(R.string.sign_in_register))

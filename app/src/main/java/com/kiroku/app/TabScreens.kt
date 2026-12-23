@@ -57,20 +57,24 @@ private fun rememberDiscoverTab(
 ): TabScreen {
     val discoverViewModel: DiscoverViewModel = viewModel(factory = remember(container) { discoverFactory(container) })
     val scrollState = rememberPageScrollState()
+    // Remembered here and in the other tabs: with a new object each time, all
+    // that is on screen would be composed again whenever something is opened.
     val actions =
-        DiscoverActions(
-            onChartVisible = discoverViewModel::onChartVisible,
-            onChartOpened = { chart -> onOpen(BrowseRoute(chart = chart)) },
-            onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
-            onGenreSelected = { genre -> onOpen(BrowseRoute(genre = genre)) },
-            onYearSelected = { year -> onOpen(BrowseRoute(year = year)) },
-            onTagTextChanged = discoverViewModel::updateTagText,
-            onTagRetry = discoverViewModel::retryTags,
-            onTagSelected = { tag -> onOpen(BrowseRoute(tag = tag)) },
-            onRefresh = discoverViewModel::refresh,
-            onReconnected = discoverViewModel::retryFailed,
-            onOpenSettings = { onOpen(SettingsRoute) },
-        )
+        remember(discoverViewModel, onOpen) {
+            DiscoverActions(
+                onChartVisible = discoverViewModel::onChartVisible,
+                onChartOpened = { chart -> onOpen(BrowseRoute(chart = chart)) },
+                onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
+                onGenreSelected = { genre -> onOpen(BrowseRoute(genre = genre)) },
+                onYearSelected = { year -> onOpen(BrowseRoute(year = year)) },
+                onTagTextChanged = discoverViewModel::updateTagText,
+                onTagRetry = discoverViewModel::retryTags,
+                onTagSelected = { tag -> onOpen(BrowseRoute(tag = tag)) },
+                onRefresh = discoverViewModel::refresh,
+                onReconnected = discoverViewModel::retryFailed,
+                onOpenSettings = { onOpen(SettingsRoute) },
+            )
+        }
     return TabScreen(scrollToTop = scrollState::scrollToTop) {
         val state by discoverViewModel.uiState.collectAsStateWithLifecycle()
         val tagSuggestions by discoverViewModel.tagSuggestions.collectAsStateWithLifecycle()
@@ -144,19 +148,22 @@ private fun rememberFollowingTab(
         val state by followingViewModel.uiState.collectAsStateWithLifecycle()
         val settings by container.settings.current.collectAsStateWithLifecycle()
         val areNotificationsAllowed = rememberAreNotificationsAllowed()
+        val actions =
+            remember(context, followingViewModel, onOpen) {
+                FollowingActions(
+                    onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
+                    onRefresh = followingViewModel::refresh,
+                    onReconnected = followingViewModel::retryFailed,
+                    onMarkAllSeen = followingViewModel::markAllSeen,
+                    onOpenSettings = { onOpen(SettingsRoute) },
+                    onOpenNotificationSettings = { context.openNotificationSettings() },
+                )
+            }
         FollowingScreen(
             state = state,
             areAlertsBlocked = settings.chapterAlerts && !areNotificationsAllowed,
             selectedSeriesId = selectedSeriesId,
-            actions =
-            FollowingActions(
-                onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
-                onRefresh = followingViewModel::refresh,
-                onReconnected = followingViewModel::retryFailed,
-                onMarkAllSeen = followingViewModel::markAllSeen,
-                onOpenSettings = { onOpen(SettingsRoute) },
-                onOpenNotificationSettings = { context.openNotificationSettings() },
-            ),
+            actions = actions,
             scrollState = scrollState,
         )
     }
@@ -175,22 +182,25 @@ private fun rememberListsTab(
         // the tab is opened.
         val state by listsViewModel.uiState.collectAsStateWithLifecycle()
         val entries = listsViewModel.entries.collectAsLazyPagingItems()
+        val actions =
+            remember(listsViewModel, onOpen) {
+                ListsActions(
+                    onSignIn = { onOpen(SignInRoute) },
+                    onListSelected = listsViewModel::selectList,
+                    onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
+                    onChapterChanged = listsViewModel::setChapter,
+                    onRefresh = listsViewModel::reload,
+                    onReconnected = listsViewModel::retryFailed,
+                    onImport = { onOpen(ImportRoute) },
+                    onDismissError = listsViewModel::dismissError,
+                    onOpenSettings = { onOpen(SettingsRoute) },
+                )
+            }
         ListsScreen(
             state = state,
             entries = entries,
             selectedSeriesId = selectedSeriesId,
-            actions =
-            ListsActions(
-                onSignIn = { onOpen(SignInRoute) },
-                onListSelected = listsViewModel::selectList,
-                onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
-                onChapterChanged = listsViewModel::setChapter,
-                onRefresh = listsViewModel::reload,
-                onReconnected = listsViewModel::retryFailed,
-                onImport = { onOpen(ImportRoute) },
-                onDismissError = listsViewModel::dismissError,
-                onOpenSettings = { onOpen(SettingsRoute) },
-            ),
+            actions = actions,
             scrollState = scrollState,
         )
     }

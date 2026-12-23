@@ -298,7 +298,7 @@ class ScreenPicturesTest {
         usesWallpaperColors: Boolean = false,
         override: DeviceConfigurationOverride = DeviceConfigurationOverride.FontScale(1f),
     ) {
-        setDark(false)
+        useTheme(dark = false)
         composeRule.setContent {
             DeviceConfigurationOverride(override) {
                 // The devices of the pipeline run without animations. People see the app with them.
@@ -313,21 +313,21 @@ class ScreenPicturesTest {
         composeRule.onNode(hasText(text) and hasClickAction()).performClick()
     }
 
-    private fun setDark(isDark: Boolean) {
-        this.isDark = isDark
+    private fun useTheme(dark: Boolean) {
+        isDark = dark
         val activity = composeRule.activity
         composeRule.runOnUiThread {
             activity.enableEdgeToEdge(
-                statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { isDark },
+                statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
             )
         }
     }
 
     private fun takeInBothThemes(name: String) {
         take(name)
-        setDark(true)
+        useTheme(dark = true)
         take("$name-dark")
-        setDark(false)
+        useTheme(dark = false)
     }
 
     /** Takes a picture of each further page of a list. [within] names the pane it is in. */

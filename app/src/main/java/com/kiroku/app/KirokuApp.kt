@@ -32,6 +32,7 @@ import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -78,7 +79,10 @@ fun KirokuApp(
     // Created here because the navigation bar shows how many series have news.
     val followingViewModel: FollowingViewModel =
         viewModel(factory = remember(container) { followingFactory(container) })
-    val following by followingViewModel.uiState.collectAsStateWithLifecycle()
+    val following = followingViewModel.uiState.collectAsStateWithLifecycle()
+    // Each check for new chapters changes the state twice. Only a new number
+    // concerns the frame of the app.
+    val updatedCount by remember(following) { derivedStateOf { following.value.updatedCount } }
     val tabScreens =
         rememberTabScreens(
             container = container,
@@ -110,7 +114,7 @@ fun KirokuApp(
 
     Row(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.page)) {
         if (usesRail) {
-            TabRail(currentTab = currentTab, updatedCount = following.updatedCount, onTabSelected = ::selectTab)
+            TabRail(currentTab = currentTab, updatedCount = updatedCount, onTabSelected = ::selectTab)
         }
         Scaffold(
             modifier = Modifier.weight(1f),
@@ -118,7 +122,7 @@ fun KirokuApp(
                 if (!usesRail) {
                     TabBar(
                         currentTab = currentTab,
-                        updatedCount = following.updatedCount,
+                        updatedCount = updatedCount,
                         isWide = isListDetail,
                         onTabSelected = ::selectTab,
                     )

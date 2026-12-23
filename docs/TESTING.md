@@ -3,9 +3,11 @@
 ## Principles
 
 Tests are deterministic, use controlled dispatchers and clocks, and do not call
-the production MangaUpdates API. No arbitrary delay is permitted. Network tests
-use MockWebServer; Flow tests use Turbine; Room tests use isolated temporary or
-in-memory databases.
+the production MangaUpdates API. No arbitrary delay is permitted. The one exception
+is `ScreenPicturesTest`, which waits for covers to fade in and for the display to
+catch up, because a picture shows what the display shows. Nothing it asserts depends
+on that time. Network tests use MockWebServer; Flow tests use Turbine; Room tests use
+isolated temporary or in-memory databases.
 
 Test fixtures contain public catalogue-shaped samples and fake credentials
 only. Tokens use unmistakable values such as test-token and are never copied
@@ -46,12 +48,21 @@ signs with its own generated debug key, so an APK from a newer run cannot
 update one installed from an older run: uninstall `com.kiroku.app.debug` first.
 This step was added on 2026-11-11 and first ran on 2026-12-23.
 
-On 2026-12-23, at commit `db18d8a`, the project had 147 JVM tests in 32 classes,
-counted in the source, and 18 device tests in five classes. All of them passed on
-hosted runners, the device tests on the compact and the large profile. Later
-commits add tests, and pull request 2 shows their results. PROJECT_STATE.md section
-0 lists the runs and what was not checked. The counts and results further below are
-from 2026-07-14.
+On 2026-12-23 the project has 159 JVM tests in 32 classes, counted in the source,
+and 40 device tests in six classes. PROJECT_STATE.md section 0 lists the hosted runs
+and what was not checked. The counts and results further below are from 2026-07-14.
+
+### Pictures of every screen
+
+`ScreenPicturesTest` opens every screen with made-up series and covers that the test
+draws itself. It takes pictures in light and dark, with Kiroku's own colours and with
+those of the wallpaper, at 200% text, from right to left, and with the device turned.
+A screen that cannot be shown, or a control without a name for screen readers, fails
+the test. How a screen looks is for a person to judge.
+
+Each device job publishes its pictures as `screen-pictures-compact` or
+`screen-pictures-large` on the workflow run, kept for 14 days. On a computer, Gradle
+puts them into `app/build/outputs/connected_android_test_additional_output/`.
 
 How the newer parts are tested:
 

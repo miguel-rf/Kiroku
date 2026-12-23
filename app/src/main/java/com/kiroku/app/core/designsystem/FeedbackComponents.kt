@@ -386,5 +386,3 @@ internal val UiError.messageRes: Int
             UiError.DATA -> R.string.error_data_message
             UiError.UNKNOWN -> R.string.error_unknown_message
         }
-
-private val READABLE_WIDTH = 480.dp

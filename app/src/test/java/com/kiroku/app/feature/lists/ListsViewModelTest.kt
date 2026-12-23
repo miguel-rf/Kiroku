@@ -102,6 +102,21 @@ class ListsViewModelTest {
     }
 
     @Test
+    fun reload_thatFailsKeepsTheListsAndAsksForTheOpenOneAgain() = runTest {
+        val viewModel = viewModel()
+        val shown = viewModel.uiState.value.lists
+        assertTrue(shown is SectionState.Loaded)
+        repository.listsBlock = { throw AppFailure(FailureKind.OFFLINE) }
+
+        viewModel.reload()
+        runCurrent()
+
+        assertEquals(shown, viewModel.uiState.value.lists)
+        assertFalse(viewModel.uiState.value.isReloading)
+        assertEquals(listOf("lists", "entries 0", "lists again", "entries 0"), repository.requests)
+    }
+
+    @Test
     fun plusOne_showsAtOnceAndIsSentSoonAfter() = runTest {
         val viewModel = viewModel()
 

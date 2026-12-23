@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.kiroku.app.R
 import com.kiroku.app.core.common.SectionState
@@ -30,7 +32,9 @@ import com.kiroku.app.core.designsystem.PageScaffold
 import com.kiroku.app.core.designsystem.PagedList
 import com.kiroku.app.core.designsystem.PagedListTexts
 import com.kiroku.app.core.designsystem.QuietText
+import com.kiroku.app.core.designsystem.READABLE_WIDTH
 import com.kiroku.app.core.designsystem.ReconnectEffect
+import com.kiroku.app.core.designsystem.RefreshButton
 import com.kiroku.app.core.designsystem.ScreenTopBar
 import com.kiroku.app.core.designsystem.SectionError
 import com.kiroku.app.core.designsystem.raised
@@ -58,7 +62,13 @@ fun ReviewsScreen(
                 title = stringResource(R.string.series_reviews),
                 onBack = onBack,
                 scrollBehavior = scrollBehavior,
-                actions = { if (webUrl != null) OpenOnWebButton(webUrl) },
+                actions = {
+                    if (webUrl != null) OpenOnWebButton(webUrl)
+                    RefreshButton(
+                        onClick = reviews::refresh,
+                        isEnabled = reviews.loadState.refresh !is LoadState.Loading,
+                    )
+                },
             )
         },
     ) { contentPadding ->
@@ -108,6 +118,7 @@ private fun ReviewCard(
             if (details.isNotEmpty()) QuietText(details.joinToString(stringResource(R.string.metadata_separator)))
             Text(
                 text = (text as? SectionState.Loaded<String>)?.value ?: review.excerpt,
+                modifier = Modifier.widthIn(max = READABLE_WIDTH),
                 style = MaterialTheme.typography.bodyLarge,
             )
             when (text) {

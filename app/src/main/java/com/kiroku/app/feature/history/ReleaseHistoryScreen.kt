@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.compose.LazyPagingItems
@@ -20,6 +21,7 @@ import com.kiroku.app.core.designsystem.PageScaffold
 import com.kiroku.app.core.designsystem.PagedList
 import com.kiroku.app.core.designsystem.PagedListTexts
 import com.kiroku.app.core.designsystem.ReconnectEffect
+import com.kiroku.app.core.designsystem.RefreshButton
 import com.kiroku.app.core.designsystem.ScreenTopBar
 import com.kiroku.app.core.model.SeriesRelease
 import com.kiroku.app.data.repository.OnlineCatalogue
@@ -51,7 +53,13 @@ fun ReleaseHistoryScreen(
                 title = stringResource(R.string.series_history),
                 onBack = onBack,
                 scrollBehavior = scrollBehavior,
-                actions = { if (webUrl != null) OpenOnWebButton(webUrl) },
+                actions = {
+                    if (webUrl != null) OpenOnWebButton(webUrl)
+                    RefreshButton(
+                        onClick = releases::refresh,
+                        isEnabled = releases.loadState.refresh !is LoadState.Loading,
+                    )
+                },
             )
         },
     ) { contentPadding ->

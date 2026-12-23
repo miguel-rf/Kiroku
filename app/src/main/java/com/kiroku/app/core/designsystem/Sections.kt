@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -119,7 +120,10 @@ fun ExpandableText(text: String) {
     var isTruncated by remember(text) { mutableStateOf(false) }
     Text(
         text = text,
-        modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
+        modifier =
+        Modifier
+            .widthIn(max = READABLE_WIDTH)
+            .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
         style = MaterialTheme.typography.bodyLarge,
         maxLines = if (isExpanded) Int.MAX_VALUE else COLLAPSED_DESCRIPTION_LINES,
         overflow = TextOverflow.Ellipsis,
@@ -161,4 +165,6 @@ fun QuietText(
     )
 }
 
+/** Longer lines make it hard to find the start of the next one. */
+internal val READABLE_WIDTH = 560.dp
 private const val COLLAPSED_DESCRIPTION_LINES = 6

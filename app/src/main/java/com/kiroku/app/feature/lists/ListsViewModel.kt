@@ -61,8 +61,8 @@ class ListsViewModel(
     private val reloads = MutableStateFlow(0)
     private val chosenListId = MutableStateFlow<Long?>(null)
 
-    // Whose lists are on screen.
-    private var loadedAccount: AccountState? = null
+    // The newest lists that could be read.
+    private var lastLoaded: Content? = null
     private val isOnline = networkMonitor.isOnline.catch { emit(true) }
 
     // Starts with the first look at the tab, not with the app, and then stays.
@@ -70,14 +70,19 @@ class ListsViewModel(
     private val content: StateFlow<Content?> =
         combine(accountRepository.state.distinctUntilChanged(), reloads, ::Pair)
             .transformLatest { (account, reload) ->
+                val known = lastLoaded?.takeIf { it.account == account }
+                lastLoaded = known
                 // Lists that are on screen stay there until the new ones have arrived.
-                if (account != loadedAccount) emit(Content(account, SectionState.Loading, reload))
-                if (account is AccountState.SignedIn) {
-                    val lists = loadSection { listRepository.lists(force = reload > 0) }
-                    loadedAccount = account.takeIf { lists is SectionState.Loaded }
-                    emit(Content(account, lists, reload))
+                if (known == null) emit(Content(account, SectionState.Loading, reload))
+                if (account !is AccountState.SignedIn) return@transformLatest
+                val loaded = Content(account, loadSection { listRepository.lists(force = reload > 0) }, reload)
+                if (loaded.lists is SectionState.Failed && known != null) {
+                    // They also stay when that fails. The entries are read again
+                    // with them and say that something went wrong.
+                    emit(known.copy(reload = reload))
                 } else {
-                    loadedAccount = null
+                    if (loaded.lists is SectionState.Loaded) lastLoaded = loaded
+                    emit(loaded)
                 }
             }.stateIn(viewModelScope, SharingStarted.Lazily, initialValue = null)
 

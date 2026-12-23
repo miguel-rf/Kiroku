@@ -61,6 +61,16 @@ fun <T : Any> PagedList(
                     contentPadding = pagePadding(),
                     verticalArrangement = Arrangement.spacedBy(spacing),
                 ) {
+                    // The rows from before stay, so only this says that they are not new.
+                    if (refreshState is LoadState.Error) {
+                        item(key = "refresh-error") {
+                            InlineErrorBanner(
+                                error = refreshState.error.toUiError(),
+                                onAction = pages::retry,
+                                modifier = Modifier.padding(bottom = 8.dp),
+                            )
+                        }
+                    }
                     items(count = pages.itemCount, key = pages.itemKey(key)) { index ->
                         pages[index]?.let { item ->
                             row(item, ListItemDefaults.segmentedShapes(index, pages.itemCount))

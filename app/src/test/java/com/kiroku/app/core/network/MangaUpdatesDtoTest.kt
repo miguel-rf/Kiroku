@@ -3,7 +3,6 @@ package com.kiroku.app.core.network
 import kotlinx.serialization.SerializationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class MangaUpdatesDtoTest {
@@ -69,9 +68,9 @@ class MangaUpdatesDtoTest {
 
     @Test
     fun requiredErrorFields_areNotSilentlyDefaulted() {
-        assertThrows(SerializationException::class.java) {
-            json.decodeFromString<ApiErrorDto>("""{"status":"error"}""")
-        }
+        val decoding = runCatching { json.decodeFromString<ApiErrorDto>("""{"status":"error"}""") }
+
+        assertTrue(decoding.exceptionOrNull() is SerializationException)
     }
 }
 

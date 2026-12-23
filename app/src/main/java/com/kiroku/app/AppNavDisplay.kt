@@ -263,45 +263,53 @@ private fun SeriesEntry(
     val myListViewModel: MyListViewModel =
         viewModel(factory = remember(route, container) { myListFactory(route, container) })
     val myList by myListViewModel.uiState.collectAsStateWithLifecycle()
+    // Remembered, so a part of the page that has finished loading does not make
+    // all the others compose again.
+    val actions =
+        remember(route, container, seriesViewModel, extrasViewModel, myListViewModel, requestNotifications, onBack, onOpen) {
+            // Asked for on the tap, because the address only comes with the details.
+            fun webUrl(): String? = seriesViewModel.uiState.value.content?.webUrl
+
+            SeriesActions(
+                onBack = onBack,
+                onRefresh = seriesViewModel::refresh,
+                onOpenSettings = { onOpen(SettingsRoute) },
+                onGenreSelected = { genre -> onOpen(BrowseRoute(genre = genre)) },
+                onTagSelected = { tag -> onOpen(BrowseRoute(tag = tag)) },
+                onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
+                onAuthorSelected = { person ->
+                    person.id?.let { id -> onOpen(AuthorRoute(id, person.name, person.webUrl)) }
+                },
+                onPublisherSelected = { publisher ->
+                    publisher.id?.let { id -> onOpen(PublisherRoute(id, publisher.name, publisher.webUrl)) }
+                },
+                onMagazineSelected = { magazine -> onOpen(BrowseRoute(magazine = magazine)) },
+                onFollowChanged = { isFollowed ->
+                    seriesViewModel.setFollowed(isFollowed)
+                    if (isFollowed && container.settings.current.value.chapterAlerts) requestNotifications()
+                },
+                onOfficialSourcesNeeded = extrasViewModel::loadOfficialSources,
+                onScoreVotesNeeded = extrasViewModel::loadScoreVotes,
+                onHistoryOpened = { onOpen(ReleaseHistoryRoute(route.seriesId, webUrl())) },
+                onReviewsOpened = { onOpen(ReviewsRoute(route.seriesId, webUrl())) },
+                onReconnected = {
+                    extrasViewModel.retryFailed()
+                    myListViewModel.retryFailed()
+                },
+                myList =
+                MyListActions(
+                    onLoad = myListViewModel::load,
+                    onListSelected = myListViewModel::moveTo,
+                    onRemove = myListViewModel::removeFromList,
+                    onChapterChanged = myListViewModel::setChapter,
+                    onRatingChanged = myListViewModel::setRating,
+                    onDismissError = myListViewModel::dismissError,
+                ),
+            )
+        }
     SeriesScreen(
         state = state,
-        actions =
-        SeriesActions(
-            onBack = onBack,
-            onRefresh = seriesViewModel::refresh,
-            onOpenSettings = { onOpen(SettingsRoute) },
-            onGenreSelected = { genre -> onOpen(BrowseRoute(genre = genre)) },
-            onTagSelected = { tag -> onOpen(BrowseRoute(tag = tag)) },
-            onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
-            onAuthorSelected = { person ->
-                person.id?.let { id -> onOpen(AuthorRoute(id, person.name, person.webUrl)) }
-            },
-            onPublisherSelected = { publisher ->
-                publisher.id?.let { id -> onOpen(PublisherRoute(id, publisher.name, publisher.webUrl)) }
-            },
-            onMagazineSelected = { magazine -> onOpen(BrowseRoute(magazine = magazine)) },
-            onFollowChanged = { isFollowed ->
-                seriesViewModel.setFollowed(isFollowed)
-                if (isFollowed && container.settings.current.value.chapterAlerts) requestNotifications()
-            },
-            onOfficialSourcesNeeded = extrasViewModel::loadOfficialSources,
-            onScoreVotesNeeded = extrasViewModel::loadScoreVotes,
-            onHistoryOpened = { onOpen(ReleaseHistoryRoute(route.seriesId, state.content?.webUrl)) },
-            onReviewsOpened = { onOpen(ReviewsRoute(route.seriesId, state.content?.webUrl)) },
-            onReconnected = {
-                extrasViewModel.retryFailed()
-                myListViewModel.retryFailed()
-            },
-            myList =
-            MyListActions(
-                onLoad = myListViewModel::load,
-                onListSelected = myListViewModel::moveTo,
-                onRemove = myListViewModel::removeFromList,
-                onChapterChanged = myListViewModel::setChapter,
-                onRatingChanged = myListViewModel::setRating,
-                onDismissError = myListViewModel::dismissError,
-            ),
-        ),
+        actions = actions,
         showBackButton = showBackButton,
         extras = extras,
         myList = myList,

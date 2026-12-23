@@ -30,6 +30,9 @@ With a MangaUpdates account:
 - **My lists**: your reading lists, a +1 button for chapters, ratings, moving
   series between lists, and importing up to 100 pasted titles at a time.
 
+Kiroku takes its colours from your wallpaper on Android 12 and newer. A setting
+switches to its own blue, which older versions always use.
+
 Adult titles are hidden until you turn them on in the settings. Series in genres
 that sexualise minors are left out of searches and lists, and their pages do not
 open, whatever the settings say.
@@ -44,9 +47,10 @@ a local server only and still have to be tried with a real account.
 ## Prerequisites
 
 - JDK 17; Gradle runs with the checked-in wrapper.
-- Android SDK Command-Line Tools, Platform 36, Build Tools 35.0.0, and
+- Android SDK Command-Line Tools, Platform 37.1, Build Tools 36.0.0, and
   platform-tools.
-- An Android device or emulator running API 23 or newer for instrumented tests.
+- An Android device or emulator running API 24 (Android 7) or newer, which is also
+  the oldest version that Kiroku supports.
 - Network access to api.mangaupdates.com for live app use. Automated tests use
   deterministic local responses and do not require the production API.
 
@@ -65,8 +69,8 @@ location is `$HOME/Android/Sdk`:
     sdkmanager --licenses
     sdkmanager --sdk_root="$ANDROID_HOME" \
         "platform-tools" \
-        "platforms;android-36" \
-        "build-tools;35.0.0"
+        "platforms;android-37.1" \
+        "build-tools;36.0.0"
 
 Persist `ANDROID_HOME` and the `PATH` additions in the shell profile used for
 development. The usual SDK locations on macOS and Windows are also supported;
@@ -105,8 +109,10 @@ If more than one device is attached, select the intended target explicitly:
     ANDROID_SERIAL=emulator-5556 \
         ./gradlew connectedDebugAndroidTest --no-daemon --console=plain
 
-The authoritative test matrix and environment limitations are recorded in
-[docs/TESTING.md](docs/TESTING.md).
+Continuous integration also publishes pictures of every screen, taken on a phone
+and a tablet, as artifacts of each run. They are the quickest way to judge a change
+to the design. The authoritative test matrix and environment limitations are
+recorded in [docs/TESTING.md](docs/TESTING.md).
 
 ## Architecture
 
@@ -124,6 +130,10 @@ with a foreground coroutine.
 Followed series are stored in Room too. A WorkManager job checks for new chapters
 about every six hours while something is followed. Reading lists, reviews, and
 other parts that are only useful online are not saved.
+
+The screens follow Material 3 Expressive. Colours, type, rows, bars, and the other
+shared parts live in `core/designsystem`, and a screen uses those before it draws
+anything of its own.
 
 Dependency injection uses a manual AppContainer. The graph is small, has
 application-lifetime dependencies only, and does not justify Hilt.
