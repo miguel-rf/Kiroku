@@ -2,6 +2,7 @@ package com.kiroku.app.core.common
 
 import com.kiroku.app.core.network.AppFailure
 import com.kiroku.app.core.network.FailureKind
+import kotlinx.coroutines.CancellationException
 
 enum class UiError {
     OFFLINE,
@@ -33,4 +34,17 @@ fun Throwable.toUiError(): UiError {
         FailureKind.SERIALIZATION -> UiError.DATA
         FailureKind.UNKNOWN, null -> UiError.UNKNOWN
     }
+}
+
+/**
+ * Runs [work] and returns why it failed, or null when it did not. Cancellation
+ * is not a failure. It is passed on, so that a closed screen stops its work.
+ */
+suspend fun errorOf(work: suspend () -> Unit): UiError? = try {
+    work()
+    null
+} catch (failure: CancellationException) {
+    throw failure
+} catch (failure: Throwable) {
+    failure.toUiError()
 }

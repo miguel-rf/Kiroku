@@ -3,9 +3,8 @@ package com.kiroku.app.feature.account
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kiroku.app.core.common.UiError
-import com.kiroku.app.core.common.toUiError
+import com.kiroku.app.core.common.errorOf
 import com.kiroku.app.data.repository.AccountRepository
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,15 +31,8 @@ class SignInViewModel(
         if (uiState.value.isSigningIn || username.isBlank() || password.isEmpty()) return
         mutableState.value = SignInUiState(isSigningIn = true)
         viewModelScope.launch {
-            mutableState.value =
-                try {
-                    accountRepository.signIn(username, password)
-                    SignInUiState(isSignedIn = true)
-                } catch (failure: CancellationException) {
-                    throw failure
-                } catch (failure: Throwable) {
-                    SignInUiState(error = failure.toUiError())
-                }
+            val error = errorOf { accountRepository.signIn(username, password) }
+            mutableState.value = SignInUiState(isSignedIn = error == null, error = error)
         }
     }
 }

@@ -4,11 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kiroku.app.core.common.SectionState
 import com.kiroku.app.core.common.UiError
+import com.kiroku.app.core.common.errorOf
 import com.kiroku.app.core.common.loadSection
-import com.kiroku.app.core.common.toUiError
 import com.kiroku.app.core.model.ReadingList
 import com.kiroku.app.data.repository.ReadingListRepository
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -60,14 +59,9 @@ class ImportViewModel(
         mutableState.update { it.copy(isImporting = true, importedCount = null, error = null) }
         viewModelScope.launch {
             val error =
-                try {
+                errorOf {
                     // Leaving the screen must not stop a request that is already changing the list.
                     withContext(NonCancellable) { repository.importTitles(listId, titles) }
-                    null
-                } catch (failure: CancellationException) {
-                    throw failure
-                } catch (failure: Throwable) {
-                    failure.toUiError()
                 }
             mutableState.update {
                 it.copy(isImporting = false, importedCount = titles.size.takeIf { error == null }, error = error)

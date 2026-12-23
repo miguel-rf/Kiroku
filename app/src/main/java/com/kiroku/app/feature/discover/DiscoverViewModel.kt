@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kiroku.app.core.common.UiError
+import com.kiroku.app.core.common.errorOf
 import com.kiroku.app.core.common.toUiError
 import com.kiroku.app.core.model.SearchSpec
 import com.kiroku.app.core.model.SeriesChart
@@ -188,15 +189,7 @@ class DiscoverViewModel(
         loadJobs[chart] =
             viewModelScope.launch {
                 setStatus(chart, LoadStatus(isLoading = true))
-                val error =
-                    try {
-                        repository.refreshTopResults(specFor(chart), force)
-                        null
-                    } catch (failure: CancellationException) {
-                        throw failure
-                    } catch (failure: Throwable) {
-                        failure.toUiError()
-                    }
+                val error = errorOf { repository.refreshTopResults(specFor(chart), force) }
                 setStatus(chart, LoadStatus(error = error))
             }
     }

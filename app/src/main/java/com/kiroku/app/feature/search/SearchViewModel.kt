@@ -10,6 +10,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.kiroku.app.core.common.UiError
+import com.kiroku.app.core.common.errorOf
 import com.kiroku.app.core.common.toUiError
 import com.kiroku.app.core.model.RecentSearch
 import com.kiroku.app.core.model.SearchFilter
@@ -19,7 +20,6 @@ import com.kiroku.app.core.model.SeriesTypeFilter
 import com.kiroku.app.core.network.NetworkMonitor
 import com.kiroku.app.core.settings.SettingsStore
 import com.kiroku.app.data.repository.CatalogueRepository
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -185,13 +185,7 @@ class SearchViewModel(
 
     private fun launchReportingFailure(block: suspend () -> Unit) {
         viewModelScope.launch {
-            try {
-                block()
-            } catch (failure: CancellationException) {
-                throw failure
-            } catch (failure: Throwable) {
-                error.value = failure.toUiError()
-            }
+            error.value = errorOf(block) ?: return@launch
         }
     }
 

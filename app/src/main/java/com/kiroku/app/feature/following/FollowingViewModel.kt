@@ -3,13 +3,13 @@ package com.kiroku.app.feature.following
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kiroku.app.core.common.UiError
+import com.kiroku.app.core.common.errorOf
 import com.kiroku.app.core.common.toUiError
 import com.kiroku.app.core.model.FollowedSeries
 import com.kiroku.app.core.model.contentRestriction
 import com.kiroku.app.core.network.NetworkMonitor
 import com.kiroku.app.core.settings.SettingsStore
 import com.kiroku.app.data.repository.FollowRepository
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -89,13 +89,8 @@ class FollowingViewModel(
 
     fun markAllSeen() {
         viewModelScope.launch {
-            try {
-                repository.markAllSeen()
-            } catch (failure: CancellationException) {
-                throw failure
-            } catch (failure: Throwable) {
-                status.update { it.copy(error = failure.toUiError()) }
-            }
+            val error = errorOf { repository.markAllSeen() } ?: return@launch
+            status.update { it.copy(error = error) }
         }
     }
 
@@ -104,16 +99,7 @@ class FollowingViewModel(
         checkJob =
             viewModelScope.launch {
                 status.value = CheckStatus(isChecking = true)
-                val error =
-                    try {
-                        repository.checkForReleases(maxAgeMillis)
-                        null
-                    } catch (failure: CancellationException) {
-                        throw failure
-                    } catch (failure: Throwable) {
-                        failure.toUiError()
-                    }
-                status.value = CheckStatus(error = error)
+                status.value = CheckStatus(error = errorOf { repository.checkForReleases(maxAgeMillis) })
             }
     }
 
