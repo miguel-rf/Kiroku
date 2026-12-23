@@ -34,6 +34,22 @@ interface SearchDao {
     @Query("DELETE FROM search_results WHERE cacheKey = :cacheKey")
     suspend fun deleteResults(cacheKey: String)
 
+    /**
+     * Removes stale query mappings. Result rows and remote keys follow through
+     * their cascading foreign keys; series summaries are intentionally kept.
+     */
+    @Query(
+        """
+        DELETE FROM search_queries
+        WHERE updatedAtEpochMillis < :olderThanEpochMillis
+            AND cacheKey != :excludedCacheKey
+        """,
+    )
+    suspend fun deleteQueriesOlderThan(
+        olderThanEpochMillis: Long,
+        excludedCacheKey: String,
+    ): Int
+
     @Upsert
     suspend fun insertRemoteKey(key: SearchRemoteKeyEntity)
 

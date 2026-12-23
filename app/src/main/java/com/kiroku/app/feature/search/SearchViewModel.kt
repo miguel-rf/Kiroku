@@ -14,6 +14,7 @@ import com.kiroku.app.core.model.SeriesSummary
 import com.kiroku.app.core.model.SeriesTypeFilter
 import com.kiroku.app.core.network.NetworkMonitor
 import com.kiroku.app.data.repository.CatalogueRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -25,7 +26,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -118,6 +118,8 @@ class SearchViewModel(
                 if (spec.isSearchable) {
                     try {
                         repository.recordRecentSearch(spec.normalizedQuery)
+                    } catch (failure: CancellationException) {
+                        throw failure
                     } catch (failure: Throwable) {
                         error.value = failure.toUiError()
                     }
@@ -163,6 +165,8 @@ class SearchViewModel(
         viewModelScope.launch {
             try {
                 repository.clearRecentSearches()
+            } catch (failure: CancellationException) {
+                throw failure
             } catch (failure: Throwable) {
                 error.value = failure.toUiError()
             }

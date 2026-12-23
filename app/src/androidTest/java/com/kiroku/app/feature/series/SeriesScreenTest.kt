@@ -2,11 +2,12 @@ package com.kiroku.app.feature.series
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import com.kiroku.app.core.common.UiError
 import com.kiroku.app.core.designsystem.KirokuTheme
 import org.junit.Assert.assertTrue
@@ -37,7 +38,9 @@ class SeriesScreenTest {
         }
 
         composeRule.onNodeWithText("One Piece").assertIsDisplayed()
-        composeRule.onNode(hasScrollAction()).performScrollToIndex(2)
+        // Scroll by content rather than by index so the assertion does not
+        // depend on how many sections precede the description.
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("A pirate adventure"))
         composeRule.onNodeWithText("A pirate adventure").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.runOnIdle { assertTrue(backClicked) }

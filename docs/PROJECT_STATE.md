@@ -1,10 +1,77 @@
 # Kiroku project state
 
-Last updated: 2026-07-14
+Last updated: 2026-11-11 (section 0 only; sections 1-12 were last verified on
+2026-07-14)
 
 This is the authoritative, self-contained handoff. It distinguishes the
 completed Plan 001 local and hosted validation baseline from later work blocked
 on additional MangaUpdates contracts.
+
+## 0. Unverified review changes (2026-11-11)
+
+A code review on 2026-11-11 changed production source, resources, and tests
+**without running any Gradle task, test, lint, or Spotless command** (the
+review machine was not allowed to install or download a toolchain). Everything
+in sections 1-12 below describes the last *verified* state and predates these
+edits. Treat the items here as unverified until the canonical host gate and
+both device profiles pass again:
+
+    ./gradlew spotlessApply
+    ./gradlew spotlessCheck testDebugUnitTest lintDebug assembleDebug \
+        assembleDebugAndroidTest assembleRelease --no-daemon --console=plain
+
+Bug fixes:
+
+- Coroutine cancellation is no longer converted into `AppFailure(UNKNOWN)` by
+  `MangaUpdatesRemoteDataSource`, `SeriesSearchRemoteMediator`,
+  `SearchViewModel`, or `SeriesViewModel`; `CancellationException` is rethrown.
+- An unreadable HTTP error body can no longer replace the status-code failure
+  classification with a raw `IOException`.
+- `AndroidNetworkMonitor` tracks networks reported by its callback instead of
+  synchronously querying `ConnectivityManager` inside `onLost`/`onAvailable`,
+  which the platform documents as racy.
+- `markdownToPlainText` no longer swallows the blank line before a heading and
+  now reduces legacy HTML line breaks, a fixed allow-list of inline tags, and
+  character entities to plain text. Single-asterisk emphasis is removed.
+- The same contributor credited twice in one role is listed once.
+
+Behaviour and UI changes:
+
+- A successful search refresh prunes query mappings (and, by cascade, their
+  result rows and remote keys) not refreshed for 30 days, as ARCHITECTURE.md
+  already described. Series summaries are never deleted. No schema change:
+  the database is still version 1 with the same identity hash.
+- The details screen has an "Open on MangaUpdates" action using the already
+  cached, HTTPS-validated series URL, a collapsible long description, genre and
+  contributor tags, and a refresh indicator pinned under the app bar.
+- The search screen uses a pill search field, edge-to-edge chip rows, keyboard
+  dismissal on submit/selection, IME-aware padding (`adjustResize` in the
+  manifest), and a pinned refresh indicator. The "Filters" heading and the
+  field's supporting text were removed with their string resources.
+- The fallback (non-dynamic) colour schemes now define every Material 3 role.
+- Only stable APIs were added. Pull-to-refresh was deliberately not added
+  because `PullToRefreshBox` could not be confirmed stable for the pinned BOM;
+  the explicit refresh actions remain. No dependency changed.
+
+CI change (not executed):
+
+- The host job in `.github/workflows/ci.yml` now runs `assembleDebug` and
+  uploads `app-debug.apk` as a run artifact before the unchanged host gate,
+  using `actions/upload-artifact` 7.0.2 pinned to full SHA
+  `cf430e030ddbb5b0abf93d22962f4752f3646cd9` (read from the GitHub API on
+  2026-11-11). The workflow therefore has eight `uses:` entries. No permission
+  was widened; `contents: read` is sufficient for artifact upload.
+
+Test changes (not executed):
+
+- Added `MarkdownPlainTextTest` (6 JVM tests) and one stale-query pruning test
+  in `SeriesSearchRemoteMediatorTest`. The expected JVM total is therefore 35
+  across eleven classes instead of 28 across ten.
+- `SeriesScreenTest.compactDetailShowsMetadataAndBackAction` scrolls to the
+  description by content (`performScrollToNode`) instead of by index because
+  the description now precedes the information section.
+- Formatting was written by hand to match the existing ktlint style but
+  `spotlessCheck` has not run; run `spotlessApply` first.
 
 ## 1. Current project objective
 

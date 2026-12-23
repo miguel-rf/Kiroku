@@ -39,6 +39,13 @@ profile; `pixel_tablet` independently exercises a 600 dp-or-wider profile.
 System animations are disabled and every workflow action is pinned to a full
 commit SHA.
 
+Before the host gate runs, the host job builds the debug APK and publishes it as
+the `app-debug.apk` artifact on the workflow run (kept 14 days), so a build can
+be installed for manual checking even when a later gate step fails. Each runner
+signs with its own generated debug key, so an APK from a newer run cannot
+update one installed from an older run: uninstall `com.kiroku.app.debug` first.
+This step was added on 2026-11-11 and has not yet executed on a hosted runner.
+
 ## Current vertical-slice evidence
 
 The host command runs Spotless, 28 JVM tests across ten suites, debug lint,

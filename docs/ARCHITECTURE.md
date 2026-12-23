@@ -96,9 +96,12 @@ cancels collection of stale results. POST response data is never treated as
 cacheable by OkHttp; Room owns search caching.
 
 Cache initialization may reuse a complete query result set younger than six
-hours. Explicit refresh always asks the API. Old query mappings are eligible for
-cleanup after 30 days, while shared series summaries remain if referenced by
-details or library data.
+hours. Explicit refresh always asks the API. Query mappings that have not been
+refreshed for 30 days are deleted inside the transaction of the next successful
+search refresh; their result rows and remote keys follow by foreign-key
+cascade. The query being refreshed is always excluded, and shared series
+summaries are never deleted there because details or library data may still
+reference them.
 
 ## Series details
 
@@ -111,9 +114,12 @@ The detail ViewModel observes Room immediately and starts a foreground refresh.
 With cache present, refresh errors produce a non-blocking offline/error banner.
 Without cache, the same failure becomes a full recoverable error state.
 
-API descriptions contain Markdown. The domain retains the source text; a
-screen mapper produces safe plain presentation text outside Composables. The app
-does not interpret arbitrary HTML.
+API descriptions contain Markdown, and older entries embed simple HTML. The
+domain retains the source text; a screen mapper produces safe plain
+presentation text outside Composables. The app does not interpret arbitrary
+HTML: line breaks become newlines, a fixed allow-list of inline tags is
+dropped, character entities are decoded once, and everything else is shown
+verbatim.
 
 ## Navigation and adaptive layout
 

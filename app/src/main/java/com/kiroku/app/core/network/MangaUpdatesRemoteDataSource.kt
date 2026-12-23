@@ -1,5 +1,6 @@
 package com.kiroku.app.core.network
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import retrofit2.Response
@@ -21,6 +22,10 @@ class MangaUpdatesRemoteDataSource(
         val response =
             try {
                 block()
+            } catch (failure: CancellationException) {
+                // Cancellation is control flow, not a failure. Wrapping it would
+                // surface an "unknown error" for every superseded search.
+                throw failure
             } catch (failure: AppFailure) {
                 throw failure
             } catch (failure: SocketTimeoutException) {
@@ -54,13 +59,12 @@ class MangaUpdatesRemoteDataSource(
                 )
         }
 
+        // Reading or decoding the error body is best-effort: a truncated or
+        // non-JSON body must not replace the HTTP status classification below.
         val error =
-            response
-                .errorBody()
-                ?.string()
-                ?.let { body ->
-                    runCatching { json.decodeFromString<ApiErrorDto>(body) }.getOrNull()
-                }
+            runCatching {
+                response.errorBody()?.string()?.let { body -> json.decodeFromString<ApiErrorDto>(body) }
+            }.getOrNull()
         val retryAfterSeconds = response.headers()["Retry-After"]?.trim()?.toLongOrNull()
         throw AppFailure(
             kind =

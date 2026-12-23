@@ -7,6 +7,7 @@ import com.kiroku.app.core.common.UiError
 import com.kiroku.app.core.common.toUiError
 import com.kiroku.app.core.network.NetworkMonitor
 import com.kiroku.app.data.repository.CatalogueRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -83,6 +84,8 @@ class SeriesViewModel(
                     try {
                         repository.refreshSeries(seriesId)
                         RefreshState()
+                    } catch (failure: CancellationException) {
+                        throw failure
                     } catch (failure: Throwable) {
                         RefreshState(error = failure.toUiError())
                     }

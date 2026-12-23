@@ -79,22 +79,28 @@ fun KirokuApp(
         }
     }
 
+    // The same search screen is either the list pane or a navigation
+    // destination, so it is declared once and placed where the layout needs it.
+    val searchContent: @Composable () -> Unit = {
+        SearchScreen(
+            state = searchState,
+            results = searchResults,
+            selectedSeriesId = selectedSeriesId,
+            onQueryChanged = searchViewModel::updateQuery,
+            onSubmitQuery = searchViewModel::submitQuery,
+            onRecentSearchSelected = searchViewModel::selectRecentSearch,
+            onClearRecentSearches = searchViewModel::clearRecentSearches,
+            onTypeToggled = searchViewModel::toggleType,
+            onFilterToggled = searchViewModel::toggleFilter,
+            onSeriesSelected = ::selectSeries,
+            onDismissError = searchViewModel::dismissError,
+        )
+    }
+
     Row(modifier = modifier.fillMaxSize()) {
         if (isListDetail) {
             Box(modifier = Modifier.weight(LIST_PANE_WEIGHT)) {
-                SearchScreen(
-                    state = searchState,
-                    results = searchResults,
-                    selectedSeriesId = selectedSeriesId,
-                    onQueryChanged = searchViewModel::updateQuery,
-                    onSubmitQuery = searchViewModel::submitQuery,
-                    onRecentSearchSelected = searchViewModel::selectRecentSearch,
-                    onClearRecentSearches = searchViewModel::clearRecentSearches,
-                    onTypeToggled = searchViewModel::toggleType,
-                    onFilterToggled = searchViewModel::toggleFilter,
-                    onSeriesSelected = ::selectSeries,
-                    onDismissError = searchViewModel::dismissError,
-                )
+                searchContent()
             }
             VerticalDivider()
         }
@@ -104,21 +110,7 @@ fun KirokuApp(
                 backStack = backStack,
                 container = container,
                 isListDetail = isListDetail,
-                searchContent = {
-                    SearchScreen(
-                        state = searchState,
-                        results = searchResults,
-                        selectedSeriesId = selectedSeriesId,
-                        onQueryChanged = searchViewModel::updateQuery,
-                        onSubmitQuery = searchViewModel::submitQuery,
-                        onRecentSearchSelected = searchViewModel::selectRecentSearch,
-                        onClearRecentSearches = searchViewModel::clearRecentSearches,
-                        onTypeToggled = searchViewModel::toggleType,
-                        onFilterToggled = searchViewModel::toggleFilter,
-                        onSeriesSelected = ::selectSeries,
-                        onDismissError = searchViewModel::dismissError,
-                    )
-                },
+                searchContent = searchContent,
                 onBack = ::navigateBack,
             )
         }

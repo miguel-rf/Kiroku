@@ -20,6 +20,7 @@ import com.kiroku.app.core.network.MangaUpdatesRemoteDataSource
 import com.kiroku.app.core.network.SeriesSearchRequestDto
 import com.kiroku.app.core.network.invalidPayload
 import com.kiroku.app.data.mapper.toSearchSummaryEntity
+import kotlinx.coroutines.CancellationException
 
 @OptIn(ExperimentalPagingApi::class)
 class SeriesSearchRemoteMediator(
@@ -151,6 +152,12 @@ class SeriesSearchRemoteMediator(
                 )
                 if (loadType == LoadType.REFRESH) {
                     searchDao.deleteResults(spec.cacheKey)
+                    // Only query-to-series mappings are pruned. Shared series
+                    // summaries stay because details may still reference them.
+                    searchDao.deleteQueriesOlderThan(
+                        olderThanEpochMillis = now - QUERY_RETENTION_MILLIS,
+                        excludedCacheKey = spec.cacheKey,
+                    )
                 }
                 seriesDao.upsertSummaries(summaries)
                 searchDao.insertResults(
@@ -173,6 +180,8 @@ class SeriesSearchRemoteMediator(
             }
 
             MediatorResult.Success(endOfPaginationReached = endReached)
+        } catch (failure: CancellationException) {
+            throw failure
         } catch (failure: AppFailure) {
             MediatorResult.Error(failure)
         } catch (failure: Throwable) {
@@ -194,5 +203,6 @@ class SeriesSearchRemoteMediator(
         const val NETWORK_PAGE_SIZE = 25
         private const val FIRST_PAGE = 1
         private const val CACHE_TIMEOUT_MILLIS = 6L * 60L * 60L * 1_000L
+        private const val QUERY_RETENTION_MILLIS = 30L * 24L * 60L * 60L * 1_000L
     }
 }

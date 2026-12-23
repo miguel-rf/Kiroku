@@ -26,6 +26,7 @@ import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -123,8 +124,25 @@ class SeriesSearchRemoteMediatorTest {
         assertEquals(listOf(1L, 2L), loadCachedPage().data.map { it.seriesId })
     }
 
-    private fun mediator(): SeriesSearchRemoteMediator = SeriesSearchRemoteMediator(
-        spec = spec,
+    @Test
+    fun successfulRefresh_prunesStaleQueryMappingsButKeepsSharedSummaries() = runTest {
+        val staleSpec = SearchSpec(query = "Naruto")
+        server.enqueue(searchResponse(page = 1, ids = listOf(90L), totalHits = 1))
+        mediator(staleSpec).load(LoadType.REFRESH, emptyPagingState())
+        clock.now += THIRTY_ONE_DAYS_MILLIS
+        server.enqueue(searchResponse(page = 1, ids = listOf(1L), totalHits = 1))
+
+        mediator().load(LoadType.REFRESH, emptyPagingState())
+
+        assertNull(database.searchDao().getQuery(staleSpec.cacheKey))
+        assertNull(database.searchDao().getRemoteKey(staleSpec.cacheKey))
+        assertNotNull(database.searchDao().getQuery(spec.cacheKey))
+        assertNotNull(database.seriesDao().getSummary(90L))
+        assertEquals(listOf(1L), loadCachedPage().data.map { it.seriesId })
+    }
+
+    private fun mediator(searchSpec: SearchSpec = spec): SeriesSearchRemoteMediator = SeriesSearchRemoteMediator(
+        spec = searchSpec,
         database = database,
         remoteDataSource = remoteDataSource,
         clock = clock,
@@ -181,5 +199,9 @@ class SeriesSearchRemoteMediatorTest {
             .addHeader("Content-Type", "application/json")
             .body(json.encodeToString(response))
             .build()
+    }
+
+    private companion object {
+        const val THIRTY_ONE_DAYS_MILLIS = 31L * 24L * 60L * 60L * 1_000L
     }
 }

@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -28,6 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,21 +43,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import com.kiroku.app.R
 import com.kiroku.app.core.designsystem.ErrorPane
 import com.kiroku.app.core.designsystem.InlineErrorBanner
 import com.kiroku.app.core.designsystem.LoadingPane
+import com.kiroku.app.core.designsystem.MessagePane
 import com.kiroku.app.core.designsystem.OfflineBanner
+import com.kiroku.app.core.designsystem.SeriesCover
+import com.kiroku.app.core.designsystem.Tag
+import com.kiroku.app.core.designsystem.WrappingRow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,6 +74,8 @@ fun SeriesScreen(
     showBackButton: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val uriHandler = LocalUriHandler.current
+    val webUrl = state.content?.webUrl
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -80,6 +92,19 @@ fun SeriesScreen(
                     }
                 },
                 actions = {
+                    if (webUrl != null) {
+                        IconButton(
+                            onClick = {
+                                // A device without a browser must not crash the app.
+                                runCatching { uriHandler.openUri(webUrl) }
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                                contentDescription = stringResource(R.string.action_open_in_browser),
+                            )
+                        }
+                    }
                     IconButton(
                         onClick = onRefresh,
                         enabled = !state.isRefreshing,
@@ -94,14 +119,17 @@ fun SeriesScreen(
         },
     ) { contentPadding ->
         when {
-            state.isLoading -> {
-                LoadingPane(
-                    messageRes = R.string.series_loading,
-                    modifier = Modifier.fillMaxSize().padding(contentPadding),
+            state.content != null -> {
+                SeriesContent(
+                    state = state,
+                    content = state.content,
+                    onRefresh = onRefresh,
+                    contentPadding = contentPadding,
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
 
-            state.content == null && state.error != null -> {
+            state.error != null -> {
                 ErrorPane(
                     error = state.error,
                     onRetry = onRefresh,
@@ -109,12 +137,10 @@ fun SeriesScreen(
                 )
             }
 
-            state.content != null -> {
-                SeriesContent(
-                    state = state,
-                    onRefresh = onRefresh,
-                    contentPadding = contentPadding,
-                    modifier = Modifier.fillMaxSize(),
+            else -> {
+                LoadingPane(
+                    messageRes = R.string.series_loading,
+                    modifier = Modifier.fillMaxSize().padding(contentPadding),
                 )
             }
         }
@@ -123,76 +149,201 @@ fun SeriesScreen(
 
 @Composable
 fun SeriesSelectionPrompt(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Outlined.MenuBook,
-            contentDescription = null,
-            modifier = Modifier.size(48.dp),
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Spacer(Modifier.height(16.dp))
-        Text(
-            text = stringResource(R.string.series_select_prompt),
-            style = MaterialTheme.typography.titleLarge,
-        )
-    }
+    MessagePane(
+        icon = Icons.AutoMirrored.Outlined.MenuBook,
+        titleRes = R.string.series_select_prompt,
+        modifier = modifier,
+    )
 }
 
 @Composable
 private fun SeriesContent(
     state: SeriesUiState,
+    content: SeriesDetailsUiModel,
     onRefresh: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    val content = checkNotNull(state.content)
     var categoriesExpanded by rememberSaveable(content.id) { mutableStateOf(false) }
-    LazyColumn(
-        modifier = modifier,
-        contentPadding =
-        PaddingValues(
-            start = 20.dp,
-            top = contentPadding.calculateTopPadding() + 12.dp,
-            end = 20.dp,
-            bottom = contentPadding.calculateBottomPadding() + 32.dp,
-        ),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        if (state.isOffline) {
-            item(key = "offline") { OfflineBanner() }
-        }
-        if (state.isRefreshing) {
-            item(key = "refresh") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-        }
-        if (!content.isFullDetailCached) {
-            item(key = "cached-summary") {
-                Card(
-                    colors =
-                    CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    ),
-                ) {
-                    Text(
-                        text = stringResource(R.string.cached_summary_banner),
-                        modifier = Modifier.padding(16.dp),
+    val layoutDirection = LocalLayoutDirection.current
+    Box(modifier = modifier) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding =
+            PaddingValues(
+                start = contentPadding.calculateStartPadding(layoutDirection) + 20.dp,
+                top = contentPadding.calculateTopPadding() + 12.dp,
+                end = contentPadding.calculateEndPadding(layoutDirection) + 20.dp,
+                bottom = contentPadding.calculateBottomPadding() + 32.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            if (state.isOffline) {
+                item(key = "offline") { OfflineBanner() }
+            }
+            if (!content.isFullDetailCached) {
+                item(key = "cached-summary") { CachedSummaryBanner() }
+            }
+            state.error?.let { error ->
+                item(key = "error") {
+                    InlineErrorBanner(error = error, onAction = onRefresh)
+                }
+            }
+            item(key = "header") { SeriesHeader(content) }
+
+            content.description?.let { description ->
+                item(key = "description") {
+                    SeriesSection(title = stringResource(R.string.series_description)) {
+                        ExpandableText(text = description, seriesId = content.id)
+                    }
+                }
+            }
+            if (content.hasInformation) {
+                item(key = "information") { InformationSection(content) }
+            }
+            if (content.alternativeTitles.isNotEmpty()) {
+                item(key = "alternative-titles") {
+                    SeriesSection(title = stringResource(R.string.series_alternative_titles)) {
+                        BulletList(content.alternativeTitles)
+                    }
+                }
+            }
+            if (content.categories.isNotEmpty()) {
+                item(key = "categories") {
+                    CategoriesSection(
+                        categories = content.categories,
+                        expanded = categoriesExpanded,
+                        onToggleExpanded = { categoriesExpanded = !categoriesExpanded },
                     )
                 }
             }
-        }
-        state.error?.let { error ->
-            item(key = "error") {
-                InlineErrorBanner(error = error, onAction = onRefresh)
+            if (content.authors.isNotEmpty()) {
+                item(key = "authors") {
+                    TagSection(
+                        title = stringResource(R.string.series_authors),
+                        values = content.authors,
+                    )
+                }
+            }
+            if (content.artists.isNotEmpty()) {
+                item(key = "artists") {
+                    TagSection(
+                        title = stringResource(R.string.series_artists),
+                        values = content.artists,
+                    )
+                }
+            }
+            if (content.otherContributors.isNotEmpty()) {
+                item(key = "contributors") {
+                    TagSection(
+                        title = stringResource(R.string.series_contributors),
+                        values = content.otherContributors,
+                    )
+                }
+            }
+            if (content.publishers.isNotEmpty()) {
+                item(key = "publishers") { PublishersSection(content.publishers) }
             }
         }
-        item(key = "header") { SeriesHeader(content) }
 
-        item(key = "information") {
-            SeriesSection(title = stringResource(R.string.series_information)) {
+        // Pinned under the app bar so a background refresh never shifts the
+        // content the user is reading.
+        if (state.isRefreshing) {
+            LinearProgressIndicator(
+                modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = contentPadding.calculateTopPadding())
+                    .align(Alignment.TopCenter)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+    }
+}
+
+@Composable
+private fun CachedSummaryBanner() {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors =
+        CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        ),
+    ) {
+        Text(
+            text = stringResource(R.string.cached_summary_banner),
+            modifier = Modifier.padding(16.dp),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
+@Composable
+private fun SeriesHeader(content: SeriesDetailsUiModel) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        SeriesCover(
+            url = content.coverUrl,
+            contentDescription = stringResource(R.string.series_cover, content.title),
+            modifier =
+            Modifier
+                .shadow(elevation = 6.dp, shape = MaterialTheme.shapes.large)
+                .size(width = 200.dp, height = 290.dp),
+            shape = MaterialTheme.shapes.large,
+            missingCover = {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.MenuBook,
+                        contentDescription = null,
+                        modifier = Modifier.size(48.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.series_no_cover),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            },
+        )
+        Spacer(Modifier.height(20.dp))
+        Text(
+            modifier = Modifier.semantics { heading() },
+            text = content.title,
+            style = MaterialTheme.typography.headlineMedium,
+            textAlign = TextAlign.Center,
+        )
+        if (content.genres.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            WrappingRow(
+                modifier = Modifier.fillMaxWidth(),
+                centerRows = true,
+            ) {
+                content.genres.forEach { genre -> Tag(genre) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InformationSection(content: SeriesDetailsUiModel) {
+    SeriesSection(title = stringResource(R.string.series_information)) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 content.type?.let {
                     LabelValue(stringResource(R.string.series_type), it)
                 }
@@ -238,154 +389,59 @@ private fun SeriesContent(
                 }
             }
         }
+    }
+}
 
-        content.description?.let { description ->
-            item(key = "description") {
-                SeriesSection(title = stringResource(R.string.series_description)) {
-                    Text(description, style = MaterialTheme.typography.bodyLarge)
-                }
-            }
-        }
-        if (content.alternativeTitles.isNotEmpty()) {
-            item(key = "alternative-titles") {
-                TextListSection(
-                    title = stringResource(R.string.series_alternative_titles),
-                    values = content.alternativeTitles,
-                )
-            }
-        }
-        if (content.genres.isNotEmpty()) {
-            item(key = "genres") {
-                TextListSection(
-                    title = stringResource(R.string.series_genres),
-                    values = content.genres,
-                )
-            }
-        }
-        if (content.categories.isNotEmpty()) {
-            item(key = "categories") {
-                SeriesSection(title = stringResource(R.string.series_categories)) {
-                    val shown =
-                        if (categoriesExpanded) content.categories else content.categories.take(12)
-                    BulletList(shown)
-                    if (content.categories.size > 12) {
-                        TextButton(onClick = { categoriesExpanded = !categoriesExpanded }) {
-                            Text(
-                                if (categoriesExpanded) {
-                                    stringResource(R.string.series_categories_expanded)
-                                } else {
-                                    pluralStringResource(
-                                        R.plurals.series_categories_collapsed,
-                                        content.categories.size,
-                                        content.categories.size,
-                                    )
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        if (content.authors.isNotEmpty()) {
-            item(key = "authors") {
-                TextListSection(
-                    title = stringResource(R.string.series_authors),
-                    values = content.authors,
-                )
-            }
-        }
-        if (content.artists.isNotEmpty()) {
-            item(key = "artists") {
-                TextListSection(
-                    title = stringResource(R.string.series_artists),
-                    values = content.artists,
-                )
-            }
-        }
-        if (content.otherContributors.isNotEmpty()) {
-            item(key = "contributors") {
-                TextListSection(
-                    title = stringResource(R.string.series_contributors),
-                    values = content.otherContributors,
-                )
-            }
-        }
-        if (content.publishers.isNotEmpty()) {
-            item(key = "publishers") {
-                SeriesSection(title = stringResource(R.string.series_publishers)) {
-                    content.publishers.forEach { publisher ->
-                        Text(
-                            text =
-                            stringResource(
-                                R.string.series_publisher_value,
-                                publisher.name,
-                                publisher.type,
-                            ),
-                            style = MaterialTheme.typography.bodyLarge,
+@Composable
+private fun CategoriesSection(
+    categories: List<String>,
+    expanded: Boolean,
+    onToggleExpanded: () -> Unit,
+) {
+    SeriesSection(title = stringResource(R.string.series_categories)) {
+        val shown = if (expanded) categories else categories.take(COLLAPSED_CATEGORY_COUNT)
+        BulletList(shown)
+        if (categories.size > COLLAPSED_CATEGORY_COUNT) {
+            TextButton(onClick = onToggleExpanded) {
+                Text(
+                    if (expanded) {
+                        stringResource(R.string.series_categories_expanded)
+                    } else {
+                        pluralStringResource(
+                            R.plurals.series_categories_collapsed,
+                            categories.size,
+                            categories.size,
                         )
-                        publisher.notes?.let {
-                            Text(
-                                text = it,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
+                    },
+                )
             }
         }
     }
 }
 
 @Composable
-private fun SeriesHeader(content: SeriesDetailsUiModel) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier =
-            Modifier
-                .size(width = 220.dp, height = 320.dp)
-                .clip(MaterialTheme.shapes.large)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (content.coverUrl == null) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.MenuBook,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.series_no_cover))
-                }
-            } else {
-                val context = LocalContext.current
-                val request =
-                    remember(context, content.coverUrl) {
-                        ImageRequest
-                            .Builder(context)
-                            .data(content.coverUrl)
-                            .crossfade(true)
-                            .build()
-                    }
-                AsyncImage(
-                    model = request,
-                    contentDescription = stringResource(R.string.series_cover, content.title),
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
+private fun PublishersSection(publishers: List<SeriesPublisherUiModel>) {
+    SeriesSection(title = stringResource(R.string.series_publishers)) {
+        publishers.forEach { publisher ->
+            Column {
+                Text(
+                    text =
+                    stringResource(
+                        R.string.series_publisher_value,
+                        publisher.name,
+                        publisher.type,
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
                 )
+                publisher.notes?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
-        Spacer(Modifier.height(20.dp))
-        Text(
-            modifier = Modifier.semantics { heading() },
-            text = content.title,
-            style = MaterialTheme.typography.headlineMedium,
-        )
     }
 }
 
@@ -401,18 +457,59 @@ private fun SeriesSection(
         Text(
             modifier = Modifier.semantics { heading() },
             text = title,
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleMedium,
         )
         content()
     }
 }
 
 @Composable
-private fun TextListSection(
+private fun TagSection(
     title: String,
     values: List<String>,
 ) {
-    SeriesSection(title = title) { BulletList(values) }
+    SeriesSection(title = title) {
+        WrappingRow(modifier = Modifier.fillMaxWidth()) {
+            values.forEach { value -> Tag(value) }
+        }
+    }
+}
+
+/**
+ * Long descriptions start collapsed so the facts below stay reachable. The
+ * toggle only appears when the collapsed text is actually truncated.
+ */
+@Composable
+private fun ExpandableText(
+    text: String,
+    seriesId: Long,
+) {
+    var expanded by rememberSaveable(seriesId) { mutableStateOf(false) }
+    var isTruncated by remember(text) { mutableStateOf(false) }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyLarge,
+        maxLines = if (expanded) Int.MAX_VALUE else COLLAPSED_DESCRIPTION_LINES,
+        overflow = TextOverflow.Ellipsis,
+        onTextLayout = { layoutResult ->
+            // While expanded nothing overflows; keep the last collapsed answer
+            // so the "show less" action stays available.
+            if (!expanded) isTruncated = layoutResult.hasVisualOverflow
+        },
+    )
+    if (isTruncated) {
+        TextButton(onClick = { expanded = !expanded }) {
+            Text(
+                stringResource(
+                    if (expanded) {
+                        R.string.series_description_collapse
+                    } else {
+                        R.string.series_description_expand
+                    },
+                ),
+            )
+        }
+    }
 }
 
 @Composable
@@ -462,3 +559,6 @@ private fun LabelValue(
         )
     }
 }
+
+private const val COLLAPSED_CATEGORY_COUNT = 12
+private const val COLLAPSED_DESCRIPTION_LINES = 8
