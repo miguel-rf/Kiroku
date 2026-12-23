@@ -53,6 +53,7 @@ data class BrowseRoute(
 data class AuthorRoute(
     val authorId: Long,
     val name: String,
+    val webUrl: String? = null,
 ) : NavKey
 
 /** A company and everything it published. */
@@ -60,18 +61,21 @@ data class AuthorRoute(
 data class PublisherRoute(
     val publisherId: Long,
     val name: String,
+    val webUrl: String? = null,
 ) : NavKey
 
 /** Every release of one series. */
 @Serializable
 data class ReleaseHistoryRoute(
     val seriesId: Long,
+    val webUrl: String? = null,
 ) : NavKey
 
 /** What members wrote about one series. */
 @Serializable
 data class ReviewsRoute(
     val seriesId: Long,
+    val webUrl: String? = null,
 ) : NavKey
 
 @Serializable

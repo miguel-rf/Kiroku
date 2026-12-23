@@ -32,6 +32,19 @@ class RemotePagingSourceTest {
     }
 
     @Test
+    fun rowThatMovedToTheNextPage_isShownOnce() = runTest {
+        val pager =
+            pager { page ->
+                RemotePage(items = if (page == 1) listOf("new", "shared") else listOf("shared", "old"), isLast = page == 2)
+            }
+
+        pager.refresh()
+        pager.append()
+
+        assertEquals(listOf("new", "shared", "old"), pager.getPages().flatMap { it.data })
+    }
+
+    @Test
     fun failedPage_reportsWhatWentWrong() = runTest {
         val failure = AppFailure(FailureKind.OFFLINE)
         val pager = pager { throw failure }
@@ -43,6 +56,6 @@ class RemotePagingSourceTest {
 
     private fun pager(loadPage: suspend (Int) -> RemotePage<String>): TestPager<Int, String> = TestPager(
         config = PagingConfig(pageSize = 2, enablePlaceholders = false),
-        pagingSource = RemotePagingSource(loadPage),
+        pagingSource = RemotePagingSource(key = { it }, loadPage = loadPage),
     )
 }

@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -54,6 +53,7 @@ import com.kiroku.app.core.designsystem.InlineErrorBanner
 import com.kiroku.app.core.designsystem.LoadingPane
 import com.kiroku.app.core.designsystem.MessagePane
 import com.kiroku.app.core.designsystem.OfflineBanner
+import com.kiroku.app.core.designsystem.OpenOnWebButton
 import com.kiroku.app.core.designsystem.ReconnectEffect
 import com.kiroku.app.core.designsystem.Section
 import com.kiroku.app.core.model.ContentRestriction
@@ -66,8 +66,8 @@ class SeriesActions(
     val onGenreSelected: (String) -> Unit = {},
     val onTagSelected: (String) -> Unit = {},
     val onSeriesSelected: (Long) -> Unit = {},
-    val onAuthorSelected: (id: Long, name: String) -> Unit = { _, _ -> },
-    val onPublisherSelected: (id: Long, name: String) -> Unit = { _, _ -> },
+    val onAuthorSelected: (PersonUiModel) -> Unit = {},
+    val onPublisherSelected: (SeriesPublisherUiModel) -> Unit = {},
     val onMagazineSelected: (String) -> Unit = {},
     val onFollowChanged: (Boolean) -> Unit = {},
     val onOfficialSourcesNeeded: () -> Unit = {},
@@ -125,14 +125,7 @@ fun SeriesScreen(
                     if (showBackButton) BackButton(onClick = actions.onBack)
                 },
                 actions = {
-                    if (webUrl != null) {
-                        IconButton(onClick = { openOnWeb(webUrl) }) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
-                                contentDescription = stringResource(R.string.action_open_in_browser),
-                            )
-                        }
-                    }
+                    if (webUrl != null) OpenOnWebButton(webUrl)
                     IconButton(
                         onClick = actions.onRefresh,
                         enabled = !state.isRefreshing,

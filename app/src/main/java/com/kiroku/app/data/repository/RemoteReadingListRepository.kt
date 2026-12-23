@@ -56,7 +56,7 @@ class RemoteReadingListRepository(
         return loaded
     }
 
-    override fun entries(listId: Long): Flow<PagingData<ListEntry>> = remotePages { page ->
+    override fun entries(listId: Long): Flow<PagingData<ListEntry>> = remotePages(key = ListEntry::seriesId) { page ->
         val request = ListSearchRequestDto(page = page, perpage = REMOTE_PAGE_SIZE)
         val response = account.authorized { authorization -> api.getListEntries(authorization, listId, request) }
         val results = response.results ?: invalidPayload("List did not include a results array")

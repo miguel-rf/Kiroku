@@ -291,11 +291,15 @@ compiles is not acceptance evidence.
 - [x] (2026-07-14 07:24Z) Queried the configured Context7 server for Room and
   WorkManager concepts; version-specific stable APIs remain an implementation-
   time check.
-- [ ] Complete plan 002 and establish an authenticated account identifier.
+- [x] (2026-12-23) Plan 002 provides a session. It has no account identifier,
+  which storing lists per account would need.
 - [ ] Add and migrate the library/outbox database schema.
-- [ ] Implement and test list networking and repository behavior.
+- [x] (2026-12-23) Implemented and tested list networking
+  (`RemoteReadingListRepository`): lists, entries, add, move, remove, chapter,
+  rating, and import by title. Online only.
 - [ ] Implement and test WorkManager synchronization and reconciliation.
-- [ ] Deliver adaptive library and series-control UI.
+- [x] (2026-12-23) Delivered the My lists tab, the list section on the series
+  page, and the import screen, for one and two panes.
 - [ ] Run the complete offline/restart/reconnection acceptance journey and all
   quality gates.
 
@@ -323,8 +327,26 @@ compiles is not acceptance evidence.
   update delay, not a permanent validation failure.
   Date/Author: 2026-07-14, Codex.
 
+- Decision: Ship the lists online only and leave the outbox to a later step.
+  Rationale: The owner asked for lists, +1, ratings, and import. The outbox needs
+  its own schema version, an account identifier, and conflict handling that
+  should be tried with a real account first.
+  Date/Author: 2026-12-23, Claude.
+- Decision: Send a tapped chapter one second later as an absolute number, and let
+  a move to another list carry the chapter and cancel the pending change.
+  Rationale: Changes have to be five seconds apart. Without this, five taps would
+  take half a minute, and a late chapter change would name the old list and move
+  the series back.
+  Date/Author: 2026-12-23, Claude.
+- Decision: Limit an import to 100 titles.
+  Rationale: The API policy forbids automated mass account actions.
+  Date/Author: 2026-12-23, Claude.
+
 ## Unexpected discoveries
 
+- Observation: The standard lists are numbered from zero.
+  Evidence: Mihon defines Reading as 0 and On hold as 4. Zero must not be treated
+  as a missing identifier.
 - Observation: List updates accept integer progress, while release volume and
   chapter values are strings.
   Evidence: `ListsSeriesModelUpdateV1.status` uses integers; release contracts
@@ -342,19 +364,22 @@ compiles is not acceptance evidence.
 
 ## Outcomes & Retrospective
 
-No implementation milestone has completed. This plan currently captures the
-contract and the synchronization invariants needed to prevent data loss or
-duplicate progress. Replace this section with schema, worker, UI, offline
-journey, and gate outcomes after implementation.
+Lists can be read and changed while online. A change that fails is taken back on
+screen and explained, so the app never shows a number that was not saved. Changes
+cannot be made offline yet. Like signing in, this was tested against a local
+server only.
 
 ## Remaining work
 
-All implementation remains pending, and authenticated session support from
-plan 002 is the first prerequisite. If plan 004 changes Room first while
-authentication is blocked, revise the migration numbers and schema references
-here before touching the database; there must be one linear, tested migration
-history.
+The offline part: the library and outbox tables, the reducer, the worker, and
+reconciliation. The database is already at version 2, so these tables need version
+3. An account identifier is needed first (`context.uid` of the login answer, or
+`GET /account/profile`).
 
 Revision note (2026-07-14): Initial self-contained library/outbox plan created
 from the version-1 database and confirmed OpenAPI list contracts. No application
 implementation was changed.
+
+Revision note (2026-12-23): Recorded the online-only lists, the decisions about
+chapter changes and imports, and that the offline part now starts from database
+version 2 and needs version 3.

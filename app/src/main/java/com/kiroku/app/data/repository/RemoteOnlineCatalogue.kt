@@ -52,7 +52,7 @@ class RemoteOnlineCatalogue(
         remoteDataSource.getPublisherSeries(publisherId).toCatalogue()
     }
 
-    override fun releaseHistory(seriesId: Long): Flow<PagingData<SeriesRelease>> = remotePages { page ->
+    override fun releaseHistory(seriesId: Long): Flow<PagingData<SeriesRelease>> = remotePages(key = SeriesRelease::id) { page ->
         val response =
             remoteDataSource.searchReleases(
                 ReleaseSearchRequestDto(search = seriesId.toString(), page = page, perpage = REMOTE_PAGE_SIZE),
@@ -66,7 +66,7 @@ class RemoteOnlineCatalogue(
         )
     }
 
-    override fun reviews(seriesId: Long): Flow<PagingData<Review>> = remotePages { page ->
+    override fun reviews(seriesId: Long): Flow<PagingData<Review>> = remotePages(key = Review::id) { page ->
         val response =
             remoteDataSource.searchReviews(
                 ReviewSearchRequestDto(seriesId = seriesId, page = page, perpage = REMOTE_PAGE_SIZE),

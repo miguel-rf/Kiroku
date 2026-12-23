@@ -41,8 +41,9 @@ class SeriesMappersTest {
 
         assertEquals(55_099_564_912L, ui.id)
         assertEquals(listOf("ONE PIECE", "ワンピース"), ui.alternativeTitles)
-        assertEquals(listOf(PersonUiModel(id = 7L, name = "Eiichiro Oda")), ui.authors)
-        assertEquals(listOf(PersonUiModel(id = 7L, name = "Eiichiro Oda")), ui.artists)
+        val oda = PersonUiModel(id = 7L, name = "Eiichiro Oda", webUrl = "https://www.mangaupdates.com/author/example")
+        assertEquals(listOf(oda), ui.authors)
+        assertEquals(listOf(oda), ui.artists)
         assertEquals("A pirate adventure\n\nFollow Luffy and his crew.", ui.description)
         assertEquals("Ongoing in Japan", ui.status)
         assertNull(mapped.publishers.single().url)

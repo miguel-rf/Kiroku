@@ -25,16 +25,27 @@ internal class RemotePage<T>(
     )
 }
 
-/** Pages that come straight from the server and are not saved. They can only be read from the first one on. */
+/**
+ * Pages that come straight from the server and are not saved. They can only be
+ * read from the first one on.
+ *
+ * When something is added to the list between two requests, the last row of a
+ * page comes again as the first row of the next one. Rows are identified by [key]
+ * on screen, and the same key twice would crash the list, so repeated rows are
+ * left out.
+ */
 internal class RemotePagingSource<T : Any>(
+    private val key: (T) -> Any,
     private val loadPage: suspend (page: Int) -> RemotePage<T>,
 ) : PagingSource<Int, T>() {
+    private val knownKeys = mutableSetOf<Any>()
+
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, T> {
         val page = params.key ?: FIRST_PAGE
         return try {
             val loaded = loadPage(page)
             LoadResult.Page(
-                data = loaded.items,
+                data = loaded.items.filter { knownKeys.add(key(it)) },
                 prevKey = null,
                 nextKey = if (loaded.isLast) null else page + 1,
             )
@@ -53,7 +64,10 @@ internal class RemotePagingSource<T : Any>(
 }
 
 /** Loads page after page while the list is scrolled. */
-internal fun <T : Any> remotePages(loadPage: suspend (page: Int) -> RemotePage<T>): Flow<PagingData<T>> = Pager(
+internal fun <T : Any> remotePages(
+    key: (T) -> Any,
+    loadPage: suspend (page: Int) -> RemotePage<T>,
+): Flow<PagingData<T>> = Pager(
     config =
     PagingConfig(
         pageSize = REMOTE_PAGE_SIZE,
@@ -61,7 +75,7 @@ internal fun <T : Any> remotePages(loadPage: suspend (page: Int) -> RemotePage<T
         prefetchDistance = 5,
         enablePlaceholders = false,
     ),
-    pagingSourceFactory = { RemotePagingSource(loadPage) },
+    pagingSourceFactory = { RemotePagingSource(key, loadPage) },
 ).flow
 
 internal const val REMOTE_PAGE_SIZE = 25

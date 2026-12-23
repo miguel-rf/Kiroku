@@ -138,6 +138,7 @@ internal fun AppNavDisplay(
                 val historyViewModel: ReleaseHistoryViewModel = viewModel(factory = factory)
                 ReleaseHistoryScreen(
                     releases = historyViewModel.releases.collectAsLazyPagingItems(),
+                    webUrl = route.webUrl,
                     isOffline = rememberIsOffline(container),
                     onBack = backAction(route),
                 )
@@ -152,6 +153,7 @@ internal fun AppNavDisplay(
                 ReviewsScreen(
                     reviews = reviewsViewModel.reviews.collectAsLazyPagingItems(),
                     texts = texts,
+                    webUrl = route.webUrl,
                     isOffline = rememberIsOffline(container),
                     onReadAll = reviewsViewModel::loadText,
                     onBack = backAction(route),
@@ -266,8 +268,12 @@ private fun SeriesEntry(
             onGenreSelected = { genre -> onOpen(BrowseRoute(genre = genre)) },
             onTagSelected = { tag -> onOpen(BrowseRoute(tag = tag)) },
             onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
-            onAuthorSelected = { id, name -> onOpen(AuthorRoute(id, name)) },
-            onPublisherSelected = { id, name -> onOpen(PublisherRoute(id, name)) },
+            onAuthorSelected = { person ->
+                person.id?.let { id -> onOpen(AuthorRoute(id, person.name, person.webUrl)) }
+            },
+            onPublisherSelected = { publisher ->
+                publisher.id?.let { id -> onOpen(PublisherRoute(id, publisher.name, publisher.webUrl)) }
+            },
             onMagazineSelected = { magazine -> onOpen(BrowseRoute(magazine = magazine)) },
             onFollowChanged = { isFollowed ->
                 seriesViewModel.setFollowed(isFollowed)
@@ -275,8 +281,8 @@ private fun SeriesEntry(
             },
             onOfficialSourcesNeeded = extrasViewModel::loadOfficialSources,
             onScoreVotesNeeded = extrasViewModel::loadScoreVotes,
-            onHistoryOpened = { onOpen(ReleaseHistoryRoute(route.seriesId)) },
-            onReviewsOpened = { onOpen(ReviewsRoute(route.seriesId)) },
+            onHistoryOpened = { onOpen(ReleaseHistoryRoute(route.seriesId, state.content?.webUrl)) },
+            onReviewsOpened = { onOpen(ReviewsRoute(route.seriesId, state.content?.webUrl)) },
             onReconnected = {
                 extrasViewModel.retryFailed()
                 myListViewModel.retryFailed()
@@ -321,6 +327,7 @@ private fun AuthorEntry(
     val state by authorViewModel.uiState.collectAsStateWithLifecycle()
     AuthorScreen(
         name = route.name,
+        webUrl = route.webUrl,
         state = state,
         onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
         onRetry = authorViewModel::retry,
@@ -352,6 +359,7 @@ private fun PublisherEntry(
     val state by publisherViewModel.uiState.collectAsStateWithLifecycle()
     PublisherScreen(
         name = route.name,
+        webUrl = route.webUrl,
         state = state,
         actions =
         PublisherActions(

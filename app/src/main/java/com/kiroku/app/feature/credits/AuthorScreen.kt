@@ -13,6 +13,7 @@ import com.kiroku.app.R
 import com.kiroku.app.core.common.SectionState
 import com.kiroku.app.core.designsystem.ErrorPane
 import com.kiroku.app.core.designsystem.LoadingPane
+import com.kiroku.app.core.designsystem.OpenOnWebButton
 import com.kiroku.app.core.designsystem.QuietText
 import com.kiroku.app.core.designsystem.ReconnectEffect
 import com.kiroku.app.core.designsystem.ScreenTopBar
@@ -21,6 +22,7 @@ import com.kiroku.app.core.designsystem.ScreenTopBar
 @Composable
 fun AuthorScreen(
     name: String,
+    webUrl: String?,
     state: AuthorUiState,
     onSeriesSelected: (Long) -> Unit,
     onRetry: () -> Unit,
@@ -31,7 +33,13 @@ fun AuthorScreen(
 
     Scaffold(
         modifier = modifier,
-        topBar = { ScreenTopBar(title = name, onBack = onBack) },
+        topBar = {
+            ScreenTopBar(
+                title = name,
+                onBack = onBack,
+                actions = { if (webUrl != null) OpenOnWebButton(webUrl) },
+            )
+        },
     ) { contentPadding ->
         val contentModifier = Modifier.fillMaxSize().padding(contentPadding)
         when (state.series) {

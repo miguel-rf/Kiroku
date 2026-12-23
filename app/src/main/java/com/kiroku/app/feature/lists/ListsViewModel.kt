@@ -130,9 +130,6 @@ class ListsViewModel(
     }
 
     fun signOut() {
-        viewModelScope.launch {
-            accountRepository.signOut()
-            progress.forgetSaved()
-        }
+        viewModelScope.launch { accountRepository.signOut() }
     }
 }

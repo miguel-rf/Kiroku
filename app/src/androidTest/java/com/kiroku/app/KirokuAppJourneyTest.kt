@@ -222,7 +222,8 @@ class KirokuAppJourneyTest {
             }
         override val accountRepository: AccountRepository = SignedOutAccount()
         override val readingLists: ReadingListRepository = NoReadingLists()
-        override val readingProgress = ReadingProgress(CoroutineScope(Dispatchers.Default), readingLists)
+        override val readingProgress =
+            ReadingProgress(CoroutineScope(Dispatchers.Default), accountRepository, readingLists)
         override val networkMonitor: NetworkMonitor =
             object : NetworkMonitor {
                 override val isOnline: Flow<Boolean> = isOnline

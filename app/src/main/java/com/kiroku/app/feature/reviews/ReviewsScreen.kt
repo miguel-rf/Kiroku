@@ -24,6 +24,7 @@ import androidx.paging.compose.LazyPagingItems
 import com.kiroku.app.R
 import com.kiroku.app.core.common.SectionState
 import com.kiroku.app.core.common.formatDate
+import com.kiroku.app.core.designsystem.OpenOnWebButton
 import com.kiroku.app.core.designsystem.PagedList
 import com.kiroku.app.core.designsystem.PagedListTexts
 import com.kiroku.app.core.designsystem.QuietText
@@ -38,6 +39,7 @@ import com.kiroku.app.core.model.ReviewScores
 fun ReviewsScreen(
     reviews: LazyPagingItems<Review>,
     texts: Map<Long, SectionState<String>>,
+    webUrl: String?,
     isOffline: Boolean,
     onReadAll: (Long) -> Unit,
     onBack: (() -> Unit)?,
@@ -47,7 +49,13 @@ fun ReviewsScreen(
 
     Scaffold(
         modifier = modifier,
-        topBar = { ScreenTopBar(title = stringResource(R.string.series_reviews), onBack = onBack) },
+        topBar = {
+            ScreenTopBar(
+                title = stringResource(R.string.series_reviews),
+                onBack = onBack,
+                actions = { if (webUrl != null) OpenOnWebButton(webUrl) },
+            )
+        },
     ) { contentPadding ->
         PagedList(
             pages = reviews,

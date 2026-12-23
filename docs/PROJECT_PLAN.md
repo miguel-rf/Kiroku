@@ -55,11 +55,10 @@ continue with only the repository:
    security, benchmarks, Baseline Profiles, packaging, clean-checkout release
    verification, and documentation.
 
-Plan 001 is complete. Plan 002 is contract-blocked, and Plan 003 depends on it.
-The public-access verification and public slice of Plan 004 are therefore the
-next executable scope; authenticated release search must wait. Plans 003 and
-004 share one sequential Room migration history and must revise their planned
-version numbers if their execution order changes.
+Plan 001 is complete. On 2026-12-23 the owner asked for a set of features that cut
+across Plans 002 to 005. They are implemented; each plan records what was built
+and what is left. Plans 003 and 004 share one sequential Room migration history:
+version 2 is taken, and the offline library needs version 3.
 
 ## Ordered implementation plan
 
@@ -128,7 +127,7 @@ large jobs in
 [run 29335569517](https://github.com/miguel-rf/Kiroku/actions/runs/29335569517).
 The authoritative handoff and exact command history are in PROJECT_STATE.md.
 
-### Phase 3 — Authentication and library: blocked on one API fact
+### Phase 3 — Authentication and library: online part implemented, not tried live
 
 1. Confirm the exact login success context containing the bearer JWT.
 2. Implement credentials-in-memory-only login, encrypted token persistence,
@@ -138,12 +137,15 @@ The authoritative handoff and exact command history are in PROJECT_STATE.md.
    and progress operations.
 5. Add durable WorkManager upload and reconciliation jobs.
 
-Blocker: Account login returns ApiResponseV1, whose context is an unrestricted
-object. The token field and any expiry metadata are not defined. Kiroku will not
-guess them. A sanitized successful response sample or an updated official
-contract is required.
+Steps 1 and 2 were implemented on 2026-12-23 with the field name that another open
+source client reads, at the owner's request. Lists can be read and changed online.
+Steps 3 to 5, the offline part, are open. A real sign-in should come first.
 
-### Phase 4 — Releases and product integration
+### Phase 4 — Releases and product integration: partly implemented
+
+Following series, alerts, the release history of a series, the navigation shell,
+and a first settings screen exist since 2026-12-23. Open: a list of all recent
+releases, theme and cache settings, licences, and the accessibility review.
 
 - Use the documented GET /releases/days operation for recent releases.
 - Cache release records and provide refresh/filter behavior.
@@ -169,8 +171,8 @@ contract is required.
 - A manual AppContainer is preferred until worker scoping or test replacement
   complexity provides evidence for Hilt.
 - Search uses Paging 3 because the real endpoint reports very large result sets.
-- Search and detail refreshes use foreground coroutines; WorkManager is reserved
-  for later durable synchronization.
+- Search and detail refreshes use foreground coroutines. WorkManager runs only the
+  check for new chapters.
 - All MangaUpdates identifiers are Long values.
 - No production code depends on live API calls during tests.
 - Navigation 3 1.1.4 and KSP 2.3.9 replaced their earlier stable pins after the
@@ -182,7 +184,7 @@ contract is required.
 | Risk | Mitigation |
 | --- | --- |
 | OpenAPI optionality and observed JSON nulls disagree | Nullable DTO fields at confirmed optional/null points; strict domain validation and realistic fixtures |
-| API publishes no numeric rate limit | 25-item pages, Room cache, debouncing, no duplicate refresh, no speculative prefetch |
+| Search is limited to about two requests per second | One shared pacer, 25-item pages, Room cache, debouncing, no duplicate refresh, no speculative prefetch |
 | POST search cannot rely on ordinary HTTP disk caching | Persist normalized query/result mappings and remote keys in Room |
 | Very large descriptions and category lists | Store off the main thread, render lazily, and collapse long category sections |
 | Process death during future list mutations | Same-transaction outbox and WorkManager in Phase 3 |
@@ -191,16 +193,12 @@ contract is required.
 
 ## Resume order
 
-Plan 001 is complete. Resume feature work in this order:
-
-1. Seek official login success evidence and update
-   `docs/plans/002-authentication-secure-session.md`; do not write a token
-   parser until the response fields are confirmed.
-2. If authentication remains blocked, perform only the public-access contract
-   verification allowed by `docs/plans/004-releases-background-refresh.md`.
-   Do not begin authenticated library or release behavior.
-3. Preserve one sequential Room migration history across Plans 003 and 004 if
-   the public release slice changes the schema before authentication unblocks.
+1. Try signing in and the reading lists with a real account
+   (`docs/plans/002-authentication-secure-session.md`, "Remaining work").
+2. Build the offline part of `docs/plans/003-library-offline-sync.md` with
+   database version 3.
+3. Finish `docs/plans/005-settings-adaptive-accessibility.md`, starting with the
+   accessibility review of the new screens.
 
 Revision note (2026-07-14): Added the numbered living ExecPlan index and made
 it the execution-level source of truth. No Android implementation changed.
@@ -208,4 +206,5 @@ Later the same day, synchronized the roadmap with Plan 001 completion: replaced
 the discovery-era SDK/device limitations with the persistent emulator baseline,
 recorded the all-green hosted run at
 `99f68c9cf73f3422bc3b138928899ea50701cb55`, and made Plan 004's permitted
-public-access work the next executable scope while Plan 002 remains blocked.
+public-access work the next executable scope while Plan 002 remains blocked. On 2026-12-23 the
+roadmap was updated after the owner's feature request was implemented.

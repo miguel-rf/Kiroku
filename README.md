@@ -10,31 +10,36 @@ MangaUpdates is not affiliated with or responsible for Kiroku. Catalogue data
 is provided by MangaUpdates and is cached in accordance with its API acceptable
 use policy.
 
+## What it does
+
+Without an account:
+
+- **Discover**: trending, most read, top rated, and recently added series, and
+  browsing by genre, tag, year, or magazine.
+- **Search** by title, with filters and sorting. Results and details stay
+  available offline.
+- **Series pages** with description, popularity, votes per score, where the anime
+  starts and ends, related and recommended series, official publishers with a link
+  to their site, release history, and reviews.
+- **Author and publisher pages** that list everything they made.
+- **Following**: new chapters of the series you follow, in a list and as a
+  notification.
+
+With a MangaUpdates account:
+
+- **My lists**: your reading lists, a +1 button for chapters, ratings, moving
+  series between lists, and importing up to 100 pasted titles at a time.
+
+Adult titles are hidden until you turn them on in the settings. Series in genres
+that sexualise minors are left out of searches and lists, and their pages do not
+open, whatever the settings say.
+
 ## Project status
 
-The repository began with the official MangaUpdates OpenAPI contract only.
-Phase 0 discovery, the foundation, and the first offline-first
-search-to-series-details slice are complete. The app has compact and adaptive
-list/detail navigation, Room-backed search/detail caching, and deterministic
-JVM/integration tests. Nine instrumented tests pass on independent API 36 Pixel
-2 and Pixel Tablet emulator profiles, including saved-state, offline/retry, and
-on-device Room persistence coverage. Plan 001's reproducible validation
-baseline is complete: the clean candidate passed the host and separate
-compact/large gates, and corrected commit
-`99f68c9cf73f3422bc3b138928899ea50701cb55` passed every hosted job in
-[run 29335569517](https://github.com/miguel-rf/Kiroku/actions/runs/29335569517).
-See
-[docs/PROJECT_STATE.md](docs/PROJECT_STATE.md) for exact evidence and
-[docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for roadmap status. Remaining work
-is organized as self-contained living ExecPlans in
-[docs/PLANS.md](docs/PLANS.md); start with the earliest executable uncompleted
-numbered plan under `docs/plans/`. Plan 002 is contract-blocked, so Plan 004's
-explicitly permitted public-access scope is currently next.
-
-All foundation library choices were re-audited through the project-configured
-Context7 server after it became available. The resolved documentation sources,
-stable-version checks, experimental API policy, and resulting build corrections
-are recorded in [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md).
+All of the above is implemented. Signing in and reading lists were tested against
+a local server only and still have to be tried with a real account.
+[docs/PROJECT_STATE.md](docs/PROJECT_STATE.md) has the exact evidence, and
+[docs/PLANS.md](docs/PLANS.md) lists what is left.
 
 ## Prerequisites
 
@@ -116,8 +121,12 @@ matches. A Room-backed RemoteMediator keeps paging, cancellation, refresh, and
 offline behavior consistent. Series details are read from Room and refreshed
 with a foreground coroutine.
 
-Dependency injection starts with a manual AppContainer. The current graph is
-small, has application-lifetime dependencies only, and does not justify Hilt.
+Followed series are stored in Room too. A WorkManager job checks for new chapters
+about every six hours while something is followed. Reading lists, reviews, and
+other parts that are only useful online are not saved.
+
+Dependency injection uses a manual AppContainer. The graph is small, has
+application-lifetime dependencies only, and does not justify Hilt.
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## API and security
@@ -130,18 +139,23 @@ Only operations present in the checked-in OpenAPI contract are eligible for
 implementation. Contract findings and unresolved inconsistencies are in
 [docs/API_NOTES.md](docs/API_NOTES.md).
 
-Public requests carry no credentials. Future session tokens will be encrypted
-with authenticated encryption backed by Android Keystore; passwords will exist
-only long enough to submit the login request. Security decisions and logging
+Public requests carry no credentials. The password exists only in the sign-in form
+and in the request that carries it. The session token is encrypted with a key in
+the Android Keystore and is left out of backups. Security decisions and logging
 rules are in [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Known limitations
 
-- Authentication and library synchronization are later phases. The checked-in
-  contract does not define the login response context field that contains the
-  bearer token, so that field must be confirmed before implementation.
-- No numeric API rate limit is published. Kiroku caches aggressively and avoids
-  speculative or duplicate requests.
+- The API contract does not name the field that holds the session token. Kiroku
+  reads the one another open source client uses. If MangaUpdates answers
+  differently, signing in fails with a message and everything else keeps working.
+- Reading lists need a connection. Changes made offline are not queued yet.
+- Signing out affects this device only, because MangaUpdates has one session per
+  account.
+- New chapters are found when they are listed within about two days of their
+  release date. Android can delay the background check to save battery.
+- The API does not say which genres a recommended series or a publisher's titles
+  have, so a hidden title can appear there by name. Its page still does not open.
 - The attached Realme is authorized but can remain behind a dozing/locked
   surface, so local connected-test acceptance commands pin a known-interactive
   emulator with `ANDROID_SERIAL`.

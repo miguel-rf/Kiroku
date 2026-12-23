@@ -93,7 +93,7 @@ class MyListViewModel(
                         rating = listRepository.rating(seriesId),
                     )
                 }
-            progress.forgetSaved()
+            if (status is SectionState.Loaded) progress.confirm(seriesId, status.value.entry?.chapter)
             work.update { it.copy(status = status) }
         }
     }

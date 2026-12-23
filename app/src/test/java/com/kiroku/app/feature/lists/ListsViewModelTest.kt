@@ -106,7 +106,7 @@ class ListsViewModelTest {
             ListsViewModel(
                 accountRepository = account,
                 listRepository = repository,
-                progress = ReadingProgress(backgroundScope, repository),
+                progress = ReadingProgress(backgroundScope, account, repository),
                 networkMonitor = FakeNetworkMonitor(),
                 settings = FakeSettingsStore(),
             )

@@ -119,7 +119,7 @@ fun ScoreVotesListDto.toScoreVotes(): List<ScoreVotes> = rainbow
 fun List<ReadingListDto>.toReadingLists(): List<ReadingList> = mapNotNull { list ->
     val title = list.title.cleanText()
     if (list.listId == null || title == null) null else ReadingList(id = list.listId, title = title)
-}
+}.distinctBy { it.id }
 
 fun ListResultDto.toListEntry(): ListEntry? {
     val entry = record?.toListEntry() ?: return null

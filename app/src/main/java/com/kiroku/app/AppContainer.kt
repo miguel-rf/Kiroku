@@ -95,7 +95,7 @@ class DefaultAppContainer(
     }
 
     override val readingProgress: ReadingProgress by lazy {
-        ReadingProgress(applicationScope, readingLists)
+        ReadingProgress(applicationScope, accountRepository, readingLists)
     }
 
     val releaseAlerts: ReleaseAlerts by lazy {

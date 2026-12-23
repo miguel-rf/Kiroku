@@ -73,9 +73,9 @@ class AccountRepositoriesTest {
         server.enqueue(json("""{"status":"exception","reason":"Wrong"}""", code = 401))
         server.enqueue(json("""{"status":"success","context":{}}"""))
 
-        repeat(2) {
-            assertEquals(FailureKind.AUTHENTICATION, failureOf { account.signIn("reader", "secret") }.kind)
-        }
+        assertEquals(FailureKind.AUTHENTICATION, failureOf { account.signIn("reader", "secret") }.kind)
+        // Not a wrong password: the server changed its answer.
+        assertEquals(FailureKind.SERIALIZATION, failureOf { account.signIn("reader", "secret") }.kind)
 
         assertNull(store.session)
         assertEquals(AccountState.SignedOut(), account.state.first())

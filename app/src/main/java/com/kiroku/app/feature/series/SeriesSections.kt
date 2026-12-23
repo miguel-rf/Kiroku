@@ -313,7 +313,7 @@ internal fun AlternativeTitlesSection(titles: List<String>) {
 
 internal fun LazyListScope.contributorSections(
     content: SeriesDetailsUiModel,
-    onAuthorSelected: (id: Long, name: String) -> Unit,
+    onAuthorSelected: (PersonUiModel) -> Unit,
 ) {
     // Many series are written and drawn by the same person. One heading then
     // says more than the same name under two.
@@ -359,17 +359,18 @@ internal fun LazyListScope.contributorSections(
 @Composable
 internal fun PublishersSection(
     publishers: List<SeriesPublisherUiModel>,
-    onPublisherSelected: (id: Long, name: String) -> Unit,
+    onPublisherSelected: (SeriesPublisherUiModel) -> Unit,
 ) {
     Section(title = stringResource(R.string.series_publishers)) {
         RowGroup {
             publishers.forEach { publisher ->
+                val open = { onPublisherSelected(publisher) }
                 DetailRow(
                     title = publisher.name,
                     supportingText =
                     listOfNotNull(publisher.type, publisher.notes)
                         .joinToString(stringResource(R.string.metadata_separator)),
-                    onClick = publisher.id?.let { id -> { onPublisherSelected(id, publisher.name) } },
+                    onClick = open.takeIf { publisher.id != null },
                 )
             }
         }
@@ -449,15 +450,13 @@ private fun IconTextButton(
 private fun PeopleSection(
     title: String,
     people: List<PersonUiModel>,
-    onAuthorSelected: (id: Long, name: String) -> Unit,
+    onAuthorSelected: (PersonUiModel) -> Unit,
 ) {
     Section(title = title) {
         WrappingRow(modifier = Modifier.fillMaxWidth()) {
             people.forEach { person ->
-                Tag(
-                    text = person.name,
-                    onClick = person.id?.let { id -> { onAuthorSelected(id, person.name) } },
-                )
+                val open = { onAuthorSelected(person) }
+                Tag(text = person.name, onClick = open.takeIf { person.id != null })
             }
         }
     }

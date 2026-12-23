@@ -11,6 +11,7 @@ import com.kiroku.app.core.model.contentRestriction
 data class PersonUiModel(
     val id: Long?,
     val name: String,
+    val webUrl: String? = null,
 )
 
 data class SeriesPublisherUiModel(
@@ -18,6 +19,7 @@ data class SeriesPublisherUiModel(
     val type: String,
     val notes: String?,
     val id: Long? = null,
+    val webUrl: String? = null,
 )
 
 data class RelatedSeriesUiModel(
@@ -93,6 +95,7 @@ fun SeriesDetails.toUiModel(showAdultTitles: Boolean = false): SeriesDetailsUiMo
             type = it.type,
             notes = it.notes.toPlainTextOrNull(),
             id = it.id,
+            webUrl = it.url,
         )
     },
     status = status.toPlainTextOrNull(),
@@ -130,7 +133,9 @@ private fun String?.toPlainTextOrNull(): String? = this?.let(::markdownToPlainTe
 private fun Contributor.hasRole(role: String): Boolean = this.role.equals(role, ignoreCase = true)
 
 // A contributor credited twice in the same role would otherwise render twice.
-private fun List<Contributor>.toPeople(): List<PersonUiModel> = map { PersonUiModel(id = it.id, name = it.name) }.distinct()
+private fun List<Contributor>.toPeople(): List<PersonUiModel> = this
+    .map { PersonUiModel(id = it.id, name = it.name, webUrl = it.url) }
+    .distinct()
 
 private const val AUTHOR_ROLE = "Author"
 private const val ARTIST_ROLE = "Artist"

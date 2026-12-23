@@ -225,9 +225,13 @@ Record unavailable hardware separately; do not report compilation as execution.
   recorded the need for a version-specific stable implementation audit.
 - [ ] Inventory the integrated post-plans-002-through-004 routes, settings,
   caches, strings, adaptive behavior, and accessibility gaps.
-- [ ] Implement typed DataStore settings and root theme/density behavior.
-- [ ] Complete compact/expanded top-level navigation and state restoration.
-- [ ] Implement sync, cache, account, licence, credit, and unofficial settings.
+- [ ] Implement theme and density settings.
+- [x] (2026-12-23) Implemented the top-level navigation: a bar, or a rail in wide
+  windows and on phones in landscape, for Discover, Search, Following, and My
+  lists.
+- [x] (2026-12-23) Implemented settings for adult titles, new chapter alerts, and
+  the account, with credit, version, and contact (`feature/settings`).
+- [ ] Implement clearing caches and showing open source licences.
 - [ ] Complete the accessibility/adaptive review and all host/device gates.
 
 ## Decision log
@@ -249,6 +253,12 @@ Record unavailable hardware separately; do not report compilation as execution.
   without a concrete benefit would add avoidable migration risk.
   Date/Author: 2026-07-14, Codex.
 
+- Decision: Keep settings in shared preferences behind `SettingsStore`, not in
+  DataStore.
+  Rationale: The adult title setting must be known before the first screen is
+  drawn. A store that loads later would show a hidden title for a moment.
+  Date/Author: 2026-12-23, Claude.
+
 ## Unexpected discoveries
 
 - Observation: Material 3 Adaptive is already present, but the first slice uses
@@ -265,17 +275,17 @@ Record unavailable hardware separately; do not report compilation as execution.
 
 ## Outcomes & Retrospective
 
-No implementation milestone has completed. The integration, persistence, and
-accessibility boundaries are defined; replace this section with observed phone,
-large-screen, settings, accessibility, and gate results after completion.
+The navigation shell and a first settings screen exist, because the new features
+needed them. The accessibility review of the new screens has not been done.
 
 ## Remaining work
 
-All implementation remains and depends on the actual routes/repositories
-delivered by plans 002 through 004. Do not pre-scaffold settings for unfinished
-features. Begin by auditing the integrated UI and current stable documentation,
-then keep this plan updated as concrete gaps replace the baseline assumptions.
+Theme and density settings, clearing caches, licences, and a review of every new
+screen with TalkBack, 200% text, and a real tablet.
 
 Revision note (2026-07-14): Initial self-contained settings, adaptive-shell,
 and accessibility plan created from the Phase 2 app. No application
 implementation was changed.
+
+Revision note (2026-12-23): Recorded the navigation shell and the settings that
+came with the features of that day, and what is left.

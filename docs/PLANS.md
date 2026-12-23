@@ -68,19 +68,24 @@ keeps Room as the source of truth, separates DTO/entity/domain/UI models, and
 uses stable Navigation 3 plus an explicit adaptive two-pane layout. These
 decisions remain in force unless a numbered plan records new evidence.
 
+Update of 2026-12-23: the public features of plan 004, the navigation shell of
+plan 005, and signing in and online lists of plans 002 and 003 are implemented.
+`docs/PROJECT_STATE.md` section 0 has the evidence. Each plan lists what is left.
+
 ## Plan order and dependencies
 
 1. `docs/plans/001-reproducible-validation-baseline.md` restored a trustworthy
    source-control/build/device validation baseline and added CI. Completed on
    2026-07-14; retain it as the validation baseline for later plans.
 2. `docs/plans/002-authentication-secure-session.md` implements login, secure
-   session restoration, expiry, and logout. It is blocked until the official
-   login success token shape is confirmed.
+   session restoration, expiry, and logout. Implemented on 2026-12-23. Trying it
+   with a real account is what remains.
 3. `docs/plans/003-library-offline-sync.md` implements lists, progress, the Room
-   outbox, and durable WorkManager synchronization. It requires plan 002.
+   outbox, and durable WorkManager synchronization. The online part was
+   implemented on 2026-12-23. The outbox remains and needs database version 3.
 4. `docs/plans/004-releases-background-refresh.md` implements cached releases
-   and durable refresh. Its public `GET /releases/days` slice may proceed while
-   plan 002 is contract-blocked; authenticated release search waits for plan 002.
+   and durable refresh. Following series and alerts were implemented on
+   2026-12-23.
 5. `docs/plans/005-settings-adaptive-accessibility.md` adds the complete app
    shell, preferences, cache controls, licences, and accessibility/adaptive
    polish. It assumes plans 002 through 004 have established their routes and
@@ -89,8 +94,8 @@ decisions remain in force unless a numbered plan records new evidence.
    security, performance, baseline-profile, macrobenchmark, release, and
    clean-checkout hardening. Execute it last.
 
-With Plan 001 complete and Plan 002 contract-blocked, the earliest executable
-scope is Plan 004's explicitly permitted public-access work.
+The next step is to try plan 002 with a real account. The offline part of plan 003
+should wait for that result.
 
 Plans 003 and 004 must not both change the Room version from the same baseline.
 If releases are implemented before library work because authentication remains
@@ -123,3 +128,6 @@ lint-report mismatch in the next run, the narrow runner-image-dependent lint
 correction, and the final all-green host/compact/large matrix at immutable
 commit `99f68c9cf73f3422bc3b138928899ea50701cb55` in run `29335569517`.
 Plan 001 is complete with no remaining work.
+
+Revision note (2026-12-23): Updated the order and the next step after signing in,
+online lists, following, and alerts were implemented.

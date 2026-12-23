@@ -269,7 +269,7 @@
     <string name="import_explanation">Paste one title per line. MangaUpdates looks for each one and adds the series it recognises.</string>
     <string name="import_target">Add to</string>
     <string name="import_titles">Titles</string>
-    <string name="import_count">%1$d of %2$d titles</string>
+    <string name="import_count">Titles: %1$d (at most %2$d)</string>
     <string name="import_action">Import</string>
     <plurals name="import_done">
         <item quantity="one">%1$d title was sent. Look through the list to see whether it was recognised.</item>

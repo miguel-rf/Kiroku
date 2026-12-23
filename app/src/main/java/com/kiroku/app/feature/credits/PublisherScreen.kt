@@ -29,6 +29,7 @@ import com.kiroku.app.core.designsystem.DetailRow
 import com.kiroku.app.core.designsystem.ErrorPane
 import com.kiroku.app.core.designsystem.ExpandableText
 import com.kiroku.app.core.designsystem.LoadingPane
+import com.kiroku.app.core.designsystem.OpenOnWebButton
 import com.kiroku.app.core.designsystem.QuietText
 import com.kiroku.app.core.designsystem.ReconnectEffect
 import com.kiroku.app.core.designsystem.RowGroup
@@ -52,6 +53,7 @@ class PublisherActions(
 @Composable
 fun PublisherScreen(
     name: String,
+    webUrl: String?,
     state: PublisherUiState,
     actions: PublisherActions,
     onBack: (() -> Unit)?,
@@ -61,7 +63,13 @@ fun PublisherScreen(
 
     Scaffold(
         modifier = modifier,
-        topBar = { ScreenTopBar(title = name, onBack = onBack) },
+        topBar = {
+            ScreenTopBar(
+                title = name,
+                onBack = onBack,
+                actions = { if (webUrl != null) OpenOnWebButton(webUrl) },
+            )
+        },
     ) { contentPadding ->
         val contentModifier = Modifier.fillMaxSize().padding(contentPadding)
         when (state.profile) {

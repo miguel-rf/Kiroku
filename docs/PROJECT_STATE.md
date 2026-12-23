@@ -1,13 +1,92 @@
 # Kiroku project state
 
-Last updated: 2026-12-23 (section 0 only; sections 1-12 were last verified on
-2026-07-14)
+Last updated: 2026-12-23 (sections 0 and 0a; sections 1-12 were last verified on
+2026-07-14 and describe the state of that day)
 
-This is the authoritative, self-contained handoff. It distinguishes the
-completed Plan 001 local and hosted validation baseline from later work blocked
-on additional MangaUpdates contracts.
+This is the authoritative, self-contained handoff. Section 0 describes the newest
+work. Where an older section disagrees with it, section 0 is right.
 
-## 0. Review changes of 2026-11-11 and 2026-12-22
+## 0. Features of 2026-12-23
+
+The owner asked for four corrections and seven features, based on an analysis of
+the API. They were written by editing only: the owner allowed no installation and
+no local build or test. Everything was compiled and tested on GitHub-hosted
+runners, through pull request 2 (branch `discover-alerts-and-lists`).
+
+### 0.1 What was added
+
+Corrections:
+
+- Requests and cover downloads name the app and a contact page, as the API policy
+  asks.
+- One shared pacer keeps searches 500 ms apart and waits after 429 and 503.
+- Adult titles are hidden until a setting shows them. Lolicon and Shotacon are
+  always left out.
+- `openapi.json` and API_NOTES.md match the current contract and policy.
+
+Features:
+
+1. Discover is the start screen, with four rankings and browsing by genre, tag,
+   and year. Search gained genre and year filters.
+2. Series pages show popularity, anime coverage, related and recommended series,
+   and magazines. Genres, tags, and magazines open the matching list.
+3. Series can be followed without an account. New chapters appear in a tab and in
+   a notification.
+4. Official publishers are listed with a link to their site.
+5. Authors and publishers have pages with everything they made.
+6. Release history, reviews, and votes per score.
+7. Signing in, reading lists, +1, ratings, and import by title.
+
+A navigation bar, or a rail in wide windows, switches between Discover, Search,
+Following, and My lists. ARCHITECTURE.md describes how the parts work, and
+API_NOTES.md which requests they use.
+
+### 0.2 Hosted results
+
+Each step was pushed on its own. In every run below the complete host command
+ended with `BUILD SUCCESSFUL`, and the tests passed on the compact and the large
+profile.
+
+| Step | Commit | Run | Device tests |
+| --- | --- | --- | --- |
+| Corrections and Discover | `a6ce54f` | [51289966935](https://github.com/miguel-rf/Kiroku/actions/runs/51289966935) | passed on both |
+| Details, following, alerts | `f469c3f` | [51293166560](https://github.com/miguel-rf/Kiroku/actions/runs/51293166560) | passed on both |
+| Official sources, authors, publishers | `2ed1857` | [51295138529](https://github.com/miguel-rf/Kiroku/actions/runs/51295138529) | passed on both |
+| History, reviews, votes | `d2ac0a6` | [51296864421](https://github.com/miguel-rf/Kiroku/actions/runs/51296864421) | passed on both |
+| Signing in and lists | `db18d8a` | [51298865029](https://github.com/miguel-rf/Kiroku/actions/runs/51298865029) | 18/18 on both |
+
+Two earlier pushes (`9a01178`, `7e5e3c6`) did not compile. The next commit fixed
+each. Later runs are listed on the pull request.
+
+The host job still ends red at "Verify reports and APKs" for the reason given in
+section 0a.0: the lint report holds 16 notices that a newer library version
+exists. The decision about them is still open. Run `51298865029` also reported one
+finding of these changes, a text that lint wants as a plural; it is fixed.
+
+### 0.3 What was not checked
+
+- Signing in, the lists, ratings, and import were never used with a real account.
+  API_NOTES.md names the login field that is not part of the contract.
+- WorkManager running the check on a phone, and a notification appearing, were not
+  observed. The logic behind both is tested.
+- Nobody looked at the new screens on a device. The tests check that content is
+  there, not how it looks. TalkBack and 200% text were not tried.
+
+### 0.4 Database
+
+Version 2, migrated automatically from version 1 by Room. ARCHITECTURE.md lists the
+additions. `DatabaseMigrationTest` opens a version 1 database with content, and the
+device test checks fifteen tables, version 2, and the identity hash
+`a70515c3a1722fc439a40654c38eb32b`.
+
+### 0.5 Next steps
+
+1. Sign in with a real account once and use a list.
+2. Decide about the version notices (section 0a.0).
+3. Look at the new screens on a phone and a tablet, with TalkBack and large text.
+4. Then the offline part of plan 003, with database version 3.
+
+## 0a. Review changes of 2026-11-11 and 2026-12-22
 
 Two code reviews changed production source, resources, and tests. Both were
 written by editing only: the owner allowed no installation and no local testing.
@@ -15,7 +94,7 @@ They were built and tested for the first time on GitHub-hosted runners on
 2026-12-23, through pull request 1 (branch `bug-fixes-and-ui-improvements`).
 Sections 1-12 below describe the state before these edits.
 
-### 0.0 First hosted results (2026-12-23)
+### 0a.0 First hosted results (2026-12-23)
 
 - Run
   [`51278320860`](https://github.com/miguel-rf/Kiroku/actions/runs/51278320860)
@@ -41,7 +120,7 @@ Sections 1-12 below describe the state before these edits.
 - Open decision for the owner: upgrade the reported libraries, or leave those
   two checks out of the zero-findings rule, as was done for `OldTargetApi`.
 
-### 0.1 Review of 2026-12-22
+### 0a.1 Review of 2026-12-22
 
 Context7 was not available. Version-sensitive behaviour was checked against the
 Android Developers reference and guides and AOSP instead.
@@ -85,7 +164,8 @@ Behaviour and UI changes:
 
 - Sort order (contract field `orderby`: rating, title, year, date added) and a
   "Fully scanlated" filter. Both add no table or column.
-- Changing several filters within 350 ms sends one request. A partly loaded
+- Changing several filters within 350 ms (500 ms since 2026-12-23) sends one
+  request. A partly loaded
   search is reused for one hour, and details for one hour; explicit refresh
   always asks the API.
 - Failed loads are repeated once when the device comes back online while their
@@ -119,11 +199,10 @@ Test changes (first executed on 2026-12-23):
 
 Not done, and worth deciding on:
 
-- `related_series` and `hit_title` (why a result matched) are in the contract
-  and would help users, but both need new columns or tables. They were left for
-  the coordinated version 2 migration described in plans 003 and 004.
+- `hit_title` (why a result matched) is in the contract and would help users, but
+  needs a new column. Related series were added on 2026-12-23.
 
-### 0.2 Review of 2026-11-11
+### 0a.2 Review of 2026-11-11
 
 Bug fixes:
 
@@ -858,8 +937,9 @@ Technical debt outside Plan 001:
   changes it.
 - Reserve WorkManager for durable operations; use ordinary coroutines for
   foreground search and detail refresh.
-- Do not implement auth or add Tink before the login contract is confirmed and
-  Android security guidance is re-audited.
+- Superseded on 2026-12-23: signing in was implemented at the owner's request
+  with a token field name from another client, and without Tink. Plan 002 has the
+  reasons.
 - Never store the MangaUpdates password or log credentials, tokens,
   authorization headers, cookies, request/response bodies, or account data.
 - Do not add destructive Room migration fallback. Export and test every future

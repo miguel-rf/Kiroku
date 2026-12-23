@@ -17,6 +17,7 @@ import com.kiroku.app.R
 import com.kiroku.app.core.common.formatReleaseDay
 import com.kiroku.app.core.common.label
 import com.kiroku.app.core.designsystem.DetailRow
+import com.kiroku.app.core.designsystem.OpenOnWebButton
 import com.kiroku.app.core.designsystem.PagedList
 import com.kiroku.app.core.designsystem.PagedListTexts
 import com.kiroku.app.core.designsystem.ReconnectEffect
@@ -36,6 +37,7 @@ class ReleaseHistoryViewModel(
 @Composable
 fun ReleaseHistoryScreen(
     releases: LazyPagingItems<SeriesRelease>,
+    webUrl: String?,
     isOffline: Boolean,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -44,7 +46,13 @@ fun ReleaseHistoryScreen(
 
     Scaffold(
         modifier = modifier,
-        topBar = { ScreenTopBar(title = stringResource(R.string.series_history), onBack = onBack) },
+        topBar = {
+            ScreenTopBar(
+                title = stringResource(R.string.series_history),
+                onBack = onBack,
+                actions = { if (webUrl != null) OpenOnWebButton(webUrl) },
+            )
+        },
     ) { contentPadding ->
         PagedList(
             pages = releases,

@@ -47,9 +47,7 @@ class SessionAccountRepository(
     ) {
         val name = username.trim()
         val response = runner.execute { api.signIn(LoginRequestDto(username = name, password = password)) }
-        val token =
-            response.sessionToken()
-                ?: throw AppFailure(FailureKind.AUTHENTICATION, diagnosticReason = response.reason)
+        val token = response.sessionToken() ?: throw response.withoutToken()
         val session = Session(username = name, token = token)
         lock.withLock {
             store.save(session)
@@ -103,8 +101,17 @@ class SessionAccountRepository(
         return AccountState.SignedIn(session.username)
     }
 
+    // The contract does not name this field. The name comes from another open
+    // source client, Mihon, and has not been tried with a real account here.
     private fun LoginResponseDto.sessionToken(): String? {
         val value = (context as? JsonObject)?.get("session_token") as? JsonPrimitive
         return value?.contentOrNull?.trim()?.takeIf(String::isNotEmpty)
     }
+
+    // "Success" without a token means that the answer changed. Calling that a
+    // wrong password would send the user looking for a mistake of their own.
+    private fun LoginResponseDto.withoutToken(): AppFailure = AppFailure(
+        kind = if (status.equals("success", ignoreCase = true)) FailureKind.SERIALIZATION else FailureKind.AUTHENTICATION,
+        diagnosticReason = reason,
+    )
 }

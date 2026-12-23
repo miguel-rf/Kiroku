@@ -74,6 +74,18 @@ class MyListViewModelTest {
     }
 
     @Test
+    fun openingThePage_correctsTheNumberInTheListsToo() = runTest {
+        repository.savedEntry = listEntry(chapter = 9)
+        val progress = ReadingProgress(backgroundScope, account, repository)
+        val viewModel = viewModel(progress)
+
+        viewModel.load()
+        runCurrent()
+
+        assertEquals(mapOf(42L to 9), progress.chapters.value)
+    }
+
+    @Test
     fun failedChange_keepsWhatWasThere() = runTest {
         repository.savedRating = 7.0
         repository.changeBlock = { throw AppFailure(FailureKind.PERMISSION) }
@@ -104,13 +116,15 @@ class MyListViewModelTest {
 
     private fun MyListViewModel.status(): ListStatus = (uiState.value.status as SectionState.Loaded).value
 
-    private fun TestScope.viewModel(): MyListViewModel {
+    private fun TestScope.viewModel(
+        progress: ReadingProgress = ReadingProgress(backgroundScope, account, repository),
+    ): MyListViewModel {
         val viewModel =
             MyListViewModel(
                 seriesId = 42L,
                 accountRepository = account,
                 listRepository = repository,
-                progress = ReadingProgress(backgroundScope, repository),
+                progress = progress,
             )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         runCurrent()
