@@ -46,6 +46,7 @@ fun SettingsScreen(
     onShowAdultTitlesChanged: (Boolean) -> Unit,
     onChapterAlertsChanged: (Boolean) -> Unit,
     onWallpaperColorsChanged: (Boolean) -> Unit,
+    onOpenLicences: () -> Unit,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -102,7 +103,7 @@ fun SettingsScreen(
                     }
                 }
             }
-            AboutSection()
+            AboutSection(onOpenLicences = onOpenLicences)
         }
     }
 }
@@ -194,7 +195,7 @@ private fun AdultTitlesDialog(
 }
 
 @Composable
-private fun AboutSection() {
+private fun AboutSection(onOpenLicences: () -> Unit) {
     val openLink = rememberLinkOpener()
     Section(title = stringResource(R.string.settings_about)) {
         RowGroup {
@@ -216,6 +217,15 @@ private fun AboutSection() {
                     leadingIconRes = R.drawable.ic_code,
                     trailingIconRes = R.drawable.ic_open_in_new,
                     onClick = { openLink(KIROKU_CONTACT_URL) },
+                )
+            }
+            row { shapes ->
+                DetailRow(
+                    title = stringResource(R.string.licences_title),
+                    shapes = shapes,
+                    supportingText = stringResource(R.string.settings_licences_description),
+                    leadingIconRes = R.drawable.ic_licence,
+                    onClick = onOpenLicences,
                 )
             }
         }

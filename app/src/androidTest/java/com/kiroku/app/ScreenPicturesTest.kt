@@ -21,8 +21,10 @@ import androidx.compose.ui.test.LayoutDirection
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
@@ -30,6 +32,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
@@ -243,6 +246,18 @@ class ScreenPicturesTest {
     fun settings() {
         show(route = SettingsRoute)
         takeInBothThemes("settings")
+    }
+
+    @Test
+    fun licences() {
+        show(route = SettingsRoute)
+        composeRule.onNode(hasText("Licences") and hasClickAction()).performScrollTo()
+        tap("Licences")
+        take("licences")
+        composeRule
+            .onNode(hasScrollToNodeAction() and hasAnyDescendant(hasText("Software in this app")))
+            .performScrollToNode(hasText("TERMS AND CONDITIONS FOR USE", substring = true))
+        take("licences-2")
     }
 
     @Test

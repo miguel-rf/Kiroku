@@ -88,6 +88,10 @@ data object ImportRoute : NavKey
 @Serializable
 data object SettingsRoute : NavKey
 
+/** Under which terms Kiroku and the software in it may be used. */
+@Serializable
+data object LicencesRoute : NavKey
+
 /** The main screen whose tab is selected. */
 internal fun List<NavKey>.currentTab(): TopLevelRoute = filterIsInstance<TopLevelRoute>().lastOrNull() ?: DiscoverRoute
 

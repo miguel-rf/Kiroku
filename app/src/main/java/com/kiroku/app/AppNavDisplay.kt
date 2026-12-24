@@ -35,6 +35,7 @@ import com.kiroku.app.feature.credits.PublisherViewModel
 import com.kiroku.app.feature.discover.titleRes
 import com.kiroku.app.feature.history.ReleaseHistoryScreen
 import com.kiroku.app.feature.history.ReleaseHistoryViewModel
+import com.kiroku.app.feature.licences.LicencesScreen
 import com.kiroku.app.feature.lists.ImportActions
 import com.kiroku.app.feature.lists.ImportScreen
 import com.kiroku.app.feature.lists.ImportViewModel
@@ -199,9 +200,11 @@ internal fun AppNavDisplay(
                     onShowAdultTitlesChanged = container.settings::setShowAdultTitles,
                     onChapterAlertsChanged = container.settings::setChapterAlerts,
                     onWallpaperColorsChanged = container.settings::setWallpaperColors,
+                    onOpenLicences = { backStack.openOnTop(LicencesRoute) },
                     onBack = { backStack.closeIfOnTop(route) },
                 )
             }
+            entry<LicencesRoute> { route -> LicencesScreen(onBack = { backStack.closeIfOnTop(route) }) }
         },
         modifier = Modifier.fillMaxSize(),
     )
