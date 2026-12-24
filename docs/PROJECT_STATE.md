@@ -12,8 +12,8 @@ The owner asked for a new design of every screen with the skill
 [`kacigaya/material-3-skill`](https://github.com/kacigaya/material-3-skill), and for a
 review of the code with [`chrisbanes/skills`](https://github.com/chrisbanes/skills).
 As before, nothing may be built or tested on the owner's computer. Everything ran on
-GitHub-hosted runners, through pull request 3 (branch `material-3-redesign`), which
-builds on pull request 2.
+GitHub-hosted runners, through pull request 3 (branch `material-3-redesign`). It builds
+on pull request 2, which was merged into `main` on the same day.
 
 The owner made three choices: Android 7 is the oldest supported version, colours come
 from the wallpaper with a setting to turn that off, and the style is the expressive

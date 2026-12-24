@@ -203,6 +203,5 @@ jobs:
         with:
           name: screen-pictures-${{ matrix.form-factor }}
           path: app/build/outputs/connected_android_test_additional_output/**/*.png
-          # Before Android 10, Gradle does not always find a folder for them on the device.
-          if-no-files-found: ${{ matrix.api-level >= 29 && 'error' || 'warn' }}
+          if-no-files-found: error
           retention-days: 14
