@@ -1,5 +1,6 @@
 package com.kiroku.app
 
+import android.Manifest
 import android.app.UiAutomation
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -78,6 +79,17 @@ class ScreenPicturesTest {
             ?.let { File(it).apply { mkdirs() } }
 
     private var isDark by mutableStateOf(false)
+
+    // Otherwise a notice about blocked alerts would cover part of most pictures.
+    @Before
+    fun allowNotifications() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            instrumentation.uiAutomation.grantRuntimePermission(
+                instrumentation.targetContext.packageName,
+                Manifest.permission.POST_NOTIFICATIONS,
+            )
+        }
+    }
 
     @OptIn(DelicateCoilApi::class)
     @Before

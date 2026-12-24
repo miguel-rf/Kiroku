@@ -18,6 +18,17 @@ if [ "${width_dp}" -lt "${MIN_WIDTH_DP}" ] || [ "${width_dp}" -gt "${MAX_WIDTH_D
   exit 1
 fi
 
+# A status bar that never changes, so that pictures of two runs only differ where the app does.
+status_bar() {
+  adb shell am broadcast -a com.android.systemui.demo -e command "$@" > /dev/null || true
+}
+adb shell settings put global sysui_demo_allowed 1
+status_bar enter
+status_bar clock -e hhmm 1000
+status_bar battery -e level 100 -e plugged false
+status_bar network -e wifi show -e level 4 -e mobile hide
+status_bar notifications -e visible false
+
 # Before Android 10, Gradle does not always find a folder on the device for the pictures of the screens.
 set --
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -lt 29 ]; then
