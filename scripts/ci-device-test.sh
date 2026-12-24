@@ -30,7 +30,12 @@ results() {
 }
 
 # A test that hangs would only end with the time limit of the job, and nobody would know where.
-if ! timeout 20m ./gradlew connectedDebugAndroidTest "$@" --no-daemon --console=plain; then
+# All of them together take two to four minutes.
+run_tests() {
+  timeout 10m ./gradlew connectedDebugAndroidTest "$@" --no-daemon --console=plain
+}
+
+explain_failure() {
   # Gradle only says that some test failed, and keeps the reason in its report.
   echo "Failed tests:" >&2
   results -B 1 -A 25 '<failure' || true
@@ -39,7 +44,25 @@ if ! timeout 20m ./gradlew connectedDebugAndroidTest "$@" --no-daemon --console=
   adb root && adb wait-for-device || true
   adb shell 'pid=$(pidof com.kiroku.app.debug) && kill -3 $pid && sleep 5 && cat $(ls -t /data/anr/* | head -n 1)' |
     sed -n '/^"main"/,/^$/p; /^"Instr/,/^$/p' | head -n 160 || true
-  exit 1
+}
+
+# Built first, so that the limit above is only about the tests.
+./gradlew assembleDebug assembleDebugAndroidTest --no-daemon --console=plain
+
+if ! run_tests "$@"; then
+  if adb logcat -d -s TestRunner | grep -q 'started:'; then
+    explain_failure
+    exit 1
+  fi
+  # Now and then the emulator stops answering while the app is installed. That says nothing about the app.
+  echo "No test has started. Connecting to the emulator again and trying once more." >&2
+  pkill -9 java || true
+  adb kill-server
+  adb wait-for-device
+  if ! run_tests "$@"; then
+    explain_failure
+    exit 1
+  fi
 fi
 
 # Gradle does not say how many tests ran, and without any it succeeds as well.

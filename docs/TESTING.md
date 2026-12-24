@@ -45,8 +45,9 @@ three emulators (x86_64): a phone (`compact`) and a tablet (`large`) with Androi
 and a phone with Android 7 (`oldest`), the oldest version that Kiroku supports. System
 animations are disabled and every workflow action is pinned to a full
 commit SHA. Each device job ends by printing how many tests ran, or why a test failed.
-Tests that do not come to an end are stopped after 20 minutes, and the log then shows the
-last tests and what the app was doing.
+Tests that do not come to an end are stopped after ten minutes, and the log then shows the
+last tests and what the app was doing. If not even the first test has started by then, the
+emulator has stopped answering, and the job tries once more.
 
 Maven Central refuses machines that download too much, which used to end jobs before
 anything was built: "status code 429", or a plugin that "was not found". Each kind of job
