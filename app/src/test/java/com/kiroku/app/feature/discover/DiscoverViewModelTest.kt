@@ -11,6 +11,7 @@ import com.kiroku.app.test.FakeNetworkMonitor
 import com.kiroku.app.test.FakeSettingsStore
 import com.kiroku.app.test.MainDispatcherRule
 import com.kiroku.app.test.seriesSummary
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -77,6 +78,31 @@ class DiscoverViewModelTest {
 
         assertEquals(listOf(SeriesChart.MOST_READ), repository.topResultRequests.map { (spec) -> spec.chart })
         assertNull(viewModel.chart(SeriesChart.MOST_READ).error)
+    }
+
+    @Test
+    fun refresh_lastsUntilEveryVisibleChartIsLoaded() = runTest {
+        val viewModel = viewModel()
+        viewModel.onChartVisible(SeriesChart.TRENDING)
+        viewModel.onChartVisible(SeriesChart.NEWEST)
+        runCurrent()
+        repository.topResultRequests.clear()
+        val slowAnswer = CompletableDeferred<Unit>()
+        repository.refreshTopResultsBlock = { spec -> if (spec.chart == SeriesChart.NEWEST) slowAnswer.await() }
+
+        viewModel.refresh()
+        runCurrent()
+
+        assertEquals(
+            setOf(SeriesChart.TRENDING to true, SeriesChart.NEWEST to true),
+            repository.topResultRequests.map { (spec, force) -> spec.chart to force }.toSet(),
+        )
+        assertTrue(viewModel.uiState.value.isRefreshing)
+
+        slowAnswer.complete(Unit)
+        runCurrent()
+
+        assertFalse(viewModel.uiState.value.isRefreshing)
     }
 
     @Test

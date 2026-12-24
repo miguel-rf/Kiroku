@@ -1,61 +1,59 @@
 package com.kiroku.app.feature.series
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kiroku.app.R
 import com.kiroku.app.core.common.UiError
 import com.kiroku.app.core.designsystem.BackButton
+import com.kiroku.app.core.designsystem.CoverBackdrop
 import com.kiroku.app.core.designsystem.ErrorPane
 import com.kiroku.app.core.designsystem.ExpandableText
 import com.kiroku.app.core.designsystem.InlineErrorBanner
 import com.kiroku.app.core.designsystem.LoadingPane
 import com.kiroku.app.core.designsystem.MessagePane
+import com.kiroku.app.core.designsystem.NoticeBanner
 import com.kiroku.app.core.designsystem.OfflineBanner
 import com.kiroku.app.core.designsystem.OpenOnWebButton
+import com.kiroku.app.core.designsystem.PageScaffold
 import com.kiroku.app.core.designsystem.ReconnectEffect
+import com.kiroku.app.core.designsystem.RefreshBox
+import com.kiroku.app.core.designsystem.RefreshButton
 import com.kiroku.app.core.designsystem.Section
+import com.kiroku.app.core.designsystem.page
+import com.kiroku.app.core.designsystem.pagePadding
+import com.kiroku.app.core.designsystem.rememberLinkOpener
 import com.kiroku.app.core.model.ContentRestriction
 
 /** What can be done on the page of a series. */
@@ -78,7 +76,6 @@ class SeriesActions(
     val myList: MyListActions = MyListActions(),
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SeriesScreen(
     state: SeriesUiState,
@@ -88,55 +85,31 @@ fun SeriesScreen(
     extras: SeriesExtras = SeriesExtras(),
     myList: MyListUiState = MyListUiState(),
 ) {
-    val uriHandler = LocalUriHandler.current
-    // A device without a browser must not crash the app.
-    val openOnWeb: (String) -> Unit = { url -> runCatching { uriHandler.openUri(url) } }
+    val openLink = rememberLinkOpener()
     // A title that may not be shown must not leak through the app bar either.
     val visibleContent = state.content?.takeIf { state.restriction == null }
-    val webUrl = visibleContent?.webUrl
     val listState = rememberLazyListState()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val isTitleScrolledAway by remember(listState) {
         derivedStateOf { listState.isPastSeriesTitle() }
     }
+    val screenName = stringResource(R.string.series_details_title)
 
     ReconnectEffect(isOffline = state.isOffline) {
         if (state.error != null) actions.onRefresh()
         actions.onReconnected()
     }
 
-    Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+    PageScaffold(
+        modifier = modifier.semantics { paneTitle = screenName },
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text =
-                        if (visibleContent != null && isTitleScrolledAway) {
-                            visibleContent.title
-                        } else {
-                            stringResource(R.string.series_details_title)
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    if (showBackButton) BackButton(onClick = actions.onBack)
-                },
-                actions = {
-                    if (webUrl != null) OpenOnWebButton(webUrl)
-                    IconButton(
-                        onClick = actions.onRefresh,
-                        enabled = !state.isRefreshing,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Refresh,
-                            contentDescription = stringResource(R.string.action_refresh),
-                        )
-                    }
-                },
-                scrollBehavior = scrollBehavior,
+            SeriesTopBar(
+                title = visibleContent?.title.orEmpty(),
+                isTitleShown = isTitleScrolledAway,
+                isAtTop = !listState.canScrollBackward,
+                webUrl = visibleContent?.webUrl,
+                canRefresh = !state.isRefreshing,
+                onBack = actions.onBack.takeIf { showBackButton },
+                onRefresh = actions.onRefresh,
             )
         },
     ) { contentPadding ->
@@ -157,9 +130,8 @@ fun SeriesScreen(
                     myList = myList,
                     listState = listState,
                     actions = actions,
-                    onOpenOnWeb = openOnWeb,
+                    onOpenLink = openLink,
                     contentPadding = contentPadding,
-                    modifier = Modifier.fillMaxSize(),
                 )
             }
 
@@ -181,10 +153,44 @@ fun SeriesScreen(
     }
 }
 
+/** Lets the cover shine through at the top of the page, and takes over the title once that has scrolled away. */
+@Composable
+private fun SeriesTopBar(
+    title: String,
+    isTitleShown: Boolean,
+    isAtTop: Boolean,
+    webUrl: String?,
+    canRefresh: Boolean,
+    onBack: (() -> Unit)?,
+    onRefresh: () -> Unit,
+) {
+    val motion = MaterialTheme.motionScheme
+    TopAppBar(
+        title = {
+            AnimatedVisibility(
+                visible = isTitleShown,
+                enter = fadeIn(motion.defaultEffectsSpec()),
+                exit = fadeOut(motion.fastEffectsSpec()),
+            ) {
+                Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        },
+        navigationIcon = { if (onBack != null) BackButton(onClick = onBack) },
+        actions = {
+            if (webUrl != null) OpenOnWebButton(webUrl)
+            RefreshButton(onClick = onRefresh, isEnabled = canRefresh)
+        },
+        colors =
+        TopAppBarDefaults.topAppBarColors(
+            containerColor = if (isAtTop) Color.Transparent else MaterialTheme.colorScheme.page,
+        ),
+    )
+}
+
 @Composable
 fun SeriesSelectionPrompt(modifier: Modifier = Modifier) {
     MessagePane(
-        icon = Icons.AutoMirrored.Outlined.MenuBook,
+        iconRes = R.drawable.ic_book,
         titleRes = R.string.series_select_prompt,
         modifier = modifier,
     )
@@ -199,12 +205,12 @@ private fun RestrictedTitlePane(
     when (restriction) {
         ContentRestriction.ADULT_HIDDEN -> {
             MessagePane(
-                icon = Icons.Outlined.VisibilityOff,
+                iconRes = R.drawable.ic_visibility_off,
                 titleRes = R.string.series_adult_hidden_title,
                 modifier = modifier,
                 messageRes = R.string.series_adult_hidden_message,
                 action = {
-                    OutlinedButton(onClick = onOpenSettings) {
+                    OutlinedButton(onClick = onOpenSettings, shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(R.string.action_open_settings))
                     }
                 },
@@ -213,7 +219,7 @@ private fun RestrictedTitlePane(
 
         ContentRestriction.BLOCKED -> {
             MessagePane(
-                icon = Icons.Outlined.Block,
+                iconRes = R.drawable.ic_block,
                 titleRes = R.string.series_blocked_title,
                 modifier = modifier,
                 messageRes = R.string.series_blocked_message,
@@ -230,158 +236,174 @@ private fun SeriesContent(
     myList: MyListUiState,
     listState: LazyListState,
     actions: SeriesActions,
-    onOpenOnWeb: (String) -> Unit,
+    onOpenLink: (String) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    val layoutDirection = LocalLayoutDirection.current
     val failedWhileOffline = state.isOffline && state.error == UiError.OFFLINE
-    BoxWithConstraints(modifier = modifier) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val useWideHeader = maxWidth >= WIDE_HEADER_MIN_WIDTH
         // Long lines are hard to read, so large windows get wider margins.
         val sidePadding = ((maxWidth - MAX_CONTENT_WIDTH) / 2).coerceAtLeast(MIN_SIDE_PADDING)
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            state = listState,
-            contentPadding =
-            PaddingValues(
-                start = contentPadding.calculateStartPadding(layoutDirection) + sidePadding,
-                top = contentPadding.calculateTopPadding() + 12.dp,
-                end = contentPadding.calculateEndPadding(layoutDirection) + sidePadding,
-                bottom = contentPadding.calculateBottomPadding() + 32.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            if (state.isOffline) {
-                item(key = OFFLINE_KEY) {
-                    OfflineBanner(onRetry = if (failedWhileOffline) actions.onRefresh else null)
-                }
-            }
-            if (state.error != null && !failedWhileOffline) {
-                item(key = ERROR_KEY) {
-                    InlineErrorBanner(error = state.error, onAction = actions.onRefresh)
-                }
-            }
-            // Shown only once loading the rest has failed. While it is still
-            // loading, the banner would disappear again and make the page jump.
-            if (state.error != null && !content.isFullDetailCached) {
-                item(key = CACHED_SUMMARY_KEY) { CachedSummaryBanner() }
-            }
-
-            if (useWideHeader) {
-                item(key = WIDE_HEADER_KEY) { WideHeader(content, state.isFollowed, actions) }
-            } else {
-                compactHeader(content, state.isFollowed, actions)
-            }
-
-            if (myList.isSignedIn) {
-                item(key = "my-list") {
-                    MyListSection(
-                        state = myList,
-                        latestChapter = content.latestChapter,
-                        actions = actions.myList,
-                    )
-                }
-            }
-            content.description?.let { description ->
-                item(key = "description") {
-                    Section(title = stringResource(R.string.series_description)) {
-                        ExpandableText(text = description)
-                    }
-                }
-            }
-            item(key = "official-sources") {
-                OfficialSourcesSection(
-                    state = extras.officialSources,
-                    onLoad = actions.onOfficialSourcesNeeded,
-                    onOpenOnWeb = onOpenOnWeb,
-                )
-            }
-            if (content.hasInformation) {
-                item(key = "information") { InformationSection(content) }
-            }
-            item(key = "more") {
-                MoreSection(
-                    onHistoryOpened = actions.onHistoryOpened,
-                    onReviewsOpened = actions.onReviewsOpened,
-                )
-            }
-            content.popularity?.let { popularity ->
-                item(key = "popularity") { PopularitySection(popularity) }
-            }
-            if (content.rating != null) {
-                item(key = "score-votes") {
-                    ScoreVotesSection(state = extras.scoreVotes, onLoad = actions.onScoreVotesNeeded)
-                }
-            }
-            if (content.relatedSeries.isNotEmpty()) {
-                item(key = "related") {
-                    RelatedSeriesSection(content.relatedSeries, onSeriesSelected = actions.onSeriesSelected)
-                }
-            }
-            if (content.recommendations.isNotEmpty()) {
-                item(key = "recommendations") {
-                    RecommendationsSection(content.recommendations, onSeriesSelected = actions.onSeriesSelected)
-                }
-            }
-            contributorSections(content, onAuthorSelected = actions.onAuthorSelected)
-            if (content.publishers.isNotEmpty()) {
-                item(key = "publishers") {
-                    PublishersSection(content.publishers, onPublisherSelected = actions.onPublisherSelected)
-                }
-            }
-            if (content.magazines.isNotEmpty()) {
-                item(key = "magazines") {
-                    MagazinesSection(content.magazines, onMagazineSelected = actions.onMagazineSelected)
-                }
-            }
-            if (content.categories.isNotEmpty()) {
-                item(key = "categories") {
-                    CategoriesSection(content.categories, onTagSelected = actions.onTagSelected)
-                }
-            }
-            if (content.alternativeTitles.isNotEmpty()) {
-                item(key = "alternative-titles") { AlternativeTitlesSection(content.alternativeTitles) }
-            }
-            item(key = "source") {
-                SourceSection(
-                    title = content.title,
-                    webUrl = content.webUrl,
-                    onOpenOnWeb = onOpenOnWeb,
-                )
-            }
-        }
-
-        // Pinned under the app bar so a background refresh never shifts the
-        // content the user is reading.
-        if (state.isRefreshing) {
-            LinearProgressIndicator(
+        // The title below the cover has to be visible at first sight, also on a phone in landscape.
+        val coverHeight = (maxHeight / 2).coerceIn(MIN_COVER_HEIGHT, MAX_COVER_HEIGHT)
+        if (content.coverUrl != null) {
+            CoverBackdrop(
+                url = content.coverUrl,
                 modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(top = contentPadding.calculateTopPadding())
-                    .align(Alignment.TopCenter)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
+                    .height(coverHeight + BACKDROP_MARGIN)
+                    // Moves and fades with the cover in front of it. Read while
+                    // drawing, so scrolling does not compose the page again.
+                    .graphicsLayer {
+                        val coverOffset = listState.coverOffset()
+                        translationY = coverOffset ?: 0f
+                        alpha = if (coverOffset == null) 0f else (1f + 2f * coverOffset / size.height).coerceAtLeast(0f)
+                    },
             )
+        }
+        RefreshBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = actions.onRefresh,
+            // Only the backdrop goes behind the bar. Anything else there could
+            // be reached with a keyboard or screen reader without being seen.
+            modifier = Modifier.fillMaxSize().padding(contentPadding),
+        ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                state = listState,
+                contentPadding = pagePadding(sides = 0.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                if (state.isOffline) {
+                    part(OFFLINE_KEY, sidePadding) {
+                        OfflineBanner(onRetry = if (failedWhileOffline) actions.onRefresh else null)
+                    }
+                }
+                if (state.error != null && !failedWhileOffline) {
+                    part(ERROR_KEY, sidePadding) {
+                        InlineErrorBanner(error = state.error, onAction = actions.onRefresh)
+                    }
+                }
+                // Shown only once loading the rest has failed. While it is still
+                // loading, the banner would disappear again and make the page jump.
+                if (state.error != null && !content.isFullDetailCached) {
+                    part(CACHED_SUMMARY_KEY, sidePadding) { NoticeBanner(stringResource(R.string.cached_summary_banner)) }
+                }
+
+                if (useWideHeader) {
+                    part(WIDE_HEADER_KEY, sidePadding) {
+                        WideHeader(content, state.isFollowed, actions, coverHeight)
+                    }
+                } else {
+                    compactHeader(content, state.isFollowed, actions, coverHeight, sidePadding)
+                }
+                seriesDetails(
+                    content = content,
+                    extras = extras,
+                    myList = myList,
+                    actions = actions,
+                    sidePadding = sidePadding,
+                    onOpenLink = onOpenLink,
+                )
+            }
         }
     }
 }
 
-@Composable
-private fun CachedSummaryBanner() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors =
-        CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-        ),
-    ) {
-        Text(
-            text = stringResource(R.string.cached_summary_banner),
-            modifier = Modifier.padding(16.dp),
-            style = MaterialTheme.typography.bodyMedium,
+/** Everything below the header. */
+private fun LazyListScope.seriesDetails(
+    content: SeriesDetailsUiModel,
+    extras: SeriesExtras,
+    myList: MyListUiState,
+    actions: SeriesActions,
+    sidePadding: Dp,
+    onOpenLink: (String) -> Unit,
+) {
+    if (myList.isSignedIn) {
+        part("my-list", sidePadding) {
+            MyListSection(
+                state = myList,
+                latestChapter = content.latestChapter,
+                actions = actions.myList,
+            )
+        }
+    }
+    content.description?.let { description ->
+        part("description", sidePadding) {
+            Section(title = stringResource(R.string.series_description)) { ExpandableText(text = description) }
+        }
+    }
+    part("official-sources", sidePadding) {
+        OfficialSourcesSection(
+            state = extras.officialSources,
+            onLoad = actions.onOfficialSourcesNeeded,
+            onOpenLink = onOpenLink,
         )
+    }
+    if (content.hasInformation) {
+        part("information", sidePadding) { InformationSection(content) }
+    }
+    part("more", sidePadding) {
+        MoreSection(
+            onHistoryOpened = actions.onHistoryOpened,
+            onReviewsOpened = actions.onReviewsOpened,
+        )
+    }
+    content.popularity?.let { popularity ->
+        part("popularity", sidePadding) { PopularitySection(popularity) }
+    }
+    if (content.rating != null) {
+        part("score-votes", sidePadding) {
+            ScoreVotesSection(state = extras.scoreVotes, onLoad = actions.onScoreVotesNeeded)
+        }
+    }
+    if (content.relatedSeries.isNotEmpty()) {
+        part("related", sidePadding) {
+            RelatedSeriesSection(content.relatedSeries, onSeriesSelected = actions.onSeriesSelected)
+        }
+    }
+    if (content.recommendations.isNotEmpty()) {
+        // The covers scroll up to the edge of the page, so this part keeps its own distance.
+        item(key = "recommendations") {
+            RecommendationsSection(
+                recommendations = content.recommendations,
+                sidePadding = sidePadding,
+                onSeriesSelected = actions.onSeriesSelected,
+            )
+        }
+    }
+    contributorSections(content, sidePadding, onAuthorSelected = actions.onAuthorSelected)
+    if (content.publishers.isNotEmpty()) {
+        part("publishers", sidePadding) {
+            PublishersSection(content.publishers, onPublisherSelected = actions.onPublisherSelected)
+        }
+    }
+    if (content.magazines.isNotEmpty()) {
+        part("magazines", sidePadding) {
+            MagazinesSection(content.magazines, onMagazineSelected = actions.onMagazineSelected)
+        }
+    }
+    if (content.categories.isNotEmpty()) {
+        part("categories", sidePadding) {
+            CategoriesSection(content.categories, onTagSelected = actions.onTagSelected)
+        }
+    }
+    if (content.alternativeTitles.isNotEmpty()) {
+        part("alternative-titles", sidePadding) { AlternativeTitlesSection(content.alternativeTitles) }
+    }
+    part("source", sidePadding) { SourceSection(webUrl = content.webUrl, onOpenLink = onOpenLink) }
+}
+
+/** Adds a part of the page that keeps [sidePadding] to its sides. */
+internal fun LazyListScope.part(
+    key: String,
+    sidePadding: Dp,
+    content: @Composable () -> Unit,
+) {
+    item(key = key) {
+        Box(modifier = Modifier.padding(horizontal = sidePadding)) { content() }
     }
 }
 
@@ -391,6 +413,13 @@ private fun LazyListState.isPastSeriesTitle(): Boolean {
     return firstVisible != null && firstVisible.key !in KEYS_THROUGH_TITLE
 }
 
+/** How far the cover has moved up behind the bar, as a negative number, or null once it is out of sight. */
+private fun LazyListState.coverOffset(): Float? = layoutInfo.visibleItemsInfo
+    .firstOrNull { it.key == COVER_KEY || it.key == WIDE_HEADER_KEY }
+    ?.offset
+    ?.coerceAtMost(0)
+    ?.toFloat()
+
 private const val OFFLINE_KEY = "offline"
 private const val ERROR_KEY = "error"
 private const val CACHED_SUMMARY_KEY = "cached-summary"
@@ -398,6 +427,11 @@ private const val WIDE_HEADER_KEY = "wide-header"
 private val KEYS_THROUGH_TITLE: Set<Any> =
     setOf(OFFLINE_KEY, ERROR_KEY, CACHED_SUMMARY_KEY, COVER_KEY, TITLE_KEY, WIDE_HEADER_KEY)
 
-private val MIN_SIDE_PADDING = 20.dp
+private val MIN_SIDE_PADDING = 16.dp
 private val MAX_CONTENT_WIDTH = 720.dp
 private val WIDE_HEADER_MIN_WIDTH = 560.dp
+private val MIN_COVER_HEIGHT = 160.dp
+private val MAX_COVER_HEIGHT = 325.dp
+
+// Room for the bar above the cover, and for the colours to fade out below it.
+private val BACKDROP_MARGIN = 156.dp

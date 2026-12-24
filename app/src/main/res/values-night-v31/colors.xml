@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Close to the page colour that the app takes from the wallpaper. -->
+    <color name="window_background">@android:color/system_neutral2_900</color>
+</resources>

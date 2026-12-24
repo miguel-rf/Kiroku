@@ -1,6 +1,5 @@
 package com.kiroku.app
 
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -14,6 +13,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.kiroku.app.alerts.openNotificationSettings
 import com.kiroku.app.alerts.rememberAreNotificationsAllowed
+import com.kiroku.app.core.designsystem.rememberPageScrollState
 import com.kiroku.app.feature.discover.DiscoverActions
 import com.kiroku.app.feature.discover.DiscoverScreen
 import com.kiroku.app.feature.discover.DiscoverViewModel
@@ -26,54 +26,56 @@ import com.kiroku.app.feature.lists.ListsViewModel
 import com.kiroku.app.feature.search.SearchScreen
 import com.kiroku.app.feature.search.SearchViewModel
 
+/** A main screen, with the way back to its top. */
+internal class TabScreen(
+    val scrollToTop: suspend () -> Unit,
+    val content: @Composable () -> Unit,
+)
+
 /**
  * The main screens. Each one is either the list pane or a navigation
  * destination, so they are declared once and placed where the layout needs them.
  * Their state is held here, above that choice, so rotating keeps the position.
  */
 @Composable
-internal fun rememberTabScreen(
+internal fun rememberTabScreens(
     container: AppContainer,
     followingViewModel: FollowingViewModel,
     selectedSeriesId: Long?,
     onOpen: (NavKey) -> Unit,
-): @Composable (TopLevelRoute) -> Unit {
-    val discover = rememberDiscoverTab(container, onOpen)
-    val search = rememberSearchTab(container, selectedSeriesId, onOpen)
-    val following = rememberFollowingTab(container, followingViewModel, selectedSeriesId, onOpen)
-    val lists = rememberListsTab(container, selectedSeriesId, onOpen)
-    return { tab ->
-        when (tab) {
-            DiscoverRoute -> discover()
-            SearchRoute -> search()
-            FollowingRoute -> following()
-            ListsRoute -> lists()
-        }
-    }
-}
+): Map<TopLevelRoute, TabScreen> = mapOf(
+    DiscoverRoute to rememberDiscoverTab(container, onOpen),
+    SearchRoute to rememberSearchTab(container, selectedSeriesId, onOpen),
+    FollowingRoute to rememberFollowingTab(container, followingViewModel, selectedSeriesId, onOpen),
+    ListsRoute to rememberListsTab(container, selectedSeriesId, onOpen),
+)
 
 @Composable
 private fun rememberDiscoverTab(
     container: AppContainer,
     onOpen: (NavKey) -> Unit,
-): @Composable () -> Unit {
+): TabScreen {
     val discoverViewModel: DiscoverViewModel = viewModel(factory = remember(container) { discoverFactory(container) })
-    val listState = rememberLazyListState()
+    val scrollState = rememberPageScrollState()
+    // Remembered here and in the other tabs: with a new object each time, all
+    // that is on screen would be composed again whenever something is opened.
     val actions =
-        DiscoverActions(
-            onChartVisible = discoverViewModel::onChartVisible,
-            onChartOpened = { chart -> onOpen(BrowseRoute(chart = chart)) },
-            onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
-            onGenreSelected = { genre -> onOpen(BrowseRoute(genre = genre)) },
-            onYearSelected = { year -> onOpen(BrowseRoute(year = year)) },
-            onTagTextChanged = discoverViewModel::updateTagText,
-            onTagRetry = discoverViewModel::retryTags,
-            onTagSelected = { tag -> onOpen(BrowseRoute(tag = tag)) },
-            onRefresh = discoverViewModel::refresh,
-            onReconnected = discoverViewModel::retryFailed,
-            onOpenSettings = { onOpen(SettingsRoute) },
-        )
-    return {
+        remember(discoverViewModel, onOpen) {
+            DiscoverActions(
+                onChartVisible = discoverViewModel::onChartVisible,
+                onChartOpened = { chart -> onOpen(BrowseRoute(chart = chart)) },
+                onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
+                onGenreSelected = { genre -> onOpen(BrowseRoute(genre = genre)) },
+                onYearSelected = { year -> onOpen(BrowseRoute(year = year)) },
+                onTagTextChanged = discoverViewModel::updateTagText,
+                onTagRetry = discoverViewModel::retryTags,
+                onTagSelected = { tag -> onOpen(BrowseRoute(tag = tag)) },
+                onRefresh = discoverViewModel::refresh,
+                onReconnected = discoverViewModel::retryFailed,
+                onOpenSettings = { onOpen(SettingsRoute) },
+            )
+        }
+    return TabScreen(scrollToTop = scrollState::scrollToTop) {
         val state by discoverViewModel.uiState.collectAsStateWithLifecycle()
         val tagSuggestions by discoverViewModel.tagSuggestions.collectAsStateWithLifecycle()
         DiscoverScreen(
@@ -81,7 +83,7 @@ private fun rememberDiscoverTab(
             tagText = discoverViewModel.tagText,
             tagSuggestions = tagSuggestions,
             actions = actions,
-            listState = listState,
+            scrollState = scrollState,
         )
     }
 }
@@ -91,7 +93,7 @@ private fun rememberSearchTab(
     container: AppContainer,
     selectedSeriesId: Long?,
     onOpen: (NavKey) -> Unit,
-): @Composable () -> Unit {
+): TabScreen {
     val factory =
         remember(container) {
             SearchViewModel.Factory(
@@ -105,8 +107,8 @@ private fun rememberSearchTab(
     val resultStream by searchViewModel.searchResults.collectAsStateWithLifecycle()
     val results = resultStream.pages.collectAsLazyPagingItems()
     // Keyed by the search, so a new one starts at the top.
-    val listState = key(resultStream.spec.cacheKey) { rememberLazyListState() }
-    return {
+    val scrollState = key(resultStream.spec.cacheKey) { rememberPageScrollState() }
+    return TabScreen(scrollToTop = scrollState::scrollToTop) {
         SearchScreen(
             state = state.copy(query = searchViewModel.queryText),
             results = results,
@@ -128,7 +130,7 @@ private fun rememberSearchTab(
             onGenreToggled = searchViewModel::toggleGenre,
             onYearSelected = searchViewModel::selectYear,
             onOpenSettings = { onOpen(SettingsRoute) },
-            listState = listState,
+            listState = scrollState.list,
         )
     }
 }
@@ -139,27 +141,30 @@ private fun rememberFollowingTab(
     followingViewModel: FollowingViewModel,
     selectedSeriesId: Long?,
     onOpen: (NavKey) -> Unit,
-): @Composable () -> Unit {
-    val listState = rememberLazyListState()
-    return {
+): TabScreen {
+    val scrollState = rememberPageScrollState()
+    return TabScreen(scrollToTop = scrollState::scrollToTop) {
         val context = LocalContext.current
         val state by followingViewModel.uiState.collectAsStateWithLifecycle()
         val settings by container.settings.current.collectAsStateWithLifecycle()
         val areNotificationsAllowed = rememberAreNotificationsAllowed()
+        val actions =
+            remember(context, followingViewModel, onOpen) {
+                FollowingActions(
+                    onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
+                    onRefresh = followingViewModel::refresh,
+                    onReconnected = followingViewModel::retryFailed,
+                    onMarkAllSeen = followingViewModel::markAllSeen,
+                    onOpenSettings = { onOpen(SettingsRoute) },
+                    onOpenNotificationSettings = { context.openNotificationSettings() },
+                )
+            }
         FollowingScreen(
             state = state,
             areAlertsBlocked = settings.chapterAlerts && !areNotificationsAllowed,
             selectedSeriesId = selectedSeriesId,
-            actions =
-            FollowingActions(
-                onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
-                onRefresh = followingViewModel::refresh,
-                onReconnected = followingViewModel::retryFailed,
-                onMarkAllSeen = followingViewModel::markAllSeen,
-                onOpenSettings = { onOpen(SettingsRoute) },
-                onOpenNotificationSettings = { context.openNotificationSettings() },
-            ),
-            listState = listState,
+            actions = actions,
+            scrollState = scrollState,
         )
     }
 }
@@ -169,30 +174,34 @@ private fun rememberListsTab(
     container: AppContainer,
     selectedSeriesId: Long?,
     onOpen: (NavKey) -> Unit,
-): @Composable () -> Unit {
+): TabScreen {
     val listsViewModel: ListsViewModel = viewModel(factory = remember(container) { listsFactory(container) })
-    return {
+    val scrollState = rememberPageScrollState()
+    return TabScreen(scrollToTop = scrollState::scrollToTop) {
         // Collected here and not above, so nothing asks for the account before
         // the tab is opened.
         val state by listsViewModel.uiState.collectAsStateWithLifecycle()
         val entries = listsViewModel.entries.collectAsLazyPagingItems()
+        val actions =
+            remember(listsViewModel, onOpen) {
+                ListsActions(
+                    onSignIn = { onOpen(SignInRoute) },
+                    onListSelected = listsViewModel::selectList,
+                    onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
+                    onChapterChanged = listsViewModel::setChapter,
+                    onRefresh = listsViewModel::reload,
+                    onReconnected = listsViewModel::retryFailed,
+                    onImport = { onOpen(ImportRoute) },
+                    onDismissError = listsViewModel::dismissError,
+                    onOpenSettings = { onOpen(SettingsRoute) },
+                )
+            }
         ListsScreen(
             state = state,
             entries = entries,
             selectedSeriesId = selectedSeriesId,
-            actions =
-            ListsActions(
-                onSignIn = { onOpen(SignInRoute) },
-                onSignOut = listsViewModel::signOut,
-                onListSelected = listsViewModel::selectList,
-                onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
-                onChapterChanged = listsViewModel::setChapter,
-                onRefresh = listsViewModel::reload,
-                onReconnected = listsViewModel::retryFailed,
-                onImport = { onOpen(ImportRoute) },
-                onDismissError = listsViewModel::dismissError,
-                onOpenSettings = { onOpen(SettingsRoute) },
-            ),
+            actions = actions,
+            scrollState = scrollState,
         )
     }
 }

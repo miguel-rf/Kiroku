@@ -61,11 +61,12 @@ internal fun AppNavDisplay(
     backStack: NavBackStack<NavKey>,
     container: AppContainer,
     isListDetail: Boolean,
-    tabScreen: @Composable (TopLevelRoute) -> Unit,
+    tabScreens: Map<TopLevelRoute, TabScreen>,
     onBack: () -> Unit,
 ) {
-    // Next to a list, Back is only useful when it leads to another screen in this pane.
-    fun showsBack(route: NavKey): Boolean = !isListDetail || backStack.hasScreenBelow(route)
+    // Next to a list, Back is only useful when it leads to another screen in
+    // this pane. Discover is no list: it takes the whole window back.
+    fun showsBack(route: NavKey): Boolean = !isListDetail || backStack.hasScreenBelow(route) || backStack.currentTab() == DiscoverRoute
 
     fun backAction(route: NavKey): (() -> Unit)? = if (showsBack(route)) {
         { backStack.closeIfOnTop(route) }
@@ -77,7 +78,7 @@ internal fun AppNavDisplay(
         if (isListDetail) {
             SeriesSelectionPrompt(modifier = Modifier.fillMaxSize())
         } else {
-            tabScreen(tab)
+            tabScreens.getValue(tab).content()
         }
     }
 
@@ -89,12 +90,15 @@ internal fun AppNavDisplay(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
         ),
+        transitionSpec = ScreenTransitions.forward,
+        popTransitionSpec = ScreenTransitions.backward,
+        predictivePopTransitionSpec = { ScreenTransitions.backward(this) },
         entryProvider =
         entryProvider {
-            entry<DiscoverRoute> { route -> tabEntry(route) }
-            entry<SearchRoute> { route -> tabEntry(route) }
-            entry<FollowingRoute> { route -> tabEntry(route) }
-            entry<ListsRoute> { route -> tabEntry(route) }
+            entry<DiscoverRoute>(metadata = ScreenTransitions.betweenTabs) { route -> tabEntry(route) }
+            entry<SearchRoute>(metadata = ScreenTransitions.betweenTabs) { route -> tabEntry(route) }
+            entry<FollowingRoute>(metadata = ScreenTransitions.betweenTabs) { route -> tabEntry(route) }
+            entry<ListsRoute>(metadata = ScreenTransitions.betweenTabs) { route -> tabEntry(route) }
             entry<SeriesRoute> { route ->
                 SeriesEntry(
                     route = route,
@@ -194,6 +198,7 @@ internal fun AppNavDisplay(
                     onSignOut = { scope.launch { container.accountRepository.signOut() } },
                     onShowAdultTitlesChanged = container.settings::setShowAdultTitles,
                     onChapterAlertsChanged = container.settings::setChapterAlerts,
+                    onWallpaperColorsChanged = container.settings::setWallpaperColors,
                     onBack = { backStack.closeIfOnTop(route) },
                 )
             }
@@ -258,45 +263,53 @@ private fun SeriesEntry(
     val myListViewModel: MyListViewModel =
         viewModel(factory = remember(route, container) { myListFactory(route, container) })
     val myList by myListViewModel.uiState.collectAsStateWithLifecycle()
+    // Remembered, so a part of the page that has finished loading does not make
+    // all the others compose again.
+    val actions =
+        remember(route, container, seriesViewModel, extrasViewModel, myListViewModel, requestNotifications, onBack, onOpen) {
+            // Asked for on the tap, because the address only comes with the details.
+            fun webUrl(): String? = seriesViewModel.uiState.value.content?.webUrl
+
+            SeriesActions(
+                onBack = onBack,
+                onRefresh = seriesViewModel::refresh,
+                onOpenSettings = { onOpen(SettingsRoute) },
+                onGenreSelected = { genre -> onOpen(BrowseRoute(genre = genre)) },
+                onTagSelected = { tag -> onOpen(BrowseRoute(tag = tag)) },
+                onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
+                onAuthorSelected = { person ->
+                    person.id?.let { id -> onOpen(AuthorRoute(id, person.name, person.webUrl)) }
+                },
+                onPublisherSelected = { publisher ->
+                    publisher.id?.let { id -> onOpen(PublisherRoute(id, publisher.name, publisher.webUrl)) }
+                },
+                onMagazineSelected = { magazine -> onOpen(BrowseRoute(magazine = magazine)) },
+                onFollowChanged = { isFollowed ->
+                    seriesViewModel.setFollowed(isFollowed)
+                    if (isFollowed && container.settings.current.value.chapterAlerts) requestNotifications()
+                },
+                onOfficialSourcesNeeded = extrasViewModel::loadOfficialSources,
+                onScoreVotesNeeded = extrasViewModel::loadScoreVotes,
+                onHistoryOpened = { onOpen(ReleaseHistoryRoute(route.seriesId, webUrl())) },
+                onReviewsOpened = { onOpen(ReviewsRoute(route.seriesId, webUrl())) },
+                onReconnected = {
+                    extrasViewModel.retryFailed()
+                    myListViewModel.retryFailed()
+                },
+                myList =
+                MyListActions(
+                    onLoad = myListViewModel::load,
+                    onListSelected = myListViewModel::moveTo,
+                    onRemove = myListViewModel::removeFromList,
+                    onChapterChanged = myListViewModel::setChapter,
+                    onRatingChanged = myListViewModel::setRating,
+                    onDismissError = myListViewModel::dismissError,
+                ),
+            )
+        }
     SeriesScreen(
         state = state,
-        actions =
-        SeriesActions(
-            onBack = onBack,
-            onRefresh = seriesViewModel::refresh,
-            onOpenSettings = { onOpen(SettingsRoute) },
-            onGenreSelected = { genre -> onOpen(BrowseRoute(genre = genre)) },
-            onTagSelected = { tag -> onOpen(BrowseRoute(tag = tag)) },
-            onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
-            onAuthorSelected = { person ->
-                person.id?.let { id -> onOpen(AuthorRoute(id, person.name, person.webUrl)) }
-            },
-            onPublisherSelected = { publisher ->
-                publisher.id?.let { id -> onOpen(PublisherRoute(id, publisher.name, publisher.webUrl)) }
-            },
-            onMagazineSelected = { magazine -> onOpen(BrowseRoute(magazine = magazine)) },
-            onFollowChanged = { isFollowed ->
-                seriesViewModel.setFollowed(isFollowed)
-                if (isFollowed && container.settings.current.value.chapterAlerts) requestNotifications()
-            },
-            onOfficialSourcesNeeded = extrasViewModel::loadOfficialSources,
-            onScoreVotesNeeded = extrasViewModel::loadScoreVotes,
-            onHistoryOpened = { onOpen(ReleaseHistoryRoute(route.seriesId, state.content?.webUrl)) },
-            onReviewsOpened = { onOpen(ReviewsRoute(route.seriesId, state.content?.webUrl)) },
-            onReconnected = {
-                extrasViewModel.retryFailed()
-                myListViewModel.retryFailed()
-            },
-            myList =
-            MyListActions(
-                onLoad = myListViewModel::load,
-                onListSelected = myListViewModel::moveTo,
-                onRemove = myListViewModel::removeFromList,
-                onChapterChanged = myListViewModel::setChapter,
-                onRatingChanged = myListViewModel::setRating,
-                onDismissError = myListViewModel::dismissError,
-            ),
-        ),
+        actions = actions,
         showBackButton = showBackButton,
         extras = extras,
         myList = myList,

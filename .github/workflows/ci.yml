@@ -39,15 +39,27 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@3f131e8634966bd73d06cc69884922b02e6faf92 # v6.2.0
         with:
-          cache-provider: basic
+          cache-disabled: true
+
+      # Maven Central refuses machines that download everything again each time. The
+      # jobs need different libraries, so each kind of job keeps its own.
+      - name: Reuse the libraries of earlier runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+            ~/.m2/repository
+          key: libraries-${{ github.job }}-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: libraries-${{ github.job }}-
 
       - name: Install Android SDK packages
         run: |
           test -x "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
           "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --sdk_root="${ANDROID_HOME}" \
             "platform-tools" \
-            "platforms;android-36" \
-            "build-tools;35.0.0"
+            "platforms;android-37.1" \
+            "build-tools;36.0.0"
 
       # Built and published before the gate so a formatting, lint, or test
       # failure still leaves an installable build for manual checking. The gate
@@ -101,13 +113,25 @@ jobs:
       matrix:
         include:
           - form-factor: compact
+            api-level: 36
+            target: google_apis
             profile: pixel_2
             min_width_dp: 0
             max_width_dp: 599
           - form-factor: large
+            api-level: 36
+            target: google_apis
             profile: pixel_tablet
             min_width_dp: 600
             max_width_dp: 10000
+          # The oldest Android version that Kiroku supports (minSdk). Its image with
+          # Google's apps is no use: they crash and put a dialog over the tests.
+          - form-factor: oldest
+            api-level: 24
+            target: default
+            profile: pixel_2
+            min_width_dp: 0
+            max_width_dp: 599
 
     steps:
       - name: Check out repository
@@ -124,15 +148,27 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@3f131e8634966bd73d06cc69884922b02e6faf92 # v6.2.0
         with:
-          cache-provider: basic
+          cache-disabled: true
+
+      # Maven Central refuses machines that download everything again each time. The
+      # jobs need different libraries, so each kind of job keeps its own.
+      - name: Reuse the libraries of earlier runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+            ~/.m2/repository
+          key: libraries-${{ github.job }}-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: libraries-${{ github.job }}-
 
       - name: Install Android build packages
         run: |
           test -x "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
           "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --sdk_root="${ANDROID_HOME}" \
             "platform-tools" \
-            "platforms;android-36" \
-            "build-tools;35.0.0"
+            "platforms;android-37.1" \
+            "build-tools;36.0.0"
           echo "${ANDROID_HOME}/cmdline-tools/latest/bin" >> "${GITHUB_PATH}"
           echo "${ANDROID_HOME}/platform-tools" >> "${GITHUB_PATH}"
 
@@ -150,8 +186,8 @@ jobs:
           MIN_WIDTH_DP: ${{ matrix.min_width_dp }}
           MAX_WIDTH_DP: ${{ matrix.max_width_dp }}
         with:
-          api-level: 36
-          target: google_apis
+          api-level: ${{ matrix.api-level }}
+          target: ${{ matrix.target }}
           arch: x86_64
           profile: ${{ matrix.profile }}
           emulator-options: >-
@@ -159,3 +195,13 @@ jobs:
             -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
           script: sh scripts/ci-device-test.sh
+
+      # What ScreenPicturesTest saw, to judge the design without a device.
+      - name: Upload pictures of the screens
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screen-pictures-${{ matrix.form-factor }}
+          path: app/build/outputs/connected_android_test_additional_output/**/*.png
+          if-no-files-found: error
+          retention-days: 14

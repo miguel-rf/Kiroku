@@ -22,6 +22,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -80,7 +81,7 @@ class ListsViewModelTest {
     }
 
     @Test
-    fun reload_readsTheNamesAndTheOpenListAgain() = runTest {
+    fun reload_readsTheOpenListAgainAndKeepsTheOldNamesUntilThen() = runTest {
         repository.listsBlock = {
             delay(100L)
             listOf(ReadingList(0L, "Reading"))
@@ -90,9 +91,28 @@ class ListsViewModelTest {
         runCurrent()
 
         viewModel.reload()
+        runCurrent()
+        assertTrue(viewModel.uiState.value.isReloading)
+        assertEquals(SectionState.Loaded(listOf(ReadingList(0L, "Reading"))), viewModel.uiState.value.lists)
         advanceTimeBy(101L)
         runCurrent()
 
+        assertFalse(viewModel.uiState.value.isReloading)
+        assertEquals(listOf("lists", "entries 0", "lists again", "entries 0"), repository.requests)
+    }
+
+    @Test
+    fun reload_thatFailsKeepsTheListsAndAsksForTheOpenOneAgain() = runTest {
+        val viewModel = viewModel()
+        val shown = viewModel.uiState.value.lists
+        assertTrue(shown is SectionState.Loaded)
+        repository.listsBlock = { throw AppFailure(FailureKind.OFFLINE) }
+
+        viewModel.reload()
+        runCurrent()
+
+        assertEquals(shown, viewModel.uiState.value.lists)
+        assertFalse(viewModel.uiState.value.isReloading)
         assertEquals(listOf("lists", "entries 0", "lists again", "entries 0"), repository.requests)
     }
 
@@ -126,9 +146,10 @@ class ListsViewModelTest {
 
     @Test
     fun signingOut_hidesTheLists() = runTest {
-        val viewModel = viewModel()
+        val account = FakeAccountRepository()
+        val viewModel = viewModel(account)
 
-        viewModel.signOut()
+        account.signOut()
         runCurrent()
 
         assertEquals(AccountState.SignedOut(), viewModel.uiState.value.account)

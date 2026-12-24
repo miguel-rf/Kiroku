@@ -10,7 +10,6 @@
     <string name="action_close">Close</string>
     <string name="action_follow">Follow</string>
     <string name="action_following">Following</string>
-    <string name="action_more">More</string>
     <string name="action_open_in_browser">Open on MangaUpdates</string>
     <string name="action_open_settings">Open settings</string>
     <string name="action_refresh">Refresh</string>
@@ -38,7 +37,7 @@
     </plurals>
 
     <string name="discover_title">Discover</string>
-    <string name="discover_see_all">See all</string>
+    <string name="discover_see_all">See all: %1$s</string>
     <string name="discover_loading">Loading series</string>
     <string name="discover_by_genre">Browse by genre</string>
     <string name="discover_by_year">Browse by year</string>
@@ -51,7 +50,7 @@
     <string name="chart_newest">Recently added</string>
 
     <string name="search_title">Search</string>
-    <string name="search_hint">Search series by title</string>
+    <string name="search_hint">Search MangaUpdates</string>
     <string name="search_clear_query">Clear search query</string>
     <string name="search_recent">Recent searches</string>
     <string name="search_clear_recent">Clear all</string>
@@ -63,7 +62,6 @@
     <string name="search_empty_title">No matching series</string>
     <string name="search_empty_message">Try a different title or remove a filter.</string>
     <string name="search_clear_filters">Clear filters</string>
-    <string name="search_selected">Selected</string>
     <string name="search_sort">Sort</string>
     <string name="search_sort_selected">Sort: %1$s</string>
     <string name="search_sort_default">Default order</string>
@@ -84,21 +82,29 @@
         <item quantity="one">%1$d genre</item>
         <item quantity="other">%1$d genres</item>
     </plurals>
+    <string name="filter_genres_title">Genres</string>
+    <string name="filter_genres_hint">Series have to match every genre you choose.</string>
+    <string name="filter_genres_done">Show results</string>
     <string name="filter_year">Year</string>
     <string name="filter_year_any">Any year</string>
 
     <string name="following_title">Following</string>
     <string name="following_empty_title">Follow a series</string>
     <string name="following_empty_message">Open a series and tap Follow. New chapters then appear here, and you can get an alert. No account is needed.</string>
+    <string name="following_updated">New chapters</string>
+    <string name="following_up_to_date">Up to date</string>
     <string name="following_mark_all_seen">Mark all as read</string>
     <string name="following_check_now">Check for new chapters</string>
     <string name="following_no_releases">No new chapters yet</string>
     <string name="following_last_check">Last checked: %1$s</string>
-    <string name="following_alerts_blocked">Notifications are turned off</string>
-    <string name="following_alerts_blocked_action">Allow them to get new chapter alerts</string>
+    <string name="following_alerts_blocked">Notifications are off, so you get no alerts for new chapters.</string>
     <plurals name="following_new_releases">
         <item quantity="one">%1$d new chapter</item>
         <item quantity="other">%1$d new chapters</item>
+    </plurals>
+    <plurals name="following_new_count">
+        <item quantity="one">%1$d new</item>
+        <item quantity="other">%1$d new</item>
     </plurals>
     <string name="release_volume_and_chapter">Volume %1$s, chapter %2$s</string>
     <string name="release_volume">Volume %1$s</string>
@@ -240,6 +246,7 @@
     <string name="sign_in_register">Create an account on the website</string>
 
     <string name="lists_title">My lists</string>
+    <string name="lists_account">%1$s on MangaUpdates</string>
     <string name="lists_loading">Loading your lists</string>
     <string name="lists_empty">This list is empty</string>
     <string name="lists_signed_out_title">Your reading lists</string>
@@ -249,7 +256,8 @@
     <string name="lists_hidden_entry">A title that is hidden by your settings</string>
     <string name="lists_progress">Chapter %1$d</string>
     <string name="lists_progress_of">Chapter %1$d of %2$d</string>
-    <string name="lists_plus_one">+1</string>
+    <!-- The invisible mark keeps the plus in front of the 1 where the layout runs from right to left. -->
+    <string name="lists_plus_one">\u200E+1</string>
     <string name="lists_read_next">Mark chapter %1$d of %2$s as read</string>
 
     <string name="my_list_title">My list</string>
@@ -280,6 +288,9 @@
     <string name="settings_account">Account</string>
     <string name="settings_signed_in">Signed in as %1$s. Signing out here does not sign you out of the website.</string>
     <string name="settings_signed_out">Use your MangaUpdates reading lists. Everything else works without an account.</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_wallpaper_title">Wallpaper colours</string>
+    <string name="settings_wallpaper_description">Kiroku takes its colours from your wallpaper. Turn this off to use its own blue.</string>
     <string name="settings_content">Content</string>
     <string name="settings_adult_title">Show adult titles</string>
     <string name="settings_adult_description">Titles tagged Adult, Hentai, or Smut stay hidden while this is off.</string>

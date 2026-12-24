@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kiroku.app.core.common.UiError
+import com.kiroku.app.core.common.errorOf
 import com.kiroku.app.core.common.toUiError
 import com.kiroku.app.core.model.SearchSpec
 import com.kiroku.app.core.model.SeriesChart
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 
 data class ChartUiState(
@@ -42,6 +44,8 @@ data class ChartUiState(
 data class DiscoverUiState(
     val charts: List<ChartUiState> = SeriesChart.entries.map { ChartUiState(it) },
     val includesAdult: Boolean = false,
+    // Only while the user waits for a refresh, not while a row fills by itself.
+    val isRefreshing: Boolean = false,
     val isOffline: Boolean = false,
 )
 
@@ -69,6 +73,8 @@ class DiscoverViewModel(
 
     private val loadStatus = MutableStateFlow<Map<SeriesChart, LoadStatus>>(emptyMap())
     private val loadJobs = mutableMapOf<SeriesChart, Job>()
+    private val isRefreshing = MutableStateFlow(false)
+    private var refreshJob: Job? = null
 
     /** Read directly by the text field, which must get typed text back at once. */
     var tagText by mutableStateOf("")
@@ -89,7 +95,7 @@ class DiscoverViewModel(
     private val isOnline = networkMonitor.isOnline.catch { emit(true) }
 
     val uiState: StateFlow<DiscoverUiState> =
-        combine(series, loadStatus, settings.current, isOnline) { series, status, settings, online ->
+        combine(series, loadStatus, settings.current, isRefreshing, isOnline) { series, status, settings, refreshing, online ->
             DiscoverUiState(
                 charts =
                 SeriesChart.entries.map { chart ->
@@ -101,6 +107,7 @@ class DiscoverViewModel(
                     )
                 },
                 includesAdult = settings.showAdultTitles,
+                isRefreshing = refreshing,
                 isOffline = !online,
             )
         }.stateIn(
@@ -147,6 +154,14 @@ class DiscoverViewModel(
     /** Loads every ranking that was shown so far again. */
     fun refresh() {
         loadStatus.value.keys.forEach { chart -> load(chart, force = true) }
+        val loading = loadJobs.values.toList()
+        refreshJob?.cancel()
+        refreshJob =
+            viewModelScope.launch {
+                isRefreshing.value = true
+                loading.joinAll()
+                isRefreshing.value = false
+            }
     }
 
     /** Repeats the rankings that could not be loaded. */
@@ -174,15 +189,7 @@ class DiscoverViewModel(
         loadJobs[chart] =
             viewModelScope.launch {
                 setStatus(chart, LoadStatus(isLoading = true))
-                val error =
-                    try {
-                        repository.refreshTopResults(specFor(chart), force)
-                        null
-                    } catch (failure: CancellationException) {
-                        throw failure
-                    } catch (failure: Throwable) {
-                        failure.toUiError()
-                    }
+                val error = errorOf { repository.refreshTopResults(specFor(chart), force) }
                 setStatus(chart, LoadStatus(error = error))
             }
     }

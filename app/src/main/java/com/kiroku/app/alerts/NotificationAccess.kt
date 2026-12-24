@@ -1,6 +1,7 @@
 package com.kiroku.app.alerts
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -54,8 +55,11 @@ internal fun Context.openNotificationSettings() {
         } else {
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri())
         }
-    // A device without this settings page must not crash the app.
-    runCatching { startActivity(intent) }
+    try {
+        startActivity(intent)
+    } catch (failure: ActivityNotFoundException) {
+        // A device without this settings page must not crash the app.
+    }
 }
 
 private fun Context.areNotificationsAllowed(): Boolean = NotificationManagerCompat.from(this).areNotificationsEnabled()

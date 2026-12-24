@@ -1,5 +1,7 @@
 package com.kiroku.app
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -157,6 +159,8 @@ class KirokuAppJourneyTest {
         }
     }
 
+    private fun hasPaneTitle(title: String): SemanticsMatcher = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title)
+
     private fun waitForRefreshFailure() {
         composeRule.waitUntil(timeoutMillis = 5_000L) {
             isShown("Offline · showing saved content") && isShown("Try again")
@@ -192,7 +196,7 @@ class KirokuAppJourneyTest {
     }
 
     private fun assertCachedDetailsDisplayed() {
-        composeRule.onNode(hasText("Series details")).assertIsDisplayed()
+        composeRule.onNode(hasPaneTitle("Series details")).assertIsDisplayed()
         composeRule.onNode(hasText("No cover available")).assertIsDisplayed()
     }
 
@@ -235,6 +239,8 @@ class KirokuAppJourneyTest {
                 override fun setShowAdultTitles(show: Boolean) = Unit
 
                 override fun setChapterAlerts(enabled: Boolean) = Unit
+
+                override fun setWallpaperColors(enabled: Boolean) = Unit
             }
     }
 

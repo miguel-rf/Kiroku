@@ -1,9 +1,8 @@
 package com.kiroku.app.data.repository
 
 import com.kiroku.app.core.common.UiError
-import com.kiroku.app.core.common.toUiError
+import com.kiroku.app.core.common.errorOf
 import com.kiroku.app.core.model.ListEntry
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -51,17 +50,10 @@ class ReadingProgress(
         jobs[seriesId] =
             scope.launch {
                 delay(SETTLE_DELAY_MILLIS)
-                try {
-                    repository.setChapter(entry, wanted)
-                    savedChapters[seriesId] = wanted
-                    mutableError.value = null
-                } catch (failure: CancellationException) {
-                    throw failure
-                } catch (failure: Throwable) {
-                    // Showing a number that was not saved would be worse than going back.
-                    showSaved(seriesId)
-                    mutableError.value = failure.toUiError()
-                }
+                val error = errorOf { repository.setChapter(entry, wanted) }
+                // Showing a number that was not saved would be worse than going back.
+                if (error == null) savedChapters[seriesId] = wanted else showSaved(seriesId)
+                mutableError.value = error
             }
     }
 

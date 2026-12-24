@@ -327,7 +327,7 @@ compilation of instrumented tests is not a passed device test.
 ## Outcomes & Retrospective
 
 Signing in works against a local server that answers as described, and the
-encrypted store works on the emulators; PROJECT_STATE.md section 0 lists the
+encrypted store works on the emulators; PROJECT_STATE.md section 0a lists the
 hosted runs. Whether MangaUpdates answers this way was not checked, because that
 takes a real account.
 

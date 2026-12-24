@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.kiroku.app.core.common.UiError
+import com.kiroku.app.core.common.errorOf
 import com.kiroku.app.core.common.toUiError
 import com.kiroku.app.core.model.ContentRestriction
 import com.kiroku.app.core.model.contentRestriction
@@ -11,7 +12,6 @@ import com.kiroku.app.core.network.NetworkMonitor
 import com.kiroku.app.core.settings.SettingsStore
 import com.kiroku.app.data.repository.CatalogueRepository
 import com.kiroku.app.data.repository.FollowRepository
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -109,13 +109,8 @@ class SeriesViewModel(
 
     private fun launchReportingFailure(block: suspend () -> Unit) {
         viewModelScope.launch {
-            try {
-                block()
-            } catch (failure: CancellationException) {
-                throw failure
-            } catch (failure: Throwable) {
-                refreshState.update { it.copy(error = failure.toUiError()) }
-            }
+            val error = errorOf(block) ?: return@launch
+            refreshState.update { it.copy(error = error) }
         }
     }
 
@@ -124,16 +119,11 @@ class SeriesViewModel(
         refreshJob =
             viewModelScope.launch {
                 val error =
-                    try {
+                    errorOf {
                         if (!onlyIfStale || !repository.hasFreshSeries(seriesId)) {
                             refreshState.value = RefreshState(isRefreshing = true)
                             repository.refreshSeries(seriesId)
                         }
-                        null
-                    } catch (failure: CancellationException) {
-                        throw failure
-                    } catch (failure: Throwable) {
-                        failure.toUiError()
                     }
                 refreshState.value = RefreshState(error = error)
                 if (didCacheReadFail) {

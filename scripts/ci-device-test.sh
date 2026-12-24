@@ -18,4 +18,22 @@ if [ "${width_dp}" -lt "${MIN_WIDTH_DP}" ] || [ "${width_dp}" -gt "${MAX_WIDTH_D
   exit 1
 fi
 
-exec ./gradlew connectedDebugAndroidTest --no-daemon --console=plain
+# Before Android 10, Gradle does not always find a folder on the device for the pictures of the screens.
+set --
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -lt 29 ]; then
+  folder=/sdcard/Android/data/com.kiroku.app.debug/files/test_data
+  set -- "-Pandroid.testInstrumentationRunnerArguments.additionalTestOutputDir=${folder}"
+fi
+
+# A test that hangs would only end with the time limit of the job, and nobody would know where.
+if ! timeout 20m ./gradlew connectedDebugAndroidTest "$@" --no-daemon --console=plain; then
+  echo "The last tests, and what the app is doing if it still runs:" >&2
+  adb logcat -d -s TestRunner AndroidRuntime ActivityManager | tail -n 80 || true
+  adb root && adb wait-for-device || true
+  adb shell 'kill -3 $(pidof com.kiroku.app.debug) && sleep 5 && cat $(ls -t /data/anr/* | head -n 1)' |
+    sed -n '/^"main"/,/^$/p; /^"Instr/,/^$/p' | head -n 160 || true
+  exit 1
+fi
+
+# Gradle does not say how many tests ran, and without any it succeeds as well.
+find app/build -path '*androidTest-results*' -name 'TEST-*.xml' -exec grep -ho '<testsuite [^>]*' {} +

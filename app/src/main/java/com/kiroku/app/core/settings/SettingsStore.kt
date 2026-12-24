@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.update
 data class AppSettings(
     val showAdultTitles: Boolean = false,
     val chapterAlerts: Boolean = true,
+    // Off means Kiroku's own colours. Android offers the others since version 12.
+    val wallpaperColors: Boolean = true,
 )
 
 interface SettingsStore {
@@ -18,6 +20,8 @@ interface SettingsStore {
     fun setShowAdultTitles(show: Boolean)
 
     fun setChapterAlerts(enabled: Boolean)
+
+    fun setWallpaperColors(enabled: Boolean)
 }
 
 /**
@@ -34,6 +38,7 @@ class PreferencesSettingsStore(
             AppSettings(
                 showAdultTitles = preferences.getBoolean(SHOW_ADULT_TITLES, false),
                 chapterAlerts = preferences.getBoolean(CHAPTER_ALERTS, true),
+                wallpaperColors = preferences.getBoolean(WALLPAPER_COLORS, true),
             ),
         )
 
@@ -49,9 +54,15 @@ class PreferencesSettingsStore(
         state.update { it.copy(chapterAlerts = enabled) }
     }
 
+    override fun setWallpaperColors(enabled: Boolean) {
+        preferences.edit { putBoolean(WALLPAPER_COLORS, enabled) }
+        state.update { it.copy(wallpaperColors = enabled) }
+    }
+
     private companion object {
         const val FILE_NAME = "settings"
         const val SHOW_ADULT_TITLES = "show_adult_titles"
         const val CHAPTER_ALERTS = "chapter_alerts"
+        const val WALLPAPER_COLORS = "wallpaper_colors"
     }
 }

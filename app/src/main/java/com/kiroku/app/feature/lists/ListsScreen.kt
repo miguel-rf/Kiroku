@@ -1,56 +1,59 @@
 package com.kiroku.app.feature.lists
 
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material3.Button
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.kiroku.app.R
 import com.kiroku.app.core.common.SectionState
+import com.kiroku.app.core.designsystem.BarButton
+import com.kiroku.app.core.designsystem.DetailRow
 import com.kiroku.app.core.designsystem.ErrorPane
 import com.kiroku.app.core.designsystem.InlineErrorBanner
 import com.kiroku.app.core.designsystem.LoadingPane
+import com.kiroku.app.core.designsystem.MainButton
 import com.kiroku.app.core.designsystem.MessagePane
+import com.kiroku.app.core.designsystem.PAGE_PADDING
+import com.kiroku.app.core.designsystem.PageScaffold
+import com.kiroku.app.core.designsystem.PageScrollState
 import com.kiroku.app.core.designsystem.PagedList
 import com.kiroku.app.core.designsystem.PagedListTexts
 import com.kiroku.app.core.designsystem.ReconnectEffect
-import com.kiroku.app.core.designsystem.SeriesCover
+import com.kiroku.app.core.designsystem.RefreshButton
+import com.kiroku.app.core.designsystem.SeriesRow
+import com.kiroku.app.core.designsystem.SettingsButton
+import com.kiroku.app.core.designsystem.TabTopBar
+import com.kiroku.app.core.designsystem.raised
+import com.kiroku.app.core.designsystem.rememberPageScrollState
 import com.kiroku.app.core.model.ListEntry
 import com.kiroku.app.core.model.ReadingList
 import com.kiroku.app.core.model.contentRestriction
@@ -58,7 +61,6 @@ import com.kiroku.app.data.repository.AccountState
 
 class ListsActions(
     val onSignIn: () -> Unit = {},
-    val onSignOut: () -> Unit = {},
     val onListSelected: (Long) -> Unit = {},
     val onSeriesSelected: (Long) -> Unit = {},
     val onChapterChanged: (ListEntry, Int) -> Unit = { _, _ -> },
@@ -70,7 +72,6 @@ class ListsActions(
 )
 
 /** The reading lists of a MangaUpdates account, or the way to sign in to one. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ListsScreen(
     state: ListsUiState,
@@ -78,18 +79,34 @@ fun ListsScreen(
     selectedSeriesId: Long?,
     actions: ListsActions,
     modifier: Modifier = Modifier,
+    scrollState: PageScrollState = rememberPageScrollState(),
 ) {
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(scrollState.topBar)
+    val isRefreshing = state.isReloading || entries.loadState.refresh is LoadState.Loading
     ReconnectEffect(isOffline = state.isOffline) {
         actions.onReconnected()
         entries.retry()
     }
 
-    Scaffold(
+    PageScaffold(
         modifier = modifier,
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.lists_title)) },
-                actions = { ListsMenu(isSignedIn = state.account is AccountState.SignedIn, actions = actions) },
+            val account = state.account as? AccountState.SignedIn
+            TabTopBar(
+                title = stringResource(R.string.lists_title),
+                scrollBehavior = scrollBehavior,
+                subtitle = account?.let { stringResource(R.string.lists_account, it.username) },
+                actions = {
+                    if (account != null) {
+                        BarButton(
+                            iconRes = R.drawable.ic_playlist_add,
+                            label = stringResource(R.string.import_title),
+                            onClick = actions.onImport,
+                        )
+                        RefreshButton(onClick = actions.onRefresh, isEnabled = !isRefreshing)
+                    }
+                    SettingsButton(onClick = actions.onOpenSettings)
+                },
             )
         },
     ) { contentPadding ->
@@ -119,51 +136,15 @@ fun ListsScreen(
                             lists = state.lists.value,
                             entries = entries,
                             selectedSeriesId = selectedSeriesId,
+                            isRefreshing = isRefreshing,
                             actions = actions,
+                            topBar = scrollBehavior.nestedScrollConnection,
+                            scrollState = scrollState,
                             modifier = contentModifier,
                         )
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ListsMenu(
-    isSignedIn: Boolean,
-    actions: ListsActions,
-) {
-    var isOpen by remember { mutableStateOf(false) }
-
-    fun choose(action: () -> Unit) {
-        isOpen = false
-        action()
-    }
-
-    Box {
-        IconButton(onClick = { isOpen = true }) {
-            Icon(imageVector = Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.action_more))
-        }
-        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
-            if (isSignedIn) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.action_refresh)) },
-                    onClick = { choose(actions.onRefresh) },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.import_title)) },
-                    onClick = { choose(actions.onImport) },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.action_sign_out)) },
-                    onClick = { choose(actions.onSignOut) },
-                )
-            }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.settings_title)) },
-                onClick = { choose(actions.onOpenSettings) },
-            )
         }
     }
 }
@@ -175,13 +156,11 @@ private fun SignedOutPane(
     modifier: Modifier = Modifier,
 ) {
     MessagePane(
-        icon = Icons.AutoMirrored.Outlined.FormatListBulleted,
+        iconRes = R.drawable.ic_bookmarks,
         titleRes = if (hasExpired) R.string.lists_expired_title else R.string.lists_signed_out_title,
         modifier = modifier,
         messageRes = if (hasExpired) R.string.lists_expired_message else R.string.lists_signed_out_message,
-        action = {
-            Button(onClick = onSignIn) { Text(stringResource(R.string.action_sign_in)) }
-        },
+        action = { MainButton(text = stringResource(R.string.action_sign_in), onClick = onSignIn) },
     )
 }
 
@@ -191,27 +170,23 @@ private fun ListsContent(
     lists: List<ReadingList>,
     entries: LazyPagingItems<ListEntry>,
     selectedSeriesId: Long?,
+    isRefreshing: Boolean,
     actions: ListsActions,
+    topBar: NestedScrollConnection,
+    scrollState: PageScrollState,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(lists, key = ReadingList::id) { list ->
-                FilterChip(
-                    selected = list.id == state.selectedListId,
-                    onClick = { actions.onListSelected(list.id) },
-                    label = { Text(list.title) },
-                )
-            }
-        }
+        ListPicker(
+            lists = lists,
+            selectedListId = state.selectedListId,
+            onListSelected = actions.onListSelected,
+        )
         if (state.changeError != null) {
             InlineErrorBanner(
                 error = state.changeError,
                 onAction = actions.onDismissError,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = PAGE_PADDING, vertical = 8.dp),
                 actionLabelRes = R.string.action_close,
             )
         }
@@ -222,26 +197,61 @@ private fun ListsContent(
             PagedListTexts(
                 loadingRes = R.string.lists_loading,
                 emptyRes = R.string.lists_empty,
-                emptyIcon = Icons.AutoMirrored.Outlined.FormatListBulleted,
+                emptyIconRes = R.drawable.ic_bookmarks,
             ),
+            topBar = topBar,
             modifier = Modifier.weight(1f).fillMaxWidth(),
-        ) { entry ->
+            listState = scrollState.list,
+            isRefreshing = isRefreshing,
+            onRefresh = actions.onRefresh,
+        ) { entry, shapes ->
             if (contentRestriction(entry.genres, state.showsAdultTitles) == null) {
                 EntryRow(
                     entry = entry,
-                    chapter = state.chapters[entry.seriesId] ?: entry.chapter,
-                    isSelected = entry.seriesId == selectedSeriesId,
+                    chapter = state.chapters[entry.seriesId] ?: entry.chapter ?: 0,
+                    shapes = shapes,
+                    isSelected = selectedSeriesId?.let { it == entry.seriesId },
                     actions = actions,
                 )
             } else {
                 // The entry is the user's own, so the list says that something
                 // is missing instead of leaving it out.
-                Text(
-                    text = stringResource(R.string.lists_hidden_entry),
-                    modifier = Modifier.padding(16.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                DetailRow(
+                    title = stringResource(R.string.lists_hidden_entry),
+                    shapes = shapes,
+                    leadingIconRes = R.drawable.ic_visibility_off,
                 )
+            }
+        }
+    }
+}
+
+/** The lists as one row of buttons, of which one is always pressed. */
+@Composable
+private fun ListPicker(
+    lists: List<ReadingList>,
+    selectedListId: Long?,
+    onListSelected: (Long) -> Unit,
+) {
+    LazyRow(
+        modifier = Modifier.selectableGroup(),
+        contentPadding = PaddingValues(horizontal = PAGE_PADDING),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        itemsIndexed(lists, key = { _, list -> list.id }) { index, list ->
+            ToggleButton(
+                checked = list.id == selectedListId,
+                onCheckedChange = { onListSelected(list.id) },
+                modifier = Modifier.semantics { role = Role.RadioButton },
+                shapes =
+                when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    lists.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+                colors = ToggleButtonDefaults.colors(containerColor = MaterialTheme.colorScheme.raised),
+            ) {
+                Text(list.title)
             }
         }
     }
@@ -250,53 +260,55 @@ private fun ListsContent(
 @Composable
 private fun EntryRow(
     entry: ListEntry,
-    chapter: Int?,
-    isSelected: Boolean,
+    chapter: Int,
+    shapes: ListItemShapes,
+    isSelected: Boolean?,
     actions: ListsActions,
 ) {
-    Row(
-        modifier =
-        Modifier
-            .fillMaxWidth()
-            .clickable { actions.onSeriesSelected(entry.seriesId) }
-            .semantics { selected = isSelected }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    SeriesRow(
+        title = entry.title,
+        coverUrl = entry.coverUrl,
+        shapes = shapes,
+        onClick = { actions.onSeriesSelected(entry.seriesId) },
+        isSelected = isSelected,
+        trailingContent = {
+            val nextChapter = chapter + 1
+            val description = stringResource(R.string.lists_read_next, nextChapter, entry.title)
+            FilledTonalButton(
+                onClick = { actions.onChapterChanged(entry, nextChapter) },
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.semantics { contentDescription = description },
+            ) {
+                Text(stringResource(R.string.lists_plus_one))
+            }
+        },
     ) {
-        SeriesCover(
-            url = entry.coverUrl,
-            contentDescription = null,
-            modifier = Modifier.size(width = 56.dp, height = 80.dp),
-        )
         Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.padding(top = 2.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = entry.title,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text =
-                if (entry.latestChapter != null) {
-                    stringResource(R.string.lists_progress_of, chapter ?: 0, entry.latestChapter)
-                } else {
-                    stringResource(R.string.lists_progress, chapter ?: 0)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        val nextChapter = (chapter ?: 0) + 1
-        val description = stringResource(R.string.lists_read_next, nextChapter, entry.title)
-        FilledTonalButton(
-            onClick = { actions.onChapterChanged(entry, nextChapter) },
-            modifier = Modifier.semantics { contentDescription = description },
-        ) {
-            Text(stringResource(R.string.lists_plus_one))
+            val latestChapter = entry.latestChapter?.takeIf { it > 0 }
+            if (latestChapter == null) {
+                Text(stringResource(R.string.lists_progress, chapter))
+            } else {
+                Text(stringResource(R.string.lists_progress_of, chapter, latestChapter))
+                ReadingProgressBar(share = chapter / latestChapter.toFloat())
+            }
         }
     }
+}
+
+/** How much of a series is read. The text next to it says the same, so screen readers skip the bar. */
+@Composable
+private fun ReadingProgressBar(share: Float) {
+    val shownShare by
+        animateFloatAsState(
+            targetValue = share.coerceIn(0f, 1f),
+            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+            label = "reading progress",
+        )
+    LinearProgressIndicator(
+        progress = { shownShare },
+        modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+    )
 }

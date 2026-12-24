@@ -160,6 +160,34 @@ HTML: line breaks become newlines, a fixed allow-list of inline tags is
 dropped, character entities are decoded once, and everything else is shown
 verbatim.
 
+## Design system
+
+The screens follow Material 3 Expressive with Material 3 1.5. `core/designsystem`
+holds what they share, so a screen decides what to say and not how it looks:
+
+- `KirokuTheme` picks the colours: from the wallpaper on Android 12 and newer, or
+  Kiroku's own scheme (`KirokuColors`) on older versions and when the setting is
+  off. It also carries whether animations are turned off (`LocalIsMotionReduced`).
+- Two surface colours do most of the work. `ColorScheme.page` lies behind
+  everything, and rows, cards, and fields are `ColorScheme.raised`. No screen names
+  a colour value, and text always uses the partner of the colour it stands on.
+- `PageScaffold` with `TabTopBar` or `ScreenTopBar` frames a page. Titles are large
+  and shrink while scrolling, except in low windows. Lists run on behind the system
+  bar at the bottom and use `pagePadding` to end above it.
+- `RowGroup` and the rows in `ListRows` build every list: rows of one group stand
+  close together and are rounded as one block. `SeriesRow` is the one row with a
+  cover.
+- `CoverCarousel` is for the first ranking on Discover only, and `CoverBackdrop` for
+  the top of a series page. Two such places are enough. More would compete with the
+  content.
+- Whole screens move calmly (`ScreenTransitions`), small things spring. Whatever
+  moves only for show is left out when animations are turned off.
+- Icons are vector drawables from Material Symbols (`ic_*`). The old icon library is
+  no longer maintained.
+
+`ScreenPicturesTest` opens every screen on a phone and a tablet and keeps a picture
+of each. TESTING.md says where to find them.
+
 ## Navigation and adaptive layout
 
 Four main screens (Discover, Search, Following, My lists) are reached from a
@@ -174,7 +202,8 @@ Adaptive window information selects the presentation:
 
 - compact: a main screen and what it opens are separate destinations;
 - medium/expanded: the main screen stays in the list pane, and everything it
-  opens appears next to it;
+  opens appears next to it. Discover is no list, so it has the whole window until
+  something is opened from it;
 - a direct detail destination still works at every width.
 
 Selection is derived from the saveable Navigation 3 back stack, so the same
@@ -201,9 +230,9 @@ rememberViewModelStoreNavEntryDecorator so saveable state and ViewModel stores
 follow each entry lifecycle. Both decorators and the integration dependency are
 present in the verified application host.
 
-Adaptive width selection uses stable currentWindowAdaptiveInfo and the stable
-WindowSizeClass medium-width breakpoint API. It does not opt into experimental
-window-size or pane-scaffold APIs.
+Adaptive width selection uses the stable currentWindowAdaptiveInfoV2 and the
+breakpoints of WindowSizeClass. It does not opt into experimental window-size or
+pane-scaffold APIs.
 
 ## Error model
 
@@ -298,7 +327,12 @@ unsupported header will be invented.
 - Immutable state is built in ViewModels and mappers.
 - Search lists use stable keys and appropriately sized Coil requests.
 - Rounded covers use Compose clipping, not bitmap transformations.
-- Expensive text/category transformation is outside composition.
+- Expensive text/category transformation is outside composition. The whole list of a
+  publisher, up to 13,000 titles, is mapped on `Dispatchers.Default`.
+- Callbacks reach a screen in one remembered object (`SeriesActions` and others). A
+  new object each time would compose everything on screen again.
+- What changes with every frame, such as the scroll position behind the series
+  backdrop, is read while drawing and not while composing.
 - Optimization beyond these defaults requires profile evidence.
 
 Room schema output is configured through the stable Room Gradle plugin, which

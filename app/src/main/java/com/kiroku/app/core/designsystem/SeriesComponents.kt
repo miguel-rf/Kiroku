@@ -1,39 +1,52 @@
 package com.kiroku.app.core.designsystem
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.kiroku.app.R
 
 /**
  * A clipped series cover. A neutral placeholder is always drawn underneath the
@@ -45,7 +58,7 @@ fun SeriesCover(
     url: String?,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    shape: Shape = MaterialTheme.shapes.medium,
+    shape: Shape = MaterialTheme.shapes.small,
     missingCover: @Composable () -> Unit = { CoverPlaceholderIcon() },
 ) {
     Box(
@@ -78,69 +91,146 @@ fun SeriesCover(
     }
 }
 
-/** A cover with its title below, for rows that scroll sideways. */
+/** What a [CoverCard] shows. */
+data class CoverCardItem(
+    val id: Long,
+    val title: String,
+    val coverUrl: String?,
+    val supportingText: String? = null,
+)
+
+/** Covers with their titles in a row that scrolls sideways up to the edge of the page. */
 @Composable
-fun CoverCard(
-    title: String,
-    coverUrl: String?,
-    onClick: () -> Unit,
+fun CoverRow(
+    items: List<CoverCardItem>,
+    onSelected: (Long) -> Unit,
     modifier: Modifier = Modifier,
-    supportingText: String? = null,
+    sidePadding: Dp = PAGE_PADDING,
 ) {
+    LazyRow(
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = sidePadding),
+        horizontalArrangement = Arrangement.spacedBy(COVER_SPACING),
+    ) {
+        items(items, key = CoverCardItem::id) { item ->
+            CoverCard(item = item, onClick = { onSelected(item.id) })
+        }
+    }
+}
+
+@Composable
+private fun CoverCard(
+    item: CoverCardItem,
+    onClick: () -> Unit,
+) {
+    val shape = MaterialTheme.shapes.largeIncreased
     Column(
         modifier =
-        modifier
+        Modifier
             .width(COVER_CARD_WIDTH)
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .clip(shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         SeriesCover(
-            url = coverUrl,
+            url = item.coverUrl,
             contentDescription = null,
             modifier = Modifier.fillMaxWidth().aspectRatio(COVER_ASPECT_RATIO),
+            shape = shape,
         )
         Text(
-            text = title,
-            modifier = Modifier.padding(horizontal = 4.dp),
-            style = MaterialTheme.typography.labelLarge,
-            maxLines = 2,
+            text = item.title,
+            modifier = Modifier.padding(start = 6.dp, top = 6.dp, end = 6.dp),
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = titleLines(),
             overflow = TextOverflow.Ellipsis,
         )
-        if (supportingText != null) {
+        if (item.supportingText != null) {
             Text(
-                text = supportingText,
-                modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp),
+                text = item.supportingText,
+                modifier = Modifier.padding(horizontal = 6.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = supportingLines(),
                 overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
 
-/** Stands in for a row of [CoverCard] while it loads. */
+/** Stands in for a row of covers while it loads. */
 @Composable
-fun CoverCardPlaceholder(modifier: Modifier = Modifier) {
-    Box(
-        modifier =
-        modifier
-            .width(COVER_CARD_WIDTH)
-            .aspectRatio(COVER_ASPECT_RATIO)
-            .clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-    )
+fun CoverRowPlaceholder(
+    loadingDescription: String,
+    modifier: Modifier = Modifier,
+) {
+    PulsingBox(modifier = modifier.clearAndSetSemantics { contentDescription = loadingDescription }) {
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = PAGE_PADDING),
+            horizontalArrangement = Arrangement.spacedBy(COVER_SPACING),
+            userScrollEnabled = false,
+        ) {
+            items(PLACEHOLDER_COUNT) {
+                PlaceholderBlock(
+                    modifier = Modifier.width(COVER_CARD_WIDTH).aspectRatio(COVER_ASPECT_RATIO),
+                    shape = MaterialTheme.shapes.largeIncreased,
+                )
+            }
+        }
+    }
+}
+
+/** A quiet shape where something is about to appear. */
+@Composable
+fun PlaceholderBlock(
+    modifier: Modifier = Modifier,
+    shape: Shape = MaterialTheme.shapes.small,
+) {
+    Box(modifier = modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHighest))
+}
+
+/** Fades placeholders gently in and out, which says that something is on its way. */
+@Composable
+fun PulsingBox(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val strength =
+        rememberInfiniteTransition(label = "placeholder").animateFloat(
+            initialValue = 1f,
+            targetValue = 0.5f,
+            animationSpec = infiniteRepeatable(tween(PULSE_MILLIS), RepeatMode.Reverse),
+            label = "placeholder strength",
+        )
+    // Read while drawing, so the pulse does not compose the page again and again.
+    Box(modifier = modifier.graphicsLayer { alpha = strength.value }) { content() }
 }
 
 @Composable
-fun CoverPlaceholderIcon(modifier: Modifier = Modifier) {
+private fun CoverPlaceholderIcon() {
     Icon(
-        imageVector = Icons.AutoMirrored.Outlined.MenuBook,
+        painter = painterResource(R.drawable.ic_book),
         contentDescription = null,
-        modifier = modifier.size(32.dp),
+        modifier = Modifier.size(32.dp),
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+/** Lays small labels out next to each other and continues below when a line is full. */
+@Composable
+fun TagFlow(
+    modifier: Modifier = Modifier,
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    content: @Composable () -> Unit,
+) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, horizontalAlignment),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        content()
+    }
 }
 
 /**
@@ -160,89 +250,37 @@ fun Tag(
         text = text,
         modifier =
         modifier
-            .clip(MaterialTheme.shapes.small)
+            // The space around the label belongs to it, so a finger can hit it.
+            .then(if (onClick == null) Modifier else Modifier.minimumInteractiveComponentSize())
+            // Keeps the lines of a flow apart, also when large text makes them
+            // taller than that space.
+            .padding(vertical = 4.dp)
+            .clip(CircleShape)
             .background(containerColor)
             .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 14.dp, vertical = 6.dp),
         color = contentColor,
         style = MaterialTheme.typography.labelLarge,
     )
 }
 
-/**
- * Lays children out left to right and wraps onto new rows when a row is full.
- * This is deliberately a plain [Layout] so it uses only stable Compose APIs and
- * adds no scrollable container to the screen.
- */
+/** How many lines a title may take. Large text needs more, and so do the narrow panes of a phone in landscape. */
 @Composable
-fun WrappingRow(
-    modifier: Modifier = Modifier,
-    horizontalSpacing: Dp = 8.dp,
-    verticalSpacing: Dp = 8.dp,
-    centerRows: Boolean = false,
-    content: @Composable () -> Unit,
-) {
-    Layout(
-        content = content,
-        modifier = modifier,
-    ) { measurables, constraints ->
-        val spacingX = horizontalSpacing.roundToPx()
-        val spacingY = verticalSpacing.roundToPx()
-        val childConstraints = constraints.copy(minWidth = 0, minHeight = 0)
-
-        val rows = mutableListOf<List<Placeable>>()
-        val rowWidths = mutableListOf<Int>()
-        val rowHeights = mutableListOf<Int>()
-        var currentRow = mutableListOf<Placeable>()
-        var currentWidth = 0
-        var currentHeight = 0
-
-        measurables.forEach { measurable ->
-            val placeable = measurable.measure(childConstraints)
-            val widthWithChild =
-                if (currentRow.isEmpty()) placeable.width else currentWidth + spacingX + placeable.width
-            if (currentRow.isNotEmpty() && widthWithChild > constraints.maxWidth) {
-                rows.add(currentRow)
-                rowWidths.add(currentWidth)
-                rowHeights.add(currentHeight)
-                currentRow = mutableListOf()
-                currentWidth = placeable.width
-                currentHeight = placeable.height
-            } else {
-                currentWidth = widthWithChild
-                currentHeight = maxOf(currentHeight, placeable.height)
-            }
-            currentRow.add(placeable)
-        }
-        if (currentRow.isNotEmpty()) {
-            rows.add(currentRow)
-            rowWidths.add(currentWidth)
-            rowHeights.add(currentHeight)
-        }
-
-        val contentWidth = rowWidths.maxOrNull() ?: 0
-        val contentHeight = rowHeights.sum() + spacingY * (rows.size - 1).coerceAtLeast(0)
-        val layoutWidth =
-            if (centerRows && constraints.hasBoundedWidth) {
-                constraints.maxWidth
-            } else {
-                contentWidth.coerceIn(constraints.minWidth, constraints.maxWidth)
-            }
-        val layoutHeight = contentHeight.coerceIn(constraints.minHeight, constraints.maxHeight)
-
-        layout(layoutWidth, layoutHeight) {
-            var y = 0
-            rows.forEachIndexed { index, row ->
-                var x = if (centerRows) ((layoutWidth - rowWidths[index]) / 2).coerceAtLeast(0) else 0
-                row.forEach { placeable ->
-                    placeable.placeRelative(x, y)
-                    x += placeable.width + spacingX
-                }
-                y += rowHeights[index] + spacingY
-            }
-        }
-    }
+@ReadOnlyComposable
+internal fun titleLines(): Int = when {
+    isTextLarge() -> 4
+    isWindowLow() -> 3
+    else -> 2
 }
 
-private val COVER_CARD_WIDTH = 120.dp
-private const val COVER_ASPECT_RATIO = 0.69f
+/** The same for the short line that comes with the title of a cover. */
+@Composable
+@ReadOnlyComposable
+internal fun supportingLines(): Int = if (isTextLarge()) 2 else 1
+
+internal const val COVER_ASPECT_RATIO = 0.69f
+internal val PAGE_PADDING = 16.dp
+internal val COVER_SPACING = 8.dp
+private val COVER_CARD_WIDTH = 140.dp
+private const val PLACEHOLDER_COUNT = 6
+private const val PULSE_MILLIS = 900

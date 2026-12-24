@@ -3,9 +3,11 @@
 ## Principles
 
 Tests are deterministic, use controlled dispatchers and clocks, and do not call
-the production MangaUpdates API. No arbitrary delay is permitted. Network tests
-use MockWebServer; Flow tests use Turbine; Room tests use isolated temporary or
-in-memory databases.
+the production MangaUpdates API. No arbitrary delay is permitted. The one exception
+is `ScreenPicturesTest`, which waits for covers to fade in and for the display to
+catch up, because a picture shows what the display shows. Nothing it asserts depends
+on that time. Network tests use MockWebServer; Flow tests use Turbine; Room tests use
+isolated temporary or in-memory databases.
 
 Test fixtures contain public catalogue-shaped samples and fake credentials
 only. Tokens use unmistakable values such as test-token and are never copied
@@ -33,11 +35,19 @@ When more than one device is attached, select the intended target explicitly:
     ANDROID_SERIAL=emulator-5556 \
         ./gradlew connectedDebugAndroidTest --no-daemon --console=plain
 
-`.github/workflows/ci.yml` runs the complete host command and a two-entry API 36
-Google APIs x86_64 device matrix. The `pixel_2` entry exercises a compact
-profile; `pixel_tablet` independently exercises a 600 dp-or-wider profile.
-System animations are disabled and every workflow action is pinned to a full
-commit SHA.
+`.github/workflows/ci.yml` runs the complete host command and the device tests on
+three emulators (x86_64): a phone (`compact`) and a tablet (`large`) with Android 16,
+and a phone with Android 7 (`oldest`), the oldest version that Kiroku supports. System
+animations are disabled and every workflow action is pinned to a full
+commit SHA. Each device job ends by printing how many tests ran. Tests that do not come
+to an end are stopped after 20 minutes, and the log then shows the last tests and what
+the app was doing.
+
+Maven Central refuses machines that download too much, which used to end jobs before
+anything was built: "status code 429", or a plugin that "was not found". Each kind of job
+therefore keeps its libraries for later runs, and `gradle.properties` makes Gradle try
+again for up to two minutes. When dependencies change, the first run is still at risk.
+Starting the job again helps.
 
 Before the host gate runs, the host job builds the debug APK and publishes it as
 the `app-debug.apk` artifact on the workflow run (kept 14 days), so a build can
@@ -46,12 +56,22 @@ signs with its own generated debug key, so an APK from a newer run cannot
 update one installed from an older run: uninstall `com.kiroku.app.debug` first.
 This step was added on 2026-11-11 and first ran on 2026-12-23.
 
-On 2026-12-23, at commit `db18d8a`, the project had 147 JVM tests in 32 classes,
-counted in the source, and 18 device tests in five classes. All of them passed on
-hosted runners, the device tests on the compact and the large profile. Later
-commits add tests, and pull request 2 shows their results. PROJECT_STATE.md section
-0 lists the runs and what was not checked. The counts and results further below are
-from 2026-07-14.
+On 2026-12-23 the project has 160 JVM tests in 32 classes, counted in the source,
+and 40 device tests in six classes. PROJECT_STATE.md section 0 lists the hosted runs
+and what was not checked. The counts and results further below are from 2026-07-14.
+
+### Pictures of every screen
+
+`ScreenPicturesTest` opens every screen with made-up series and covers that the test
+draws itself. It takes pictures in light and dark, with Kiroku's own colours and with
+those of the wallpaper, at 200% text, from right to left, and with the device turned.
+A screen that cannot be shown, or a control without a name for screen readers, fails
+the test. How a screen looks is for a person to judge.
+
+Each device job publishes its pictures as `screen-pictures-compact`,
+`screen-pictures-large`, or `screen-pictures-oldest` on the workflow run, kept for 14
+days. On a computer, Gradle puts them into
+`app/build/outputs/connected_android_test_additional_output/`.
 
 How the newer parts are tested:
 

@@ -1,6 +1,8 @@
 # Dependency and Context7 audit
 
-Last reviewed: 2026-12-23 (WorkManager only; everything else on 2026-07-13)
+Last reviewed: 2026-12-23, when every version was raised. The section "Update of
+2026-12-23" names the versions in use. Where a later section gives an older version,
+it describes the review of 2026-07-13, and only its guidance still applies.
 
 ## Purpose
 
@@ -13,6 +15,51 @@ Context7 is used for library APIs and implementation patterns. The checked-in
 MangaUpdates OpenAPI contract and the official MangaUpdates documentation
 remain authoritative for remote endpoints and payloads; Context7 is not used
 to infer API fields.
+
+## Update of 2026-12-23
+
+Material 3 1.5 is the first stable release with the expressive components, and it
+sets the pace for everything else: it needs the API 37 platform to compile, which
+needs Android Gradle Plugin 9, and its libraries support Android 7 (API 24) and
+newer. The owner agreed to drop Android 6.
+
+| Part | Version | Note |
+| --- | --- | --- |
+| Android Gradle Plugin | 9.5.3 | Compiles Kotlin itself, so the separate Kotlin Android plugin is gone. |
+| Gradle | 9.8.1 | The wrapper also checks the download against its published SHA-256. |
+| Kotlin, KSP | 2.5.0, 2.3.16 | |
+| compileSdk, targetSdk, minSdk | 37.1, 36, 24 | Targeting 37 changes how Android treats the app and needs its own checks. |
+| Compose BOM | 2026.12.00 | Material 3 1.5.0; UI, foundation, and animation 1.13.1. |
+| Material 3 Adaptive | 1.3.0 | `currentWindowAdaptiveInfoV2` replaces the deprecated function. |
+| Navigation 3 | 1.2.2 | |
+| Core, Activity, Lifecycle | 1.20.0, 1.13.1, 2.11.1 | |
+| Paging, Room, WorkManager | 3.5.3, 2.8.5, 2.12.0 | The database schema did not change. |
+| Retrofit, OkHttp, serialization | 3.0.0, 5.5.1, 1.13.0 | |
+| Coil | 3.7.0 | |
+| Robolectric, Spotless | 4.18.1, 8.12.0 | Tests and build only. |
+
+`material-icons-extended` was removed. It is no longer maintained, and Android's
+guidance is to use vector drawables. The icons in `res/drawable/ic_*.xml` come from
+Material Symbols (rounded) by Google and are under the Apache License 2.0. Each file
+names its symbol. `ic_launcher_*` and `ic_notification` are Kiroku's own.
+
+Context7 was not available. Versions come from the metadata in Google's Maven
+repository and on Maven Central, and behaviour from the release notes and from the
+sources that the authors publish next to each library:
+
+- https://developer.android.com/build/releases/gradle-plugin
+- https://developer.android.com/jetpack/androidx/releases/compose-material3
+- https://developer.android.com/develop/ui/compose/bom/bom-mapping
+- https://developer.android.com/jetpack/androidx/releases/navigation3
+- https://fonts.google.com/icons
+
+Two things to know about Material 3 1.5:
+
+- `Typography()` without a font family sets every emphasized style to the normal
+  one. `KirokuTheme` names a font family for that reason.
+- `Modifier.nestedScroll` of an app bar belongs on the list inside a pull-to-refresh
+  box, not around the box. Otherwise the box takes the drag that should bring the
+  large title back.
 
 ## Context7 sources and decisions
 
@@ -78,13 +125,20 @@ Primary fallback pages:
 
 ## Experimental API policy
 
-No alpha, beta, or release-candidate dependency is selected. The vertical slice
-has three narrow experimental API opt-ins. Paging's `RemoteMediator` is the
-documented mechanism for durable network-to-Room pagination of the large offline
-result set. Flow's `transformLatest` and `flatMapLatest` cancel stale query and
-cache streams. Screens and shared components opt in to `ExperimentalMaterial3Api` for the top
-app bar and, in two of them, its scroll behaviours. Each opt-in is placed at its
-use site; the first two are covered by mediator or ViewModel tests.
+No alpha, beta, or release-candidate dependency is selected. Every opt-in is placed
+at its use site, and there are four kinds:
+
+- Paging's `RemoteMediator` is the documented mechanism for durable network-to-Room
+  pagination of the large offline result set. Mediator tests cover it.
+- Flow's `transformLatest` and `flatMapLatest` cancel stale query and cache streams.
+  ViewModel tests cover them.
+- `ExperimentalMaterial3Api` for the bottom sheet that chooses genres and for the
+  tooltips of the buttons in the bars.
+- `ExperimentalMaterial3ExpressiveApi` for the loading indicators and for the shapes
+  behind the icons on empty pages.
+
+App bars, list items, menus, chips, buttons, the carousel, and the navigation bar and
+rail are stable in Material 3 1.5 and need no opt-in.
 
 Experimental adaptive scaffolds, Navigation 3 scene integrations, and
 experimental serialization exception APIs are deliberately avoided.

@@ -1,14 +1,15 @@
 package com.kiroku.app.core.designsystem
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,9 +17,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -26,21 +27,38 @@ import androidx.compose.ui.unit.dp
 import com.kiroku.app.R
 import com.kiroku.app.core.common.SectionState
 
+/** The title of a part of a page. [action] stands at the end of the line. */
+@Composable
+fun SectionHeading(
+    text: String,
+    modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.weight(1f).semantics { heading() },
+            style = MaterialTheme.typography.titleLargeEmphasized,
+        )
+        action?.invoke()
+    }
+}
+
 /** A part of a page under its own heading. */
 @Composable
 fun Section(
     title: String,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            modifier = Modifier.semantics { heading() },
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-        )
+        SectionHeading(title)
         content()
     }
 }
@@ -51,21 +69,25 @@ fun <T> CollapsibleSection(
     title: String,
     values: List<T>,
     collapsedCount: Int,
+    modifier: Modifier = Modifier,
     content: @Composable (List<T>) -> Unit,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    Section(title = title) {
-        content(if (expanded) values else values.take(collapsedCount))
+    var isExpanded by rememberSaveable { mutableStateOf(false) }
+    Section(
+        title = title,
+        modifier = modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
+    ) {
+        content(if (isExpanded) values else values.take(collapsedCount))
         if (values.size > collapsedCount) {
-            TextButton(onClick = { expanded = !expanded }) {
-                Text(
-                    if (expanded) {
-                        stringResource(R.string.series_show_fewer)
-                    } else {
-                        stringResource(R.string.series_show_all, values.size)
-                    },
-                )
-            }
+            MoreButton(
+                text =
+                if (isExpanded) {
+                    stringResource(R.string.series_show_fewer)
+                } else {
+                    stringResource(R.string.series_show_all, values.size)
+                },
+                onClick = { isExpanded = !isExpanded },
+            )
         }
     }
 }
@@ -80,15 +102,8 @@ fun <T> SelfLoadingContent(
 ) {
     LaunchedEffect(Unit) { onLoad() }
     when (state) {
-        null, SectionState.Loading -> {
-            val loadingDescription = stringResource(loadingRes)
-            LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = loadingDescription },
-            )
-        }
-
+        null, SectionState.Loading -> LoadingPart(loadingRes)
         is SectionState.Failed -> SectionError(error = state.error, onRetry = onLoad)
-
         is SectionState.Loaded -> content(state.value)
     }
 }
@@ -99,33 +114,30 @@ fun <T> SelfLoadingContent(
  */
 @Composable
 fun ExpandableText(text: String) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var isExpanded by rememberSaveable { mutableStateOf(false) }
     var isTruncated by remember(text) { mutableStateOf(false) }
     Text(
         text = text,
+        modifier =
+        Modifier
+            .widthIn(max = READABLE_WIDTH)
+            .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
         style = MaterialTheme.typography.bodyLarge,
-        maxLines = if (expanded) Int.MAX_VALUE else COLLAPSED_DESCRIPTION_LINES,
+        maxLines = if (isExpanded) Int.MAX_VALUE else COLLAPSED_DESCRIPTION_LINES,
         overflow = TextOverflow.Ellipsis,
         onTextLayout = { layoutResult ->
             // Expanded text never overflows, so only the collapsed layout says
             // whether a toggle is needed.
-            if (!expanded) isTruncated = layoutResult.hasVisualOverflow
+            if (!isExpanded) isTruncated = layoutResult.hasVisualOverflow
         },
     )
     // The expanded state outlives scrolling away and rotating, but the measured
     // answer does not. Expanded text therefore always offers a way back.
-    if (expanded || isTruncated) {
-        TextButton(onClick = { expanded = !expanded }) {
-            Text(
-                stringResource(
-                    if (expanded) {
-                        R.string.series_description_collapse
-                    } else {
-                        R.string.series_description_expand
-                    },
-                ),
-            )
-        }
+    if (isExpanded || isTruncated) {
+        MoreButton(
+            text = stringResource(if (isExpanded) R.string.series_description_collapse else R.string.series_description_expand),
+            onClick = { isExpanded = !isExpanded },
+        )
     }
 }
 
@@ -143,4 +155,6 @@ fun QuietText(
     )
 }
 
-private const val COLLAPSED_DESCRIPTION_LINES = 8
+/** Longer lines make it hard to find the start of the next one. */
+internal val READABLE_WIDTH = 560.dp
+private const val COLLAPSED_DESCRIPTION_LINES = 6
