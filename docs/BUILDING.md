@@ -47,6 +47,7 @@ From the root of the repository:
 The first command builds the app for trying it out. It installs next to a release, because
 its application ID ends in `.debug`. The second one builds the smaller, optimised app
 without a signature, which Android does not install until somebody signs it.
+[RELEASING.md](RELEASING.md) says how a new version is signed and published.
 
 [TESTING.md](TESTING.md) has the commands for the checks and says how the pipeline runs
 them.

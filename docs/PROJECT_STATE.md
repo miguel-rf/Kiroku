@@ -71,8 +71,8 @@ Later runs are listed on the pull request.
 
 ### 0.3 What was not checked
 
-- Everything in section 0a.3 except the look of the screens is still open: a real
-  account, the background check on a phone, and a notification.
+- Of section 0a.3, a real account and a notification are still open. A first background
+  check ran on an emulator on 2026-12-24, see 0.5.
 - Everything was tried on emulators only: a phone and a tablet with Android 16, and a
   phone with Android 7. No real device was used, and no foldable.
 - TalkBack, a keyboard, and a mouse were not tried. A test only checks that every
@@ -81,8 +81,8 @@ Later runs are listed on the pull request.
 
 ### 0.4 Next steps
 
-1. Install the debug build from the newest run on a phone. Look at it, use it with
-   TalkBack once, and watch the animations.
+1. Install the newest release on a phone. Look at it, use it with TalkBack once, and watch
+   the animations.
 2. Sign in with a real account once and use a list.
 3. Then the offline part of plan 003, with database version 3.
 
@@ -96,6 +96,17 @@ Later runs are listed on the pull request.
 - The letter of the app icon was too large, so round launcher icons cut off its corners.
 - A failed device test now prints its reason in the log. Before, the tablet job once
   failed without a word about why.
+- That reason came the next time: `ScreenPicturesTest` waited for covers that Compose only
+  prepares and that do not load yet. It now counts a cover once its size is known.
+- Kiroku has a licence, the GNU General Public License 3.0, and the app shows the licences
+  of the software in it (Settings, Licences).
+- The pipeline signs, tries out, and publishes a version that has no release yet, with the
+  owner's key. RELEASING.md says how. The first version is 0.1.0. Plan 006 has the reasons
+  for each choice.
+- The trial run used Kiroku with the real MangaUpdates for the first time. On Android 16
+  everything worked in the build that people get: rankings, a series, following it, the
+  first background check, and a search. On Android 7.0 no connection was possible, because
+  that version does not know Let's Encrypt. `network_security_config.xml` solves this.
 
 ## 0a. Features of 2026-12-23
 

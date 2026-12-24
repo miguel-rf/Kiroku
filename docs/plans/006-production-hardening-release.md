@@ -265,13 +265,19 @@ hardware, signing, or publication action as unavailable, not passed.
   variant baseline from `docs/PROJECT_STATE.md` and Gradle configuration.
 - [x] (2026-07-14 07:24Z) Reserved benchmark/profile modules until core user
   journeys are stable, as required by the product plan.
+- [x] (2026-12-24) Ahead of the rest, because the owner asked for a first release: a
+  licence (GPL-3.0), the page with the licences in the app, signing with a key that only
+  the owner and GitHub's secrets have, a trial run of the exact signed build on Android 16
+  and Android 7 with the real MangaUpdates, and publishing from `main`. See
+  `docs/RELEASING.md` and `docs/TESTING.md`, "Release check".
 - [ ] Complete or formally resolve plans 001 through 005.
 - [ ] Audit the complete release-candidate scope, endpoints, dependencies,
   schemas, security boundaries, and quality-gate baseline.
 - [ ] Close correctness, migration, security, privacy, and accessibility gaps.
 - [ ] Measure performance and add verified Macrobenchmark/Baseline Profiles.
 - [ ] Validate minified packaging, notices, backups, signing integration, and
-  the exact installable candidate.
+  the exact installable candidate. Notices, signing, and the trial run are done. The
+  minified build has not been tried with an account or with a restored backup.
 - [ ] Pass clean-checkout host/device gates and complete all release/handoff
   documentation.
 
@@ -293,12 +299,42 @@ hardware, signing, or publication action as unavailable, not passed.
   Rationale: Builds and tests must remain reproducible without committing a
   private key, while owners retain control of production identity.
   Date/Author: 2026-07-14, Codex.
+- Decision: Publish 0.1.0 before this plan is complete.
+  Rationale: The owner asked for a release. The version says that it is an early one, and
+  its notes name what was not tried.
+  Date/Author: 2026-12-24, Claude.
+- Decision: Put Kiroku under the GNU General Public License 3.0.
+  Rationale: The owner asked for the most common licence of such projects. On 2026-12-24,
+  of the GitHub repositories with the topics manga and android and at least ten stars, 43
+  had GPL-3.0, 33 Apache-2.0, and 18 MIT. The apps closest to Kiroku, which keep reading
+  lists of other services, use it too. Everything inside the app goes together with it.
+  Date/Author: 2026-12-24, Claude.
+- Decision: Let the release check talk to the real MangaUpdates, although no other
+  automated test may.
+  Rationale: Only the real service shows whether the shrunk build still understands its
+  answers and may connect to it at all. The check runs only for a version without a
+  release, opens a handful of pages like a person would, and stays far below the limits
+  that MangaUpdates publishes.
+  Date/Author: 2026-12-24, Claude.
+- Decision: Shrink the release build, but do not shorten its names.
+  Rationale: The code is public, so short names hide nothing, and they would make crash
+  reports useless without a mapping file for every version.
+  Date/Author: 2026-12-24, Claude.
 - Decision: No new API behavior is authorized in the hardening phase.
   Rationale: Release pressure must not bypass the official-contract gate.
   Date/Author: 2026-07-14, Codex.
 
 ## Unexpected discoveries
 
+- Observation: On Android 7.0 Kiroku could not load anything at all, in any build.
+  Evidence: the first release check on Android 7, and then the log of a debug build:
+  "Trust anchor for certification path not found". MangaUpdates uses Let's Encrypt, whose
+  root certificate Android has contained since 7.1.1. The app now brings it along
+  (`network_security_config.xml`). Tests with made-up answers could not notice this.
+- Observation: The minified build works. Nothing had to be added to the rules of R8.
+  Evidence: the release check on Android 16 in
+  [run 51569857549](https://github.com/miguel-rf/Kiroku/actions/runs/51569857549), from the
+  first page to a finished background check.
 - Observation: The initial release build is already minified and shrinkable,
   but it predates authenticated storage, workers, and migrations.
   Evidence: Phase 2 `app/build.gradle.kts` enables R8/resource shrinking; those
@@ -315,10 +351,13 @@ hardware, signing, or publication action as unavailable, not passed.
 
 ## Outcomes & Retrospective
 
-No hardening milestone has completed. The release acceptance and evidence
-requirements are now explicit. Replace this section with final test counts,
-device/performance results, artifact details, security/migration findings,
-limitations, and lessons only after the exact candidate passes.
+No hardening milestone has completed. The part that publishes a version was done early,
+on 2026-12-24. Its trial run paid off at once: it found that the app was useless on the
+oldest version it claims to support.
+
+The release acceptance and evidence requirements are now explicit. Replace this section
+with final test counts, device/performance results, artifact details, security/migration
+findings, limitations, and lessons only after every milestone passes.
 
 ## Remaining work
 
@@ -331,3 +370,6 @@ have actually executed and the remaining limitations are documented.
 Revision note (2026-07-14): Initial self-contained production-hardening and
 release plan created from the Phase 2 baseline and the preceding feature plans.
 No application implementation was changed.
+
+Revision note (2026-12-24): Recorded the first release, its trial run, the licence, and
+what the trial run found on Android 7.0.

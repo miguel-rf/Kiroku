@@ -10,7 +10,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/miguel-rf/Kiroku/releases/latest"><img src="https://img.shields.io/github/v/release/miguel-rf/Kiroku?label=release&labelColor=1B4965&color=006493" alt="Newest release"></a>
   <a href="https://github.com/miguel-rf/Kiroku/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/miguel-rf/Kiroku/ci.yml?branch=main&label=build&labelColor=1B4965" alt="Build status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0-006493?labelColor=1B4965" alt="Licence: GPL-3.0"></a>
+  <br>
   <img src="https://img.shields.io/badge/Android-7%20or%20newer-006493?labelColor=1B4965&logo=android&logoColor=white" alt="Android 7 or newer">
   <img src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-006493?labelColor=1B4965&logo=kotlin&logoColor=white" alt="Kotlin and Jetpack Compose">
   <img src="https://img.shields.io/badge/Material%203-Expressive-006493?labelColor=1B4965&logo=materialdesign&logoColor=white" alt="Material 3 Expressive">
@@ -72,18 +75,15 @@ whatever the settings say.
 
 ## Get the app
 
-There is no finished release yet, only test builds. You need Android 7 or newer, and a
-GitHub account for the download.
+You need a phone or tablet with Android 7 or newer.
 
-1. Open the [successful builds](https://github.com/miguel-rf/Kiroku/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess)
-   and choose the one at the top.
-2. Scroll down to **Artifacts** and download `app-debug.apk`. GitHub keeps it for 14 days.
-3. Open the file on your phone. Android asks you to allow installs from the app that you
-   open it with.
+1. Open the [newest release](https://github.com/miguel-rf/Kiroku/releases/latest) on it and
+   download the file that ends in `.apk`.
+2. Open the file. Android asks you to allow installs from the app that you open it with.
 
-> [!IMPORTANT]
-> Every test build is signed with a different key, so Android refuses to install one over
-> another. Uninstall the old one first. This deletes the series you follow in it.
+A newer version installs over the one you have. If Android refuses that, the release notes
+say why, and you have to uninstall the old version first. This deletes the series you follow
+in it.
 
 ### Good to know
 
@@ -150,7 +150,8 @@ reading lists are loaded when you open them.
 
 GitHub Actions checks every change: formatting, unit tests, lint, a release build, and
 tests on a phone, a tablet, and a phone with Android 7. Each run also keeps pictures of
-every screen. The ones on this page come from there, with made-up series and covers.
+every screen, and [a test build](docs/TESTING.md#test-builds) that you can install. The
+pictures on this page come from there, with made-up series and covers.
 
 ## Documentation
 
@@ -160,13 +161,24 @@ every screen. The ones on this page come from there, with made-up series and cov
 | [API notes](docs/API_NOTES.md) | What MangaUpdates offers, and where its contract is unclear |
 | [Security](docs/SECURITY.md) | Passwords, sessions, and what is never logged |
 | [Building](docs/BUILDING.md) | Setting up the SDK and building the app |
-| [Testing](docs/TESTING.md) | The checks, the test devices, and the pictures |
+| [Testing](docs/TESTING.md) | The checks, the test devices, the pictures, and test builds |
+| [Releasing](docs/RELEASING.md) | How a new version is published, and the key that signs it |
 | [Dependencies](docs/DEPENDENCIES.md) | Every library, its version, and why it is there |
 | [Plans](docs/PLANS.md) | What comes next, such as reading lists that work offline |
 | [Project state](docs/PROJECT_STATE.md) | What was checked, and what was not |
+| [Changelog](CHANGELOG.md) | What is new in each version |
 
 ## Credits
 
 Series data and covers come from [MangaUpdates](https://www.mangaupdates.com/). The icons
 are [Material Symbols](https://fonts.google.com/icons) by Google, under the Apache License
 2.0. *Kiroku* (記録) is Japanese for "record".
+
+## Licence
+
+© 2026 miguel-rf. Kiroku is free software under the
+[GNU General Public License 3.0](LICENSE): you may use, change, and share it. Whoever gets
+it from you has the same rights, also to the source code. It comes without any warranty.
+
+The app lists the licences of the software in it under Settings, Licences. The file
+`openapi.json` describes the API of MangaUpdates and belongs to them.

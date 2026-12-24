@@ -303,4 +303,24 @@
     <string name="settings_about">About</string>
     <string name="settings_version">Kiroku %1$s</string>
     <string name="settings_contact">Source code and contact</string>
+    <string name="settings_licences_description">Kiroku and the software in it</string>
+
+    <string name="licences_title">Licences</string>
+    <string name="licences_kiroku">Kiroku is free software: you may use, change, and share it. Whoever gets it from you has the same rights, also to the source code. It comes without any warranty.</string>
+    <string name="licences_gpl">GNU General Public License 3.0</string>
+    <string name="licences_gpl_owner">Kiroku, © 2026 miguel-rf</string>
+    <string name="licences_software">Software in this app</string>
+    <string name="licences_jetpack">Jetpack and Jetpack Compose</string>
+    <string name="licences_jetpack_owner">The Android Open Source Project, Apache License 2.0</string>
+    <string name="licences_kotlin">Kotlin, coroutines, and serialization</string>
+    <string name="licences_kotlin_owner">JetBrains and contributors, Apache License 2.0</string>
+    <string name="licences_square">OkHttp, Okio, and Retrofit</string>
+    <string name="licences_square_owner">Square, Apache License 2.0</string>
+    <string name="licences_coil">Coil</string>
+    <string name="licences_coil_owner">Coil Contributors, Apache License 2.0</string>
+    <string name="licences_icons">Material Symbols</string>
+    <string name="licences_icons_owner">Google, Apache License 2.0</string>
+    <string name="licences_public_suffixes">Public Suffix List</string>
+    <string name="licences_public_suffixes_owner">Part of OkHttp, Mozilla Public License 2.0. The source is at publicsuffix.org.</string>
+    <string name="licences_apache">Apache License 2.0</string>
 </resources>

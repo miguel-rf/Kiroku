@@ -12,8 +12,8 @@ The app does not handle manga files, payments, or its own server credentials.
 
 ## Implementation checkpoint
 
-The build disables cleartext in the application manifest for the complete API
-23+ range. OkHttp uses finite timeouts, release builds omit HTTP logging, and
+`network_security_config.xml` disables cleartext on every supported version of
+Android. OkHttp uses finite timeouts, release builds omit HTTP logging, and
 debug builds use BASIC metadata logging with Authorization, Cookie, and
 Set-Cookie redaction. Request and response bodies are never logged.
 
@@ -25,8 +25,13 @@ the one login field that comes from another client and not from the contract.
 ## Network
 
 - All production API and image URLs must use HTTPS.
-- Cleartext traffic is disabled directly on the application manifest, which is
-  effective across Kiroku's complete minimum-SDK range.
+- Cleartext traffic is disabled in `network_security_config.xml`, which every
+  supported version of Android reads.
+- The same file lets the app trust one more root certificate, and only for
+  mangaupdates.com: ISRG Root X1 of Let's Encrypt, which vouches for MangaUpdates.
+  Android has contained it since 7.1.1. Without it, Android 7.0 refused every
+  connection. It is valid until June 2035. Its SHA-256 fingerprint is
+  `96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6`.
 - OkHttp uses finite connect, read, write, and call timeouts.
 - Release builds have no HTTP logging interceptor.
 - Debug logging is BASIC metadata only. Authorization, Cookie, and Set-Cookie
@@ -87,6 +92,19 @@ remote access.
 - A tapped notification opens the app through an immutable intent with a series
   identifier. The identifier is checked before use, because any app can start
   the exported launcher activity.
+
+## Releases
+
+The key that signs releases belongs to the owner of the repository. RELEASING.md says how
+to create and keep it. GitHub has a copy in two secrets:
+
+- Only the job that signs gets them. It runs on a new machine that has not run any plugin,
+  library, or test, and deletes the key when it is done.
+- GitHub gives no secrets to pull requests from other people's copies of the repository.
+  Their builds are signed with a key made for the moment.
+- Only the job that publishes may change something on GitHub, and it runs only on `main`.
+
+Signing keys are listed in `.gitignore`, so that nobody commits one by mistake.
 
 ## Diagnostics
 

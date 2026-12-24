@@ -24,7 +24,8 @@ Every milestone must end in observable behavior and proportional verification.
 Report only commands that actually ran. A compiled instrumented test is not a
 passed instrumented test. Do not make production network calls from automated
 tests. Use realistic fixtures, MockWebServer, fake clocks, controlled
-dispatchers, temporary databases, and WorkManager's test facilities.
+dispatchers, temporary databases, and WorkManager's test facilities. The release
+check is the one exception; plan 006 says why.
 
 The checked-in `openapi.json` and official MangaUpdates documentation are the
 only sources for endpoint and payload contracts. Do not scrape the website,
@@ -73,6 +74,10 @@ plan 005, and signing in and online lists of plans 002 and 003 are implemented.
 `docs/PROJECT_STATE.md` section 0a has the evidence. Each plan lists what is left.
 Later the same day every screen was redesigned with Material 3 Expressive, with
 Android 7 as the new minimum. Section 0 of the same file has the evidence.
+
+Update of 2026-12-24: the owner asked for a licence and a first release, so the part
+of plan 006 that signs, tries out, and publishes a version was done ahead of the
+rest. `docs/RELEASING.md` describes it.
 
 ## Plan order and dependencies
 
@@ -133,3 +138,6 @@ Plan 001 is complete with no remaining work.
 
 Revision note (2026-12-23): Updated the order and the next step after signing in,
 online lists, following, and alerts were implemented. Later recorded the redesign.
+
+Revision note (2026-12-24): Recorded the licence and the first release, and the one
+exception to the rule about network calls.
