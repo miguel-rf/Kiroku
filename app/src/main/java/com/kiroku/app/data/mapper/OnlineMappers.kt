@@ -121,19 +121,10 @@ fun List<ReadingListDto>.toReadingLists(): List<ReadingList> = mapNotNull { list
     if (list.listId == null || title == null) null else ReadingList(id = list.listId, title = title)
 }.distinctBy { it.id }
 
-fun ListResultDto.toListEntry(): ListEntry? {
-    val entry = record?.toListEntry() ?: return null
-    val series = metadata?.series
-    val genres = series?.genreNames().orEmpty()
-    val coverUrl = series?.image?.url?.thumb.httpsUrlOrNull() ?: series?.image?.url?.original.httpsUrlOrNull()
-    return entry.copy(
-        rating = metadata?.userRating?.takeIf { it > 0.0 },
-        // Without the genres nobody knows whether this cover may be shown.
-        coverUrl = coverUrl.takeIf { genres.isNotEmpty() },
-        latestChapter = series?.latestChapter.positiveOrNull(),
-        genres = genres,
-    )
-}
+fun ListResultDto.toListEntry(): ListEntry? = record?.toListEntry()?.copy(
+    rating = metadata?.userRating?.takeIf { it > 0.0 },
+    latestChapter = metadata?.series?.latestChapter.positiveOrNull(),
+)
 
 fun ListEntryDto.toListEntry(): ListEntry? {
     val seriesId = series?.id.positiveLongOrNull()

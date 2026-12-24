@@ -209,7 +209,7 @@ private fun ListsContent(
             onRefresh = actions.onRefresh,
         ) { entry, shapes ->
             val summary = state.summaries[entry.seriesId]
-            if (entry.coverUrl == null && summary == null) {
+            if (summary == null) {
                 // Asks once more when the connection is back or the list was loaded again.
                 LaunchedEffect(entry.seriesId, state.isOffline, state.isReloading) {
                     // A row that only flies past is gone before this ends.
@@ -217,10 +217,10 @@ private fun ListsContent(
                     actions.onCoverMissing(entry.seriesId)
                 }
             }
-            if (contentRestriction(summary?.genres ?: entry.genres, state.showsAdultTitles) == null) {
+            if (contentRestriction(summary?.genres.orEmpty(), state.showsAdultTitles) == null) {
                 EntryRow(
                     entry = entry,
-                    coverUrl = entry.coverUrl ?: summary?.cover?.smallUrl,
+                    coverUrl = summary?.cover?.smallUrl,
                     chapter = state.chapters[entry.seriesId] ?: entry.chapter ?: 0,
                     shapes = shapes,
                     isSelected = selectedSeriesId?.let { it == entry.seriesId },

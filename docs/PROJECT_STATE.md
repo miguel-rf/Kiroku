@@ -110,7 +110,7 @@ Later runs are listed on the pull request.
 - Version 0.1.0 was published. The owner signed in with a real account, and the lists
   opened, but without covers: MangaUpdates does not send them with a list, although the
   contract says so. Version 0.1.1 looks them up. API_NOTES.md, "Reading lists", has the
-  details. The sample lists of the tests come without covers now, like the real ones.
+  details. The made-up lists of the tests come without covers now, like the real ones.
 
 ## 0a. Features of 2026-12-23
 

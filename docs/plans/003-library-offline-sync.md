@@ -345,16 +345,18 @@ compiles is not acceptance evidence.
 - Decision: Look up covers and genres series by series, for the rows on the screen.
   Rationale: MangaUpdates does not send them with a list. GET /series/{id} is the one
   source that is known to work, and what it answers is saved, so each series is asked
-  for once. The `list` filter of the series search might answer for a whole list at
-  once, but the contract does not explain it and nobody has tried it.
+  for once. Three at the same time keep the wait short without flooding the server, and
+  the rows that came last go first, because they are the ones on the screen. The `list`
+  filter of the series search might answer for a whole list at once, but the contract
+  does not explain it and nobody has tried it.
   Date/Author: 2026-12-24, Claude.
 
 ## Unexpected discoveries
 
 - Observation: The lists of a real account showed no covers at all.
-  Evidence: a screenshot from the owner, taken with version 0.1.0 on 2026-12-24. The
-  made-up answers in the tests followed the contract and had covers. The sample lists
-  come without them now.
+  Evidence: a screenshot from the owner, taken with version 0.1.0 on 2026-12-24, and a
+  note in another client that API_NOTES.md names. The made-up answers in the tests
+  followed the contract and had covers. They look like the real ones now.
 
 - Observation: The standard lists are numbered from zero.
   Evidence: Mihon defines Reading as 0 and On hold as 4. Zero must not be treated

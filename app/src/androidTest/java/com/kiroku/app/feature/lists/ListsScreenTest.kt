@@ -35,9 +35,10 @@ class ListsScreenTest {
     )
 
     @Test
-    fun rowsWithoutACover_askForOne() {
+    fun rowsThatWereNotLookedUpYet_askForTheirCover() {
         val missing = mutableListOf<Long>()
-        setScreen(listOf(entry(1L), entry(2L), entry(3L).copy(coverUrl = "file:///cover.png")), onCoverMissing = { missing += it })
+        state = state.copy(summaries = mapOf(3L to summary(3L, genre = "Action")))
+        setScreen(listOf(entry(1L), entry(2L), entry(3L)), onCoverMissing = { missing += it })
 
         composeRule.waitUntil(timeoutMillis = 10_000L) { missing.size == 2 }
 

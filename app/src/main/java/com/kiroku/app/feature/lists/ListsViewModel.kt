@@ -33,8 +33,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 data class ListsUiState(
     // Null until the saved session was read.
@@ -71,10 +71,11 @@ class ListsViewModel(
     private val chosenListId = MutableStateFlow<Long?>(null)
 
     private val summaries = MutableStateFlow<Map<Long, SeriesSummary>>(emptyMap())
-    private val summaryLock = Mutex()
+    private val summaryRequests = Semaphore(SUMMARIES_AT_ONCE)
 
-    // Those that were found and those on their way.
+    // Those that were found, those on their way, and those that wait for their turn.
     private val requestedSummaries = mutableSetOf<Long>()
+    private val waitingSummaries = ArrayDeque<Long>()
 
     // The newest lists that could be read.
     private var lastLoaded: Content? = null
@@ -161,19 +162,24 @@ class ListsViewModel(
     }
 
     /**
-     * Finds the cover and the genres for a row that is on the screen. They come one after
-     * the other, because every series that is new to this device costs a request.
+     * Finds the cover and the genres for a row that is on the screen. Every series that is new
+     * to this device costs a request, so only a few are looked up at the same time.
      */
     fun loadSummary(seriesId: Long) {
         if (!requestedSummaries.add(seriesId)) return
+        waitingSummaries.addLast(seriesId)
         viewModelScope.launch {
-            val error =
-                errorOf {
-                    val summary = summaryLock.withLock { catalogueRepository.summary(seriesId) }
-                    summaries.update { it + (seriesId to summary) }
-                }
-            // The row still has its title, and may ask again.
-            if (error != null) requestedSummaries -= seriesId
+            summaryRequests.withPermit {
+                // Whoever scrolls through a long list looks at the rows that came last.
+                val next = waitingSummaries.removeLast()
+                val error =
+                    errorOf {
+                        val summary = catalogueRepository.summary(next)
+                        summaries.update { it + (next to summary) }
+                    }
+                // The row still has its title, and may ask again.
+                if (error != null) requestedSummaries -= next
+            }
         }
     }
 
@@ -186,5 +192,9 @@ class ListsViewModel(
 
     fun dismissError() {
         progress.dismissError()
+    }
+
+    private companion object {
+        const val SUMMARIES_AT_ONCE = 3
     }
 }

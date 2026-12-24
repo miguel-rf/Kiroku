@@ -120,25 +120,36 @@ class ListsViewModelTest {
     }
 
     @Test
-    fun covers_areLoadedOneAfterTheOtherAndOnlyOnce() = runTest {
+    fun covers_areLoadedThreeAtATimeWithTheLatestRowsFirst() = runTest {
         catalogue.summaryBlock = { seriesId ->
             delay(100L)
             seriesSummary(seriesId)
         }
         val viewModel = viewModel()
 
-        listOf(1L, 2L, 1L).forEach(viewModel::loadSummary)
-        runCurrent()
-        assertEquals(listOf(1L), catalogue.requestedSummaries)
+        (1L..6L).forEach { seriesId ->
+            viewModel.loadSummary(seriesId)
+            runCurrent()
+        }
+        assertEquals(listOf(1L, 2L, 3L), catalogue.requestedSummaries)
         advanceTimeBy(101L)
         runCurrent()
-        assertEquals(setOf(1L), viewModel.uiState.value.summaries.keys)
-        advanceTimeBy(100L)
-        viewModel.loadSummary(2L)
-        runCurrent()
 
-        assertEquals(setOf(1L, 2L), viewModel.uiState.value.summaries.keys)
-        assertEquals(listOf(1L, 2L), catalogue.requestedSummaries)
+        assertEquals(setOf(1L, 2L, 3L), viewModel.uiState.value.summaries.keys)
+        assertEquals(listOf(1L, 2L, 3L, 6L, 5L, 4L), catalogue.requestedSummaries)
+    }
+
+    @Test
+    fun cover_isLookedUpOnlyOnce() = runTest {
+        val viewModel = viewModel()
+
+        repeat(2) {
+            viewModel.loadSummary(1L)
+            runCurrent()
+        }
+
+        assertEquals(setOf(1L), viewModel.uiState.value.summaries.keys)
+        assertEquals(listOf(1L), catalogue.requestedSummaries)
     }
 
     @Test

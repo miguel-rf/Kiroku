@@ -158,11 +158,13 @@ the `search` text returns the releases of one series, newest first.
 
 - The five standard lists are numbered from 0 (Reading) to 4 (On hold), as Mihon
   uses them. Zero is a valid identifier.
-- Observed on 2026-12-24 with a real account: POST /lists/{id}/search names each
-  series and its `latest_chapter`, but sends no `image`, although the contract lists
-  it. Nobody has looked at the whole answer, so Kiroku does not count on the genres
-  either. It takes covers and genres from GET /series/{id}, once per series, one after
-  the other, and only for rows that are on the screen.
+- POST /lists/{id}/search sends no covers, although the contract lists `image`. The
+  owner saw this with a real account on 2026-12-24. An open source client,
+  [a fork of Dantotsu](https://github.com/Sloweneuh/dantotsu), notes the same after
+  looking at a live answer. It finds only `bayesian_rating`, `latest_chapter`, and
+  `last_updated` there, so genres do not come either. Kiroku takes both from
+  GET /series/{id}: once per series, for the rows on the screen, and at most three at
+  the same time.
 - `latest_chapter` can be lower than the chapter that a member has read.
 - GET /lists/series/{id} answers 404 while the series is on no list. The contract
   does not say at which chapter a series starts, so Kiroku reads the entry again

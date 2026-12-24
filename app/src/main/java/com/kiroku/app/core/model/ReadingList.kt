@@ -7,7 +7,7 @@ data class ReadingList(
     val title: String,
 )
 
-/** A series on a list, with how far the member has read. */
+/** A series on a list, with how far the member has read. MangaUpdates sends no cover and no genres with it. */
 data class ListEntry(
     val seriesId: Long,
     val title: String,
@@ -15,7 +15,5 @@ data class ListEntry(
     val chapter: Int?,
     val volume: Int?,
     val rating: Double? = null,
-    val coverUrl: String? = null,
     val latestChapter: Int? = null,
-    val genres: List<String> = emptyList(),
 )
