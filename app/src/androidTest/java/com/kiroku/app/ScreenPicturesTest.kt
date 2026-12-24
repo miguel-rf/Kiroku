@@ -46,6 +46,7 @@ import coil3.annotation.DelicateCoilApi
 import coil3.request.ErrorResult
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
+import coil3.size.Size
 import com.kiroku.app.core.designsystem.KirokuTheme
 import com.kiroku.app.data.repository.AccountState
 import org.junit.After
@@ -55,6 +56,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -94,32 +96,11 @@ class ScreenPicturesTest {
     @OptIn(DelicateCoilApi::class)
     @Before
     fun countLoadingImages() {
-        val counter =
-            object : EventListener() {
-                override fun onStart(request: ImageRequest) {
-                    loadingImages.incrementAndGet()
-                }
-
-                override fun onCancel(request: ImageRequest) {
-                    loadingImages.decrementAndGet()
-                }
-
-                override fun onError(
-                    request: ImageRequest,
-                    result: ErrorResult,
-                ) {
-                    loadingImages.decrementAndGet()
-                }
-
-                override fun onSuccess(
-                    request: ImageRequest,
-                    result: SuccessResult,
-                ) {
-                    loadingImages.decrementAndGet()
-                }
-            }
         SingletonImageLoader.setUnsafe(
-            ImageLoader.Builder(instrumentation.targetContext).eventListener(counter).build(),
+            ImageLoader
+                .Builder(instrumentation.targetContext)
+                .eventListenerFactory { LoadingCounter(loadingImages) }
+                .build(),
         )
     }
 
@@ -409,6 +390,40 @@ class ScreenPicturesTest {
         composeRule.waitForIdle()
         SystemClock.sleep(SETTLE_MILLIS)
         composeRule.waitForIdle()
+    }
+
+    /**
+     * Counts one cover while it loads. Compose prepares the next covers before they
+     * come into view. Those have started as well, but they wait for their size, which
+     * may never come. So a cover only counts once its size is known.
+     */
+    private class LoadingCounter(
+        private val loadingImages: AtomicInteger,
+    ) : EventListener() {
+        private val isLoading = AtomicBoolean()
+
+        override fun resolveSizeEnd(
+            request: ImageRequest,
+            size: Size,
+        ) {
+            if (isLoading.compareAndSet(false, true)) loadingImages.incrementAndGet()
+        }
+
+        override fun onCancel(request: ImageRequest) = finish()
+
+        override fun onError(
+            request: ImageRequest,
+            result: ErrorResult,
+        ) = finish()
+
+        override fun onSuccess(
+            request: ImageRequest,
+            result: SuccessResult,
+        ) = finish()
+
+        private fun finish() {
+            if (isLoading.compareAndSet(true, false)) loadingImages.decrementAndGet()
+        }
     }
 
     private companion object {
