@@ -149,8 +149,10 @@ reading lists are loaded when you open them.
 
 GitHub Actions checks every change: formatting, unit tests, lint, a release build, and
 tests on a phone, a tablet, and a phone with Android 7. Each run also keeps pictures of
-every screen, and [a test build](docs/TESTING.md#test-builds) that you can install. The
-pictures on this page come from there, with made-up series and covers.
+every screen, and [a test build](docs/TESTING.md#test-builds) that you can install.
+
+The pictures on this page were taken there as well, with real series and covers from
+MangaUpdates. The rankings, the followed series, and the reading list in them are examples.
 
 ## Documentation
 
@@ -169,9 +171,10 @@ pictures on this page come from there, with made-up series and covers.
 
 ## Credits
 
-Series data and covers come from [MangaUpdates](https://www.mangaupdates.com/). The icons
-are [Material Symbols](https://fonts.google.com/icons) by Google, under the Apache License
-2.0. *Kiroku* (記録) is Japanese for "record".
+Series data and covers come from [MangaUpdates](https://www.mangaupdates.com/). The covers
+belong to their publishers, also those in the pictures on this page. The icons are
+[Material Symbols](https://fonts.google.com/icons) by Google, under the Apache License 2.0.
+*Kiroku* (記録) is Japanese for "record".
 
 ## Licence
 
