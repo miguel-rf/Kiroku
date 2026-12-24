@@ -16,19 +16,49 @@ env:
 
 concurrency:
   group: validation-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A run on main may be publishing a release.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   host:
     name: Host quality gate
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      unreleased: ${{ steps.version.outputs.unreleased }}
 
     steps:
       - name: Check out repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
+
+      # A version that has no release yet gets one as soon as it is on main. Its notes
+      # come from CHANGELOG.md, so a version that nobody described stops here.
+      - name: Look up the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(sed -n 's/^ *versionName = "\([0-9.]*\)"$/\1/p' app/build.gradle.kts)"
+          test -n "${version}"
+          released="$(gh release list --repo "${GITHUB_REPOSITORY}" --limit 1000 --json tagName --jq '.[].tagName')"
+          if printf '%s\n' "${released}" | grep -Fqx "v${version}"; then
+            unreleased=false
+          else
+            unreleased=true
+            mkdir "${RUNNER_TEMP}/release"
+            notes="${RUNNER_TEMP}/release/release-notes.md"
+            awk -v title="## ${version}" '/^## / { inside = ($0 == title); next } inside' CHANGELOG.md > "${notes}"
+            if ! grep -q '[^[:space:]]' "${notes}"; then
+              echo "CHANGELOG.md has no text under \"## ${version}\"." >&2
+              exit 1
+            fi
+          fi
+          echo "Version ${version}, unreleased: ${unreleased}"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "unreleased=${unreleased}" >> "${GITHUB_OUTPUT}"
 
       - name: Set up JDK 17
         uses: actions/setup-java@0f481fcb613427c0f801b606911222b5b6f3083a # v5.5.0
@@ -103,6 +133,19 @@ jobs:
             fi
             echo "Verified non-empty APK: ${apk}"
           done
+
+      - name: Keep the release build
+        if: steps.version.outputs.unreleased == 'true'
+        run: cp app/build/outputs/apk/release/app-release-unsigned.apk "${RUNNER_TEMP}/release/"
+
+      - name: Hand the release build to the next jobs
+        if: steps.version.outputs.unreleased == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-build-unsigned
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          retention-days: 14
 
   device:
     name: Device gate (${{ matrix.form-factor }})
@@ -205,3 +248,130 @@ jobs:
           path: app/build/outputs/connected_android_test_additional_output/**/*.png
           if-no-files-found: error
           retention-days: 14
+
+  # The jobs from here on run only for a version that has no release yet. A machine that
+  # has not built anything signs it, so no plugin or library ever runs next to the key.
+  sign:
+    name: Sign the release build
+    needs: host
+    if: needs.host.outputs.unreleased == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Get the release build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-build-unsigned
+          path: release
+
+      - name: Sign
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+          VERSION: ${{ needs.host.outputs.version }}
+        run: |
+          sh scripts/ci-sign-release.sh \
+            release/app-release-unsigned.apk "release/Kiroku-${VERSION}.apk" release/release-notes.md
+          rm release/app-release-unsigned.apk
+          cat release/release-notes.md
+
+      - name: Hand the signed build to the next jobs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-build
+          path: |
+            release/*.apk
+            release/release-notes.md
+          if-no-files-found: error
+          retention-days: 14
+
+  release-check:
+    name: Release check (${{ matrix.device }})
+    needs: sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - device: newest
+            api-level: 36
+            target: google_apis
+          - device: oldest
+            api-level: 24
+            target: default
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Get the signed build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-build
+          path: release
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Try out the release build
+        uses: reactivecircus/android-emulator-runner@e89f39f1abbbd05b1113a29cf4db69e7540cae5a # v2.37.0
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: >-
+            -no-snapshot -no-window -gpu swiftshader_indirect -noaudio
+            -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          script: python3 scripts/ci-release-check.py release/Kiroku-*.apk release-pictures
+
+      # These show real covers, so they are kept only as long as somebody needs to look.
+      - name: Upload pictures of the release build
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-pictures-${{ matrix.device }}
+          path: release-pictures/*.png
+          if-no-files-found: warn
+          retention-days: 2
+
+  publish:
+    name: Publish the release
+    needs: [host, device, release-check]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # No other job may change anything on GitHub.
+    permissions:
+      contents: write
+
+    steps:
+      - name: Get the signed build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-build
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.host.outputs.version }}
+        run: |
+          gh release create "v${VERSION}" "Kiroku-${VERSION}.apk" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --target "${GITHUB_SHA}" \
+            --title "Kiroku ${VERSION}" \
+            --notes-file release-notes.md

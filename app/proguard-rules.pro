@@ -11,3 +11,7 @@
 # the previous version had saved, and would crash instead.
 -keepnames class com.kiroku.app.** implements androidx.navigation3.runtime.NavKey
 
+# The code is public, so shortened names would hide nothing. They would only make the
+# crash reports that people send impossible to read.
+-dontobfuscate
+-keepattributes SourceFile,LineNumberTable
