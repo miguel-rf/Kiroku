@@ -237,7 +237,9 @@ Record unavailable hardware separately; do not report compilation as execution.
   screen on a phone and a tablet, in light and dark, at 200% text, from right to left,
   and turned. They were looked at, and what they showed was fixed.
 - [ ] Implement a choice of light, dark, or system theme, and density.
-- [ ] Implement clearing caches and showing open source licences.
+- [x] (2026-12-24) Added the page Settings, Licences with the terms of Kiroku, the
+  owners of the software in it, and the text of the Apache License.
+- [ ] Implement clearing caches.
 - [ ] Complete the accessibility review with TalkBack, a keyboard, and real devices.
 
 ## Decision log
@@ -282,6 +284,12 @@ Record unavailable hardware separately; do not report compilation as execution.
   with earlier ones, so they never fail because of a pixel.
   Date/Author: 2026-12-23, Claude.
 
+- Decision: Write the page with the licences by hand, without a plugin that collects them.
+  Rationale: Apart from one data file, everything in the app is under the same licence. A
+  plugin would add a dependency and long lists that nobody reads. DEPENDENCIES.md asks for
+  a line on that page with every new library.
+  Date/Author: 2026-12-24, Claude.
+
 ## Unexpected discoveries
 
 - Observation: A bare `Typography()` of Material 3 1.5 makes the emphasized styles
@@ -313,8 +321,8 @@ existing tests could have noticed. A review with TalkBack has still not been don
 
 ## Remaining work
 
-A choice of theme and density, clearing caches, licences, and a review of every screen
-with TalkBack, a keyboard, and real devices.
+A choice of theme and density, clearing caches, and a review of every screen with
+TalkBack, a keyboard, and real devices.
 
 Revision note (2026-07-14): Initial self-contained settings, adaptive-shell,
 and accessibility plan created from the Phase 2 app. No application
@@ -323,3 +331,5 @@ implementation was changed.
 Revision note (2026-12-23): Recorded the navigation shell and the settings that
 came with the features of that day, and what is left. Later the same day, recorded the
 redesign with Material 3 Expressive, the wallpaper setting, and the pictures.
+
+Revision note (2026-12-24): Recorded the page with the licences.
