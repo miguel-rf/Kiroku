@@ -22,6 +22,17 @@ cat >> "${notes}" <<EOF
 **To install Kiroku,** download \`$(basename "${signed}")\` below and open it on your phone. It needs Android 7 or newer.
 EOF
 
+if [ -n "${SIGNING_KEY:-}" ] && [ -z "${SIGNING_PASSWORD:-}" ]; then
+  message="The secret SIGNING_KEY is there, but SIGNING_PASSWORD is missing. See docs/RELEASING.md."
+  if [ "${GITHUB_REF:-}" = "refs/heads/main" ]; then
+    echo "::error::${message}"
+    exit 1
+  fi
+  # Nothing is published from here, so all the rest can be checked in the meantime.
+  echo "::warning::${message}"
+  SIGNING_KEY=""
+fi
+
 if [ -n "${SIGNING_KEY:-}" ]; then
   echo "Signing with the key of the owner"
   printf '%s' "${SIGNING_KEY}" | base64 --decode --ignore-garbage > "${keystore}"
