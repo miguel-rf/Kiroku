@@ -342,7 +342,19 @@ compiles is not acceptance evidence.
   Rationale: The API policy forbids automated mass account actions.
   Date/Author: 2026-12-23, Claude.
 
+- Decision: Look up covers and genres series by series, for the rows on the screen.
+  Rationale: MangaUpdates does not send them with a list. GET /series/{id} is the one
+  source that is known to work, and what it answers is saved, so each series is asked
+  for once. The `list` filter of the series search might answer for a whole list at
+  once, but the contract does not explain it and nobody has tried it.
+  Date/Author: 2026-12-24, Claude.
+
 ## Unexpected discoveries
+
+- Observation: The lists of a real account showed no covers at all.
+  Evidence: a screenshot from the owner, taken with version 0.1.0 on 2026-12-24. The
+  made-up answers in the tests followed the contract and had covers. The sample lists
+  come without them now.
 
 - Observation: The standard lists are numbered from zero.
   Evidence: Mihon defines Reading as 0 and On hold as 4. Zero must not be treated
@@ -383,3 +395,6 @@ implementation was changed.
 Revision note (2026-12-23): Recorded the online-only lists, the decisions about
 chapter changes and imports, and that the offline part now starts from database
 version 2 and needs version 3.
+
+Revision note (2026-12-24): Recorded that lists come without covers, and where they come
+from now.

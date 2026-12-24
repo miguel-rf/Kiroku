@@ -93,8 +93,8 @@ on the screen. Its pictures are kept for two days as `release-pictures-newest` a
 The check needs MangaUpdates. While MangaUpdates is down it fails, and nothing is
 published. Start the failed jobs again later.
 
-On 2026-12-24 the project has 162 JVM tests in 33 classes, counted in the source,
-and 41 device tests in six classes. PROJECT_STATE.md section 0 lists the hosted runs
+On 2026-12-24 the project has 166 JVM tests in 33 classes, counted in the source,
+and 44 device tests in seven classes. PROJECT_STATE.md section 0 lists the hosted runs
 and what was not checked. The counts and results further below are from 2026-07-14.
 
 ### Pictures of every screen

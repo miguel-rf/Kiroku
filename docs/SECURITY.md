@@ -18,9 +18,9 @@ debug builds use BASIC metadata logging with Authorization, Cookie, and
 Set-Cookie redaction. Request and response bodies are never logged.
 
 Signing in exists since 2026-12-23. It was tested against a local server and, for
-the encrypted store, on emulators. It has not been tried with a real account,
-because no account was available to the author of the change. API_NOTES.md names
-the one login field that comes from another client and not from the contract.
+the encrypted store, on emulators. On 2026-12-24 the owner signed in with a real
+account. API_NOTES.md names the one login field that comes from another client and
+not from the contract.
 
 ## Network
 

@@ -85,8 +85,9 @@ rest. `docs/RELEASING.md` describes it.
    source-control/build/device validation baseline and added CI. Completed on
    2026-07-14; retain it as the validation baseline for later plans.
 2. `docs/plans/002-authentication-secure-session.md` implements login, secure
-   session restoration, expiry, and logout. Implemented on 2026-12-23. Trying it
-   with a real account is what remains.
+   session restoration, expiry, and logout. Implemented on 2026-12-23. The owner
+   signed in with a real account on 2026-12-24. Changing a list with it is what
+   remains to be tried.
 3. `docs/plans/003-library-offline-sync.md` implements lists, progress, the Room
    outbox, and durable WorkManager synchronization. The online part was
    implemented on 2026-12-23. The outbox remains and needs database version 3.
@@ -101,8 +102,8 @@ rest. `docs/RELEASING.md` describes it.
    security, performance, baseline-profile, macrobenchmark, release, and
    clean-checkout hardening. Execute it last.
 
-The next step is to try plan 002 with a real account. The offline part of plan 003
-should wait for that result.
+The next step is the offline part of plan 003. It waited until somebody had signed in
+with a real account.
 
 Plans 003 and 004 must not both change the Room version from the same baseline.
 If releases are implemented before library work because authentication remains
@@ -140,4 +141,5 @@ Revision note (2026-12-23): Updated the order and the next step after signing in
 online lists, following, and alerts were implemented. Later recorded the redesign.
 
 Revision note (2026-12-24): Recorded the licence and the first release, and the one
-exception to the rule about network calls.
+exception to the rule about network calls. Later the same day, recorded that signing in
+works with a real account.

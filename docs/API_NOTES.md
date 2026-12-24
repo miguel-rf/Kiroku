@@ -74,8 +74,8 @@ field that holds the token. The open source client
 [Mihon](https://github.com/mihonapp/mihon) reads `context.session_token` (text)
 and `context.uid` (number), checked in its source on 2026-12-23. Kiroku reads
 `context.session_token`. **This is the one place where Kiroku relies on a source
-other than the contract, and it has not been tried with a real account.** A
-missing field is reported as an unreadable answer and leaves the user signed out.
+other than the contract.** It worked with a real account on 2026-12-24. A missing
+field is reported as an unreadable answer and leaves the user signed out.
 
 MangaUpdates staff explain in the
 [API forum topic](https://www.mangaupdates.com/topic/4sw0ahm/mangaupdates-api-comments-suggestions-bugs)
@@ -158,6 +158,12 @@ the `search` text returns the releases of one series, newest first.
 
 - The five standard lists are numbered from 0 (Reading) to 4 (On hold), as Mihon
   uses them. Zero is a valid identifier.
+- Observed on 2026-12-24 with a real account: POST /lists/{id}/search names each
+  series and its `latest_chapter`, but sends no `image`, although the contract lists
+  it. Nobody has looked at the whole answer, so Kiroku does not count on the genres
+  either. It takes covers and genres from GET /series/{id}, once per series, one after
+  the other, and only for rows that are on the screen.
+- `latest_chapter` can be lower than the chapter that a member has read.
 - GET /lists/series/{id} answers 404 while the series is on no list. The contract
   does not say at which chapter a series starts, so Kiroku reads the entry again
   after adding one.

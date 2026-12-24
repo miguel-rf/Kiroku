@@ -193,8 +193,9 @@ releases, theme and cache settings, licences, and the accessibility review.
 
 ## Resume order
 
-1. Try signing in and the reading lists with a real account
-   (`docs/plans/002-authentication-secure-session.md`, "Remaining work").
+1. Change a list with a real account
+   (`docs/plans/002-authentication-secure-session.md`, "Remaining work"). Signing in and
+   opening the lists worked on 2026-12-24.
 2. Build the offline part of `docs/plans/003-library-offline-sync.md` with
    database version 3.
 3. Finish `docs/plans/005-settings-adaptive-accessibility.md`, starting with the

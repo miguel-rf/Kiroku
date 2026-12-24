@@ -87,7 +87,6 @@ in it.
 
 ### Good to know
 
-- Signing in was tested against a local server, not yet with a real MangaUpdates account.
 - Reading lists need a connection. A change that cannot be sent is undone.
 - Kiroku looks for new chapters about every six hours. Android can delay this to save
   battery.
