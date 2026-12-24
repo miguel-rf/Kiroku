@@ -25,15 +25,22 @@ if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -lt 29 ]; then
   set -- "-Pandroid.testInstrumentationRunnerArguments.additionalTestOutputDir=${folder}"
 fi
 
+results() {
+  find app/build -path '*androidTest-results*' -name 'TEST-*.xml' -exec grep -h "$@" {} +
+}
+
 # A test that hangs would only end with the time limit of the job, and nobody would know where.
 if ! timeout 20m ./gradlew connectedDebugAndroidTest "$@" --no-daemon --console=plain; then
+  # Gradle only says that some test failed, and keeps the reason in its report.
+  echo "Failed tests:" >&2
+  results -B 1 -A 25 '<failure' || true
   echo "The last tests, and what the app is doing if it still runs:" >&2
-  adb logcat -d -s TestRunner AndroidRuntime ActivityManager | tail -n 80 || true
+  adb logcat -d -s TestRunner AndroidRuntime | tail -n 20 || true
   adb root && adb wait-for-device || true
-  adb shell 'kill -3 $(pidof com.kiroku.app.debug) && sleep 5 && cat $(ls -t /data/anr/* | head -n 1)' |
+  adb shell 'pid=$(pidof com.kiroku.app.debug) && kill -3 $pid && sleep 5 && cat $(ls -t /data/anr/* | head -n 1)' |
     sed -n '/^"main"/,/^$/p; /^"Instr/,/^$/p' | head -n 160 || true
   exit 1
 fi
 
 # Gradle does not say how many tests ran, and without any it succeeds as well.
-find app/build -path '*androidTest-results*' -name 'TEST-*.xml' -exec grep -ho '<testsuite [^>]*' {} +
+results -o '<testsuite [^>]*'
