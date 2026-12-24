@@ -1,6 +1,6 @@
 # Kiroku project state
 
-Last updated: 2026-12-23 (sections 0, 0a, and 0b; sections 1-12 were last verified
+Last updated: 2026-12-24 (sections 0, 0a, and 0b; sections 1-12 were last verified
 on 2026-07-14 and describe the state of that day)
 
 This is the authoritative, self-contained handoff. Section 0 describes the newest
@@ -85,6 +85,17 @@ Later runs are listed on the pull request.
    TalkBack once, and watch the animations.
 2. Sign in with a real account once and use a list.
 3. Then the offline part of plan 003, with database version 3.
+
+### 0.5 Later changes (2026-12-24)
+
+- The redesign was merged into `main`, where all four jobs passed
+  ([run 51540498544](https://github.com/miguel-rf/Kiroku/actions/runs/51540498544)).
+- The README was rewritten for visitors, with pictures and install steps. The setup of the
+  SDK moved to BUILDING.md. `docs/images` was put together from the pictures of the
+  pipeline, without their status bar.
+- The letter of the app icon was too large, so round launcher icons cut off its corners.
+- A failed device test now prints its reason in the log. Before, the tablet job once
+  failed without a word about why.
 
 ## 0a. Features of 2026-12-23
 
