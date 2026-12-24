@@ -124,11 +124,14 @@ fun List<ReadingListDto>.toReadingLists(): List<ReadingList> = mapNotNull { list
 fun ListResultDto.toListEntry(): ListEntry? {
     val entry = record?.toListEntry() ?: return null
     val series = metadata?.series
+    val genres = series?.genreNames().orEmpty()
+    val coverUrl = series?.image?.url?.thumb.httpsUrlOrNull() ?: series?.image?.url?.original.httpsUrlOrNull()
     return entry.copy(
         rating = metadata?.userRating?.takeIf { it > 0.0 },
-        coverUrl = series?.image?.url?.thumb.httpsUrlOrNull() ?: series?.image?.url?.original.httpsUrlOrNull(),
+        // Without the genres nobody knows whether this cover may be shown.
+        coverUrl = coverUrl.takeIf { genres.isNotEmpty() },
         latestChapter = series?.latestChapter.positiveOrNull(),
-        genres = series?.genreNames().orEmpty(),
+        genres = genres,
     )
 }
 

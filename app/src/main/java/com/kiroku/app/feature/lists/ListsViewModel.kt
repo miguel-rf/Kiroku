@@ -6,13 +6,16 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.kiroku.app.core.common.SectionState
 import com.kiroku.app.core.common.UiError
+import com.kiroku.app.core.common.errorOf
 import com.kiroku.app.core.common.loadSection
 import com.kiroku.app.core.model.ListEntry
 import com.kiroku.app.core.model.ReadingList
+import com.kiroku.app.core.model.SeriesSummary
 import com.kiroku.app.core.network.NetworkMonitor
 import com.kiroku.app.core.settings.SettingsStore
 import com.kiroku.app.data.repository.AccountRepository
 import com.kiroku.app.data.repository.AccountState
+import com.kiroku.app.data.repository.CatalogueRepository
 import com.kiroku.app.data.repository.ReadingListRepository
 import com.kiroku.app.data.repository.ReadingProgress
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,6 +32,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class ListsUiState(
     // Null until the saved session was read.
@@ -37,6 +43,8 @@ data class ListsUiState(
     val selectedListId: Long? = null,
     // Newer than the numbers in the list, by series.
     val chapters: Map<Long, Int> = emptyMap(),
+    // Covers and genres, which MangaUpdates does not send with a list, by series.
+    val summaries: Map<Long, SeriesSummary> = emptyMap(),
     val showsAdultTitles: Boolean = false,
     // True while the names of the lists are read once more and the old ones stay on screen.
     val isReloading: Boolean = false,
@@ -47,6 +55,7 @@ data class ListsUiState(
 class ListsViewModel(
     accountRepository: AccountRepository,
     private val listRepository: ReadingListRepository,
+    private val catalogueRepository: CatalogueRepository,
     private val progress: ReadingProgress,
     networkMonitor: NetworkMonitor,
     settings: SettingsStore,
@@ -60,6 +69,12 @@ class ListsViewModel(
 
     private val reloads = MutableStateFlow(0)
     private val chosenListId = MutableStateFlow<Long?>(null)
+
+    private val summaries = MutableStateFlow<Map<Long, SeriesSummary>>(emptyMap())
+    private val summaryLock = Mutex()
+
+    // Those that were found and those on their way.
+    private val requestedSummaries = mutableSetOf<Long>()
 
     // The newest lists that could be read.
     private var lastLoaded: Content? = null
@@ -113,12 +128,14 @@ class ListsViewModel(
             combine(progress.chapters, progress.error, ::Pair),
             settings.current,
             isOnline,
-        ) { (content, selected, reload), (chapters, error), current, online ->
+            summaries,
+        ) { (content, selected, reload), (chapters, error), current, online, summaries ->
             ListsUiState(
                 account = content?.account,
                 lists = content?.lists ?: SectionState.Loading,
                 selectedListId = selected,
                 chapters = chapters,
+                summaries = summaries,
                 showsAdultTitles = current.showAdultTitles,
                 isReloading = content != null && content.reload != reload,
                 isOffline = !online,
@@ -141,6 +158,23 @@ class ListsViewModel(
 
     fun retryFailed() {
         if (content.value?.lists is SectionState.Failed) reload()
+    }
+
+    /**
+     * Finds the cover and the genres for a row that is on the screen. They come one after
+     * the other, because every series that is new to this device costs a request.
+     */
+    fun loadSummary(seriesId: Long) {
+        if (!requestedSummaries.add(seriesId)) return
+        viewModelScope.launch {
+            val error =
+                errorOf {
+                    val summary = summaryLock.withLock { catalogueRepository.summary(seriesId) }
+                    summaries.update { it + (seriesId to summary) }
+                }
+            // The row still has its title, and may ask again.
+            if (error != null) requestedSummaries -= seriesId
+        }
     }
 
     fun setChapter(

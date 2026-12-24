@@ -123,6 +123,7 @@ private class SampleLibrary(
         listOf("Reading List", "Wish List", "Complete List", "Unfinished List", "On Hold List", "Weekend reads")
             .mapIndexed { index, title -> ReadingList(id = index.toLong(), title = title) }
 
+    // Without covers and genres, like the lists that MangaUpdates sends.
     val entries: List<ListEntry> =
         series.mapIndexed { index, item ->
             ListEntry(
@@ -132,9 +133,7 @@ private class SampleLibrary(
                 chapter = item.latestChapter?.let { it - index * 3 % it } ?: 1,
                 volume = null,
                 rating = if (index % 3 == 0) 10.0 - index / 3 else null,
-                coverUrl = item.cover?.largeUrl,
                 latestChapter = item.latestChapter,
-                genres = item.genres,
             )
         }
 
@@ -302,6 +301,8 @@ private class SampleCatalogue(
     override suspend fun removeRecentSearch(query: String) = recentSearches.update { it - query }
 
     override suspend fun clearRecentSearches() = recentSearches.update { emptyList() }
+
+    override suspend fun summary(seriesId: Long): SeriesSummary = library.series.first { it.id == seriesId }
 
     override fun observeSeries(seriesId: Long): Flow<SeriesDetails?> = flowOf(library.details(seriesId))
 

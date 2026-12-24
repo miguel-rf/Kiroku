@@ -176,6 +176,24 @@ class AccountRepositoriesTest {
     }
 
     @Test
+    fun rowsOfARealList_haveNoCovers() = runTest {
+        store.session = Session("reader", "abc")
+        // The contract promises covers and genres here too, but a real list came without covers.
+        val bare = """{"series_id": 1, "latest_chapter": 84}"""
+        val withoutGenres = """{"series_id": 2, "image": {"url": {"thumb": "https://example.com/thumb.png"}}}"""
+        val rows =
+            listOf(bare, withoutGenres).mapIndexed { index, series ->
+                """{"record": {"series": {"id": ${index + 1}, "title": "A"}, "list_id": 0}, "metadata": {"series": $series}}"""
+            }
+        server.enqueue(json("""{"total_hits": 2, "page": 1, "per_page": 25, "results": $rows}"""))
+
+        val entries = lists().entries(listId = 0L, onLoaded = {}).asSnapshot()
+
+        assertEquals(listOf(84, null), entries.map { it.latestChapter })
+        assertEquals(listOf(null, null), entries.map { it.coverUrl })
+    }
+
+    @Test
     fun entry_isNullWhileTheSeriesIsOnNoList() = runTest {
         store.session = Session("reader", "abc")
         server.enqueue(json("""{"status":"exception","reason":"Not found"}""", code = 404))

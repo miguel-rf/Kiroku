@@ -21,6 +21,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -58,11 +59,13 @@ import com.kiroku.app.core.model.ListEntry
 import com.kiroku.app.core.model.ReadingList
 import com.kiroku.app.core.model.contentRestriction
 import com.kiroku.app.data.repository.AccountState
+import kotlinx.coroutines.delay
 
 class ListsActions(
     val onSignIn: () -> Unit = {},
     val onListSelected: (Long) -> Unit = {},
     val onSeriesSelected: (Long) -> Unit = {},
+    val onCoverMissing: (Long) -> Unit = {},
     val onChapterChanged: (ListEntry, Int) -> Unit = { _, _ -> },
     val onRefresh: () -> Unit = {},
     val onReconnected: () -> Unit = {},
@@ -205,9 +208,19 @@ private fun ListsContent(
             isRefreshing = isRefreshing,
             onRefresh = actions.onRefresh,
         ) { entry, shapes ->
-            if (contentRestriction(entry.genres, state.showsAdultTitles) == null) {
+            val summary = state.summaries[entry.seriesId]
+            if (entry.coverUrl == null && summary == null) {
+                // Asks once more when the connection is back or the list was loaded again.
+                LaunchedEffect(entry.seriesId, state.isOffline, state.isReloading) {
+                    // A row that only flies past is gone before this ends.
+                    delay(FLYING_PAST_MILLIS)
+                    actions.onCoverMissing(entry.seriesId)
+                }
+            }
+            if (contentRestriction(summary?.genres ?: entry.genres, state.showsAdultTitles) == null) {
                 EntryRow(
                     entry = entry,
+                    coverUrl = entry.coverUrl ?: summary?.cover?.smallUrl,
                     chapter = state.chapters[entry.seriesId] ?: entry.chapter ?: 0,
                     shapes = shapes,
                     isSelected = selectedSeriesId?.let { it == entry.seriesId },
@@ -260,6 +273,7 @@ private fun ListPicker(
 @Composable
 private fun EntryRow(
     entry: ListEntry,
+    coverUrl: String?,
     chapter: Int,
     shapes: ListItemShapes,
     isSelected: Boolean?,
@@ -267,7 +281,7 @@ private fun EntryRow(
 ) {
     SeriesRow(
         title = entry.title,
-        coverUrl = entry.coverUrl,
+        coverUrl = coverUrl,
         shapes = shapes,
         onClick = { actions.onSeriesSelected(entry.seriesId) },
         isSelected = isSelected,
@@ -288,12 +302,13 @@ private fun EntryRow(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val latestChapter = entry.latestChapter?.takeIf { it > 0 }
-            if (latestChapter == null) {
+            // Members can be further than the newest release that MangaUpdates knows.
+            if (latestChapter == null || chapter > latestChapter) {
                 Text(stringResource(R.string.lists_progress, chapter))
             } else {
                 Text(stringResource(R.string.lists_progress_of, chapter, latestChapter))
-                ReadingProgressBar(share = chapter / latestChapter.toFloat())
             }
+            if (latestChapter != null) ReadingProgressBar(share = chapter / latestChapter.toFloat())
         }
     }
 }
@@ -312,3 +327,5 @@ private fun ReadingProgressBar(share: Float) {
         modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
     )
 }
+
+private const val FLYING_PAST_MILLIS = 150L

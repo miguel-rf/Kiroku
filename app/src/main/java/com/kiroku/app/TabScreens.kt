@@ -188,6 +188,7 @@ private fun rememberListsTab(
                     onSignIn = { onOpen(SignInRoute) },
                     onListSelected = listsViewModel::selectList,
                     onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
+                    onCoverMissing = listsViewModel::loadSummary,
                     onChapterChanged = listsViewModel::setChapter,
                     onRefresh = listsViewModel::reload,
                     onReconnected = listsViewModel::retryFailed,
@@ -211,6 +212,7 @@ private fun listsFactory(container: AppContainer) = viewModelFactory {
         ListsViewModel(
             accountRepository = container.accountRepository,
             listRepository = container.readingLists,
+            catalogueRepository = container.catalogueRepository,
             progress = container.readingProgress,
             networkMonitor = container.networkMonitor,
             settings = container.settings,
