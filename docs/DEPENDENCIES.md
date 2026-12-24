@@ -61,6 +61,30 @@ Two things to know about Material 3 1.5:
   box, not around the box. Otherwise the box takes the drag that should bring the
   large title back.
 
+## Licences
+
+Kiroku is under the GNU General Public License 3.0. What it contains is under licences that
+allow this:
+
+| Part of the app | Owner | Licence |
+| --- | --- | --- |
+| Everything from AndroidX: Compose, Material 3, Room, Paging, WorkManager, Navigation, and what they need | The Android Open Source Project | Apache License 2.0 |
+| Kotlin, kotlinx.coroutines, kotlinx.serialization | JetBrains and contributors | Apache License 2.0 |
+| OkHttp, Okio, Retrofit | Square | Apache License 2.0 |
+| Coil | Coil Contributors | Apache License 2.0 |
+| Material Symbols (icons) | Google | Apache License 2.0 |
+| Public Suffix List, a file inside OkHttp | Mozilla | Mozilla Public License 2.0 |
+
+On 2026-12-24 this list was compared with the packages inside a built APK. Tests and build
+tools are not part of the app.
+
+The Apache License asks for a copy of its text wherever the software is passed on. The page
+Settings, Licences (`LicencesScreen.kt`) contains it and names the owners. A new library
+needs a licence that goes together with the GPL, a line in this table, and its owner on that
+page.
+
+`openapi.json` belongs to MangaUpdates and is not covered by the licence of Kiroku.
+
 ## Context7 sources and decisions
 
 | Area | Resolved Context7 library | Verified guidance | Kiroku decision |

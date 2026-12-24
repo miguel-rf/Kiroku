@@ -11,3 +11,8 @@ captures/
 .cxx/
 app/release/
 
+# Signing keys, see docs/RELEASING.md
+*.jks
+*.keystore
+*.p12
+

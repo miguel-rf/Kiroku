@@ -88,6 +88,19 @@ remote access.
   identifier. The identifier is checked before use, because any app can start
   the exported launcher activity.
 
+## Releases
+
+The key that signs releases belongs to the owner of the repository. RELEASING.md says how
+to create and keep it. GitHub has a copy in two secrets:
+
+- Only the job that signs gets them. It runs on a new machine that has not run any plugin,
+  library, or test, and deletes the key when it is done.
+- GitHub gives no secrets to pull requests from other people's copies of the repository.
+  Their builds are signed with a key made for the moment.
+- Only the job that publishes may change something on GitHub, and it runs only on `main`.
+
+Signing keys are listed in `.gitignore`, so that nobody commits one by mistake.
+
 ## Diagnostics
 
 Development errors retain exception causes in memory. User-visible messages are

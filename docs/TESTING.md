@@ -3,11 +3,16 @@
 ## Principles
 
 Tests are deterministic, use controlled dispatchers and clocks, and do not call
-the production MangaUpdates API. No arbitrary delay is permitted. The one exception
-is `ScreenPicturesTest`, which waits for covers to fade in and for the display to
-catch up, because a picture shows what the display shows. Nothing it asserts depends
-on that time. Network tests use MockWebServer; Flow tests use Turbine; Room tests use
-isolated temporary or in-memory databases.
+the production MangaUpdates API. No arbitrary delay is permitted. There are two
+exceptions:
+
+- `ScreenPicturesTest` waits for covers to fade in and for the display to catch up,
+  because a picture shows what the display shows. Nothing it asserts depends on that time.
+- The [release check](#release-check) uses the finished app like a person would, with the
+  real MangaUpdates. It runs only for a version that has no release yet.
+
+Network tests use MockWebServer; Flow tests use Turbine; Room tests use isolated
+temporary or in-memory databases.
 
 Test fixtures contain public catalogue-shaped samples and fake credentials
 only. Tokens use unmistakable values such as test-token and are never copied
@@ -49,15 +54,46 @@ therefore keeps its libraries for later runs, and `gradle.properties` makes Grad
 again for up to two minutes. When dependencies change, the first run is still at risk.
 Starting the job again helps.
 
-Before the host gate runs, the host job builds the debug APK and publishes it as
-the `app-debug.apk` artifact on the workflow run (kept 14 days), so a build can
-be installed for manual checking even when a later gate step fails. Each runner
-signs with its own generated debug key, so an APK from a newer run cannot
-update one installed from an older run: uninstall `com.kiroku.app.debug` first.
-This step was added on 2026-11-11 and first ran on 2026-12-23.
+### Test builds
 
-On 2026-12-23 the project has 160 JVM tests in 32 classes, counted in the source,
-and 40 device tests in six classes. PROJECT_STATE.md section 0 lists the hosted runs
+Before the host gate runs, the host job builds the debug APK, so a build can be tried out
+even when a later step fails. To install the newest one:
+
+1. Open the [successful runs](https://github.com/miguel-rf/Kiroku/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess)
+   and choose the one at the top.
+2. Scroll down to **Artifacts** and download `app-debug.apk`. This needs a GitHub account,
+   and GitHub keeps the file for 14 days.
+
+A test build installs next to a release, as an app of its own (`com.kiroku.app.debug`). Each
+runner signs with a debug key that it has just made, so a newer test build does not install
+over an older one: uninstall that first.
+
+### Release check
+
+A version that has no release yet is signed and then tried out by
+`scripts/ci-release-check.py`, on phones with Android 16 and Android 7. This is the only
+test of the build that people get. R8 removes from it whatever seems unused, and what it
+removes by mistake is missing nowhere else. RELEASING.md describes the jobs around it.
+
+The script uses the app the way a person would. It reads the screen as a screen reader does,
+and taps:
+
+- The first page shows ranked series, and a tap opens one.
+- The page of the series is still there after the device was turned, and after Android
+  closed the app in the background.
+- Following the series plans the check for new chapters, and the first check runs.
+- A search finds something.
+- The settings open the page with the licences.
+
+It fails when a step does not happen in time, or when the app crashes, and prints what was
+on the screen. Its pictures are kept for two days as `release-pictures-newest` and
+`release-pictures-oldest`. They show real covers, so do not use them elsewhere.
+
+The check needs MangaUpdates. While MangaUpdates is down it fails, and nothing is
+published. Start the failed jobs again later.
+
+On 2026-12-24 the project has 162 JVM tests in 33 classes, counted in the source,
+and 41 device tests in six classes. PROJECT_STATE.md section 0 lists the hosted runs
 and what was not checked. The counts and results further below are from 2026-07-14.
 
 ### Pictures of every screen
