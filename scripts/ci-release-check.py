@@ -111,13 +111,21 @@ class Trial:
 
     def leave_and_let_android_close_the_app(self):
         """Android ends apps in the background when it needs memory. They have to come back as they were."""
+        process = self.shell(f"pidof {APP}")
         self.shell("input keyevent KEYCODE_HOME")
-        for _ in range(30):
-            time.sleep(1)
-            self.shell(f"am kill {APP}")
-            if not self.shell(f"pidof {APP}"):
-                return
-        self.fail("Android did not close the app in the background.")
+        # Android saves what the app shows once it is out of sight.
+        time.sleep(5)
+        for command in (f"am kill {APP}", f"kill -9 {process}"):
+            for _ in range(5):
+                self.shell(command)
+                time.sleep(1)
+                if self.shell(f"pidof {APP}") != process:
+                    print(f"ok: closed with “{command}”", flush=True)
+                    return
+            # Android 7 ignores the polite way. The other one needs more rights, which emulators give.
+            self.adb("root")
+            self.adb("wait-for-device")
+        self.fail("The app could not be closed in the background.")
 
 
 def main(apk, folder):
