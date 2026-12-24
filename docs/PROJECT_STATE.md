@@ -111,6 +111,13 @@ Later runs are listed on the pull request.
   opened, but without covers: MangaUpdates does not send them with a list, although the
   contract says so. Version 0.1.1 looks them up. API_NOTES.md, "Reading lists", has the
   details. The made-up lists of the tests come without covers now, like the real ones.
+- Version 0.1.1 was published
+  ([run 51589153539](https://github.com/miguel-rf/Kiroku/actions/runs/51589153539)). The
+  owner confirmed that signing in works as intended.
+- The README shows real series and covers, as the owner asked. A temporary branch took the
+  pictures on the devices of the pipeline. There, `SampleContainer` got twelve series from
+  MangaUpdates in place of the made-up ones. `ScreenPicturesTest` keeps the made-up ones,
+  because a test must not depend on what MangaUpdates answers.
 
 ## 0a. Features of 2026-12-23
 
