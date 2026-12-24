@@ -71,8 +71,8 @@ Later runs are listed on the pull request.
 
 ### 0.3 What was not checked
 
-- Of section 0a.3, a real account and a notification are still open. A first background
-  check ran on an emulator on 2026-12-24, see 0.5.
+- Of section 0a.3, changing a list with a real account and a notification are still open.
+  Signing in and a first background check worked on 2026-12-24, see 0.5.
 - Everything was tried on emulators only: a phone and a tablet with Android 16, and a
   phone with Android 7. No real device was used, and no foldable.
 - TalkBack, a keyboard, and a mouse were not tried. A test only checks that every
@@ -83,7 +83,7 @@ Later runs are listed on the pull request.
 
 1. Install the newest release on a phone. Look at it, use it with TalkBack once, and watch
    the animations.
-2. Sign in with a real account once and use a list.
+2. Change a list with a real account: add a series, tap +1, rate it.
 3. Then the offline part of plan 003, with database version 3.
 
 ### 0.5 Later changes (2026-12-24)
@@ -107,6 +107,10 @@ Later runs are listed on the pull request.
   everything worked in the build that people get: rankings, a series, following it, the
   first background check, and a search. On Android 7.0 no connection was possible, because
   that version does not know Let's Encrypt. `network_security_config.xml` solves this.
+- Version 0.1.0 was published. The owner signed in with a real account, and the lists
+  opened, but without covers: MangaUpdates does not send them with a list, although the
+  contract says so. Version 0.1.1 looks them up. API_NOTES.md, "Reading lists", has the
+  details. The made-up lists of the tests come without covers now, like the real ones.
 
 ## 0a. Features of 2026-12-23
 
@@ -175,8 +179,9 @@ finding of these changes, a text that lint wants as a plural. It is fixed, and r
 
 ### 0a.3 What was not checked
 
-- Signing in, the lists, ratings, and import were never used with a real account.
-  API_NOTES.md names the login field that is not part of the contract.
+- Signing in, the lists, ratings, and import were never used with a real account. (Signing
+  in and opening the lists worked on 2026-12-24.) API_NOTES.md names the login field that
+  is not part of the contract.
 - WorkManager running the check on a phone, and a notification appearing, were not
   observed. The logic behind both is tested.
 - Nobody looked at the new screens on a device. The tests check that content is

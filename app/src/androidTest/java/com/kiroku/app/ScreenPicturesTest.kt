@@ -373,8 +373,11 @@ class ScreenPicturesTest {
     }
 
     private fun take(name: String) {
-        settle()
-        composeRule.waitUntil(timeoutMillis = 10_000L) { loadingImages.get() == 0 }
+        // Twice, because some rows only ask for their cover once they are on the screen.
+        repeat(2) {
+            settle()
+            composeRule.waitUntil(timeoutMillis = 10_000L) { loadingImages.get() == 0 }
+        }
         settle()
         assertEveryControlHasAName(name)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -402,6 +405,8 @@ class ScreenPicturesTest {
 
     /** Content arrives and covers fade in at their own pace, which the test clock knows nothing about. */
     private fun settle() {
+        // Rows wait for a moment before they ask for a cover, and that is measured with the test clock.
+        composeRule.mainClock.advanceTimeBy(SETTLE_MILLIS)
         composeRule.waitForIdle()
         SystemClock.sleep(SETTLE_MILLIS)
         composeRule.waitForIdle()

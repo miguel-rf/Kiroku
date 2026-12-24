@@ -114,6 +114,7 @@ class FakeCatalogueRepository : CatalogueRepository {
     val searchSpecs = mutableListOf<SearchSpec>()
     val recordedRecentSearches = mutableListOf<String>()
     val requestedSeriesIds = mutableListOf<Long>()
+    val requestedSummaries = mutableListOf<Long>()
     val topResultRequests = mutableListOf<Pair<SearchSpec, Boolean>>()
     val topResults = MutableStateFlow<Map<String, List<SeriesSummary>>>(emptyMap())
     val recentSearches = MutableStateFlow<List<RecentSearch>>(emptyList())
@@ -125,6 +126,7 @@ class FakeCatalogueRepository : CatalogueRepository {
     var seriesFlow: () -> Flow<SeriesDetails?> = { series }
     var refreshTopResultsBlock: suspend (SearchSpec) -> Unit = {}
     var tagsBlock: suspend (String) -> List<String> = { emptyList() }
+    var summaryBlock: suspend (Long) -> SeriesSummary = { seriesSummary(it) }
     var isSeriesFresh = false
     var refreshBlock: suspend (Long) -> Unit = {}
 
@@ -160,6 +162,11 @@ class FakeCatalogueRepository : CatalogueRepository {
 
     override suspend fun clearRecentSearches() {
         recentSearches.value = emptyList()
+    }
+
+    override suspend fun summary(seriesId: Long): SeriesSummary {
+        requestedSummaries += seriesId
+        return summaryBlock(seriesId)
     }
 
     override fun observeSeries(seriesId: Long): Flow<SeriesDetails?> = seriesFlow()

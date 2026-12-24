@@ -8,11 +8,13 @@ import com.kiroku.app.core.network.FailureKind
 import com.kiroku.app.data.repository.AccountState
 import com.kiroku.app.data.repository.ReadingProgress
 import com.kiroku.app.test.FakeAccountRepository
+import com.kiroku.app.test.FakeCatalogueRepository
 import com.kiroku.app.test.FakeNetworkMonitor
 import com.kiroku.app.test.FakeReadingListRepository
 import com.kiroku.app.test.FakeSettingsStore
 import com.kiroku.app.test.MainDispatcherRule
 import com.kiroku.app.test.listEntry
+import com.kiroku.app.test.seriesSummary
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -34,6 +36,7 @@ class ListsViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val repository = FakeReadingListRepository()
+    private val catalogue = FakeCatalogueRepository()
 
     @Test
     fun withoutAnAccount_nothingIsRequested() = runTest {
@@ -117,6 +120,54 @@ class ListsViewModelTest {
     }
 
     @Test
+    fun covers_areLoadedThreeAtATimeWithTheLatestRowsFirst() = runTest {
+        catalogue.summaryBlock = { seriesId ->
+            delay(100L)
+            seriesSummary(seriesId)
+        }
+        val viewModel = viewModel()
+
+        (1L..6L).forEach { seriesId ->
+            viewModel.loadSummary(seriesId)
+            runCurrent()
+        }
+        assertEquals(listOf(1L, 2L, 3L), catalogue.requestedSummaries)
+        advanceTimeBy(101L)
+        runCurrent()
+
+        assertEquals(setOf(1L, 2L, 3L), viewModel.uiState.value.summaries.keys)
+        assertEquals(listOf(1L, 2L, 3L, 6L, 5L, 4L), catalogue.requestedSummaries)
+    }
+
+    @Test
+    fun cover_isLookedUpOnlyOnce() = runTest {
+        val viewModel = viewModel()
+
+        repeat(2) {
+            viewModel.loadSummary(1L)
+            runCurrent()
+        }
+
+        assertEquals(setOf(1L), viewModel.uiState.value.summaries.keys)
+        assertEquals(listOf(1L), catalogue.requestedSummaries)
+    }
+
+    @Test
+    fun coverThatCouldNotBeLoaded_canBeAskedForAgain() = runTest {
+        catalogue.summaryBlock = { throw AppFailure(FailureKind.OFFLINE) }
+        val viewModel = viewModel()
+        viewModel.loadSummary(1L)
+        runCurrent()
+        assertTrue(viewModel.uiState.value.summaries.isEmpty())
+
+        catalogue.summaryBlock = { seriesSummary(it) }
+        viewModel.loadSummary(1L)
+        runCurrent()
+
+        assertEquals(setOf(1L), viewModel.uiState.value.summaries.keys)
+    }
+
+    @Test
     fun plusOne_showsAtOnceAndIsSentSoonAfter() = runTest {
         val viewModel = viewModel()
 
@@ -161,6 +212,7 @@ class ListsViewModelTest {
             ListsViewModel(
                 accountRepository = account,
                 listRepository = repository,
+                catalogueRepository = catalogue,
                 progress = ReadingProgress(backgroundScope, account, repository),
                 networkMonitor = FakeNetworkMonitor(),
                 settings = FakeSettingsStore(),

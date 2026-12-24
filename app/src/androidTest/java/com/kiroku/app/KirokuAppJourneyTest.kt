@@ -326,6 +326,8 @@ class KirokuAppJourneyTest {
 
         override suspend fun recordRecentSearch(query: String) = Unit
 
+        override suspend fun summary(seriesId: Long): SeriesSummary = summary
+
         override suspend fun removeRecentSearch(query: String) = Unit
 
         override suspend fun clearRecentSearches() = Unit

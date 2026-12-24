@@ -108,6 +108,15 @@ class OfflineFirstCatalogueRepository(
         searchDao.clearRecentSearches()
     }
 
+    override suspend fun summary(seriesId: Long): SeriesSummary {
+        val saved =
+            seriesDao.getSummary(seriesId) ?: run {
+                refreshSeries(seriesId)
+                checkNotNull(seriesDao.getSummary(seriesId)) { "A series is missing right after it was saved" }
+            }
+        return saved.toDomain()
+    }
+
     override fun observeSeries(seriesId: Long): Flow<SeriesDetails?> {
         require(seriesId > 0L) { "A positive series ID is required" }
         return seriesDao.observeDetail(seriesId).map { record -> record?.toDomain() }

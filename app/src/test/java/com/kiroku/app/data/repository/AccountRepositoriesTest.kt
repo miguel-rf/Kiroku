@@ -125,6 +125,7 @@ class AccountRepositoriesTest {
     @Test
     fun rowsOfAList_holdWhatTheListShows() = runTest {
         store.session = Session("reader", "abc")
+        // The contract promises covers and genres here as well, but MangaUpdates does not send them.
         server.enqueue(
             json(
                 """
@@ -137,8 +138,7 @@ class AccountRepositoriesTest {
                       },
                       "metadata": {
                         "series": {
-                          "series_id": 42, "title": "One Piece", "latest_chapter": 1200, "genres": [{"genre": "Action"}],
-                          "image": {"url": {"original": "https://example.com/full.png", "thumb": "https://example.com/thumb.png"}}
+                          "bayesian_rating": 8.89, "latest_chapter": 1200, "last_updated": {"timestamp": 1766534400}
                         },
                         "user_rating": 9.5
                       }
@@ -162,9 +162,7 @@ class AccountRepositoriesTest {
                     chapter = 12,
                     volume = 2,
                     rating = 9.5,
-                    coverUrl = "https://example.com/thumb.png",
                     latestChapter = 1_200,
-                    genres = listOf("Action"),
                 ),
             ),
             rows,

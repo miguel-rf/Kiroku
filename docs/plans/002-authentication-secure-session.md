@@ -257,7 +257,9 @@ compilation of instrumented tests is not a passed device test.
   and the session states (`SessionAccountRepository`).
 - [x] (2026-12-23) Implemented and tested signing in, restoring, expiry, and
   signing out (`feature/account`, My lists tab, settings).
-- [ ] Sign in with a real account once. Nobody has done that yet.
+- [x] (2026-12-24) The owner signed in with a real account in version 0.1.0 and
+  opened a list.
+- [ ] Change a list with a real account: add a series, change its chapter, rate it.
 
 ## Decision log
 
@@ -328,15 +330,15 @@ compilation of instrumented tests is not a passed device test.
 
 Signing in works against a local server that answers as described, and the
 encrypted store works on the emulators; PROJECT_STATE.md section 0a lists the
-hosted runs. Whether MangaUpdates answers this way was not checked, because that
-takes a real account.
+hosted runs. With a real account signing in worked at the first try on 2026-12-24.
+The lists came without covers, which the contract had promised; see API_NOTES.md,
+"Reading lists".
 
 ## Remaining work
 
-Sign in once with a real account, then open a list, add a series, change its
-chapter, rate it, and sign out. If signing in ends with "Could not read this
-response", compare the login answer with `LoginResponseDto.sessionToken()`. Never
-put a real password or token into the repository, a test, or a transcript.
+With a real account, add a series to a list, change its chapter, rate it, and sign
+out. Never put a real password, token, or user name into the repository, a test, or a
+transcript.
 
 Revision note (2026-07-14): Initial self-contained authentication plan created
 from the Phase 2 handoff and checked-in OpenAPI contract. No application code or
@@ -349,3 +351,5 @@ unofficial source of the token field, and the choices that differ from this plan
 platform cryptography, sign-out on the device only, no interceptor, and no
 profile request. The sections above "Progress" still describe the original
 design.
+
+Revision note (2026-12-24): Recorded the first sign-in with a real account.

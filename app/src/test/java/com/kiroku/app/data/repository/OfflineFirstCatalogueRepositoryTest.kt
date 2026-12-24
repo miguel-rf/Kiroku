@@ -101,6 +101,18 @@ class OfflineFirstCatalogueRepositoryTest {
     }
 
     @Test
+    fun summary_isLoadedOnceAndThenKept() = runTest {
+        server.enqueue(jsonResponse(fixture("fixtures/series_detail.json")))
+
+        val loaded = repository.summary(SERIES_ID)
+        clock.now += 1_000L * ONE_HOUR_MILLIS
+
+        assertEquals("One Piece", loaded.title)
+        assertEquals(loaded, repository.summary(SERIES_ID))
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
     fun failedRefresh_preservesPreviouslyCachedDetail() = runTest {
         server.enqueue(jsonResponse(fixture("fixtures/series_detail.json")))
         repository.refreshSeries(SERIES_ID)

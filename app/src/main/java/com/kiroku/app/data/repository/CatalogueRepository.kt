@@ -33,6 +33,12 @@ interface CatalogueRepository {
 
     suspend fun clearRecentSearches()
 
+    /**
+     * The basic facts about a series, such as its cover and its genres. Saved ones will do
+     * however old they are, so only a series that was never seen here costs a request.
+     */
+    suspend fun summary(seriesId: Long): SeriesSummary
+
     fun observeSeries(seriesId: Long): Flow<SeriesDetails?>
 
     /** Whether full details were cached recently enough to show without asking the API again. */
