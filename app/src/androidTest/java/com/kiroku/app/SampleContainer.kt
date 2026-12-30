@@ -4,8 +4,6 @@ import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import com.kiroku.app.core.model.CommentOrder
-import com.kiroku.app.core.model.Contributor
-import com.kiroku.app.core.model.CoverImage
 import com.kiroku.app.core.model.CreditedSeries
 import com.kiroku.app.core.model.FollowedSeries
 import com.kiroku.app.core.model.ListEntry
@@ -15,14 +13,10 @@ import com.kiroku.app.core.model.ListSort
 import com.kiroku.app.core.model.Magazine
 import com.kiroku.app.core.model.NewRelease
 import com.kiroku.app.core.model.OfficialSource
-import com.kiroku.app.core.model.Popularity
-import com.kiroku.app.core.model.Publisher
 import com.kiroku.app.core.model.PublisherCatalogue
 import com.kiroku.app.core.model.PublisherProfile
 import com.kiroku.app.core.model.ReadingList
 import com.kiroku.app.core.model.RecentSearch
-import com.kiroku.app.core.model.RecommendedSeries
-import com.kiroku.app.core.model.RelatedSeries
 import com.kiroku.app.core.model.Review
 import com.kiroku.app.core.model.ReviewScores
 import com.kiroku.app.core.model.ScoreVotes
@@ -52,16 +46,15 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-import java.util.Locale
 
 /** Everything the app needs, filled with made-up series. Changes work, but only until the test ends. */
 internal class SampleContainer(
-    covers: SampleCovers,
+    real: RealSeries,
     account: AccountState = AccountState.SignedIn("reader"),
     isOnline: Boolean = true,
     followsSeries: Boolean = true,
 ) : AppContainer {
-    private val library = SampleLibrary(covers)
+    private val library = SampleLibrary(real)
 
     override val catalogueRepository: CatalogueRepository = SampleCatalogue(library, isOnline)
     override val followRepository: FollowRepository = SampleFollows(if (followsSeries) library.followed else emptyList())
@@ -74,280 +67,83 @@ internal class SampleContainer(
             override val isOnline: Flow<Boolean> = flowOf(isOnline)
         }
     override val settings: SettingsStore = SampleSettings()
-
-    companion object {
-        /** A series with everything a page can show. */
-        const val FULL_SERIES = 1L
-
-        /** A series without a cover, of which little is known. */
-        const val SPARSE_SERIES = 12L
-
-        /** A series that was never loaded. */
-        const val UNKNOWN_SERIES = 99L
-    }
 }
 
 private class SampleLibrary(
-    private val covers: SampleCovers,
+    private val real: RealSeries,
 ) {
-    val series: List<SeriesSummary> =
-        listOf(
-            summary(1, "The Lighthouse Keeper’s Atlas", "Manga", 2021, 8.74, 64, "Adventure", "Fantasy", "Mystery", "Slice of Life"),
-            summary(2, "Seven Winters in the Glass Harbour", "Manhwa", 2019, 8.31, 112, "Drama", "Historical", "Romance"),
-            summary(3, "Clockwork Harvest", "Manga", 2023, 7.92, 38, "Mecha", "Sci-fi"),
-            summary(4, "My Neighbour Repairs Comets", "Manga", 2020, 8.05, 87, "Comedy", "Slice of Life"),
-            summary(5, "Ember and Tide", "Manhua", 2022, 7.48, 203, "Action", "Fantasy", "Martial Arts"),
-            summary(6, "The Night Train That Never Asked Where Anybody Wanted to Go", "Novel", 2018, 8.9, 9, "Psychological"),
-            summary(7, "Moonlit Ledger", "Manga", 2017, 7.75, 51, "Mystery", "Supernatural"),
-            summary(8, "Cedar Street Detectives", "Manhwa", 2024, 7.1, 26, "Mystery", "Shounen"),
-            summary(9, "A Cartographer of Small Rooms", "Manga", 2016, 8.22, 44, "Josei", "Slice of Life"),
-            summary(10, "Tea for the Ninth Dragon", "Manhua", 2021, 7.66, 178, "Comedy", "Fantasy"),
-            summary(11, "Rooftop Orchestra", "Manga", 2015, 8.41, 95, "Drama", "School Life"),
-            summary(12, "The Quiet Volcano", "Manga", 2025, null, null, "Drama").copy(cover = null, ratingVotes = null),
-        )
+    val series: List<SeriesSummary> = real.series
 
-    val releases: List<SeriesRelease> =
-        (64 downTo 45).map { chapter ->
-            SeriesRelease(
-                id = chapter.toLong(),
-                volume = if (chapter > 60) null else (chapter / 8 + 1).toString(),
-                chapter = chapter.toString(),
-                groups = if (chapter % 5 == 0) listOf("Harbour Scans", "Night Shift") else listOf("Harbour Scans"),
-                day = "2026-%02d-%02d".format(Locale.ROOT, 12 - (64 - chapter) / 4, 27 - (64 - chapter) % 4 * 7),
-            )
-        }
+    val releases: List<SeriesRelease> = real.releases(series.first().id)
 
-    // On two days, so the pictures show where one of them ends.
+    // Real releases, as if nothing else had come out.
     val newReleases: List<NewRelease> =
-        series.mapIndexed { index, item ->
-            NewRelease(
-                seriesId = item.id,
-                seriesTitle = item.title,
-                release =
-                SeriesRelease(
-                    id = 1_000L - index,
-                    volume = if (index % 5 == 3) (index + 1).toString() else null,
-                    chapter = if (index % 5 == 3) null else (item.latestChapter ?: 1).toString(),
-                    groups = if (index % 4 == 1) listOf("Harbour Scans", "Night Shift") else listOf("Harbour Scans"),
-                    day = if (index < 5) "2026-12-30" else "2026-12-29",
-                ),
-            )
-        }
+        series
+            .flatMap { item -> real.releases(item.id).take(2).map { NewRelease(item.id, item.title, it) } }
+            .sortedWith(compareByDescending<NewRelease> { it.release.day }.thenByDescending { it.release.id })
 
     val followed: List<FollowedSeries> =
         listOf(
-            follow(series[0], newReleases = releases.take(2)),
-            follow(series[4], newReleases = releases.take(1)),
-            follow(series[1]),
-            follow(series[8]),
-            follow(series[10]).copy(latestRelease = null),
-            follow(series[11]),
+            follow("One Piece", new = 2),
+            follow("SPY x FAMILY", new = 1),
+            follow("Akane-banashi"),
+            follow("Sousou no Frieren"),
+            follow("Ao no Hako"),
+            follow("Dandadan"),
+            follow("Kagurabachi"),
         )
 
     val lists: List<ReadingList> =
         listOf("Reading List", "Wish List", "Complete List", "Unfinished List", "On Hold List", "Weekend reads")
             .mapIndexed { index, title ->
-                ReadingList(id = index.toLong(), title = title, sort = ListSort.DATE_CHANGED, isOwn = index > 4)
+                ReadingList(id = index.toLong(), title = title, sort = ListSort.UNREAD, isOwn = index > 4)
             }
 
+    // By how many chapters the reader is behind.
     val entries: List<ListEntry> =
-        series.mapIndexed { index, item ->
+        listOf(
+            "Vinland Saga" to 62,
+            "Ao no Hako" to 40,
+            "Sousou no Frieren" to 11,
+            "Akane-banashi" to 5,
+            "One Piece" to 3,
+            "Dungeon Meshi" to 0,
+            "Skip to Loafer" to 0,
+        ).map { (title, behind) ->
+            val item = real.named(title)
             ListEntry(
                 seriesId = item.id,
                 title = item.title,
                 listId = 0L,
-                chapter = item.latestChapter?.let { it - index * 3 % it } ?: 1,
+                chapter = item.latestChapter?.let { (it - behind).coerceAtLeast(1) } ?: 1,
                 volume = null,
-                rating = if (index % 3 == 0) 10.0 - index / 3 else null,
                 latestChapter = item.latestChapter,
             )
         }
 
-    val marks: Map<Long, ListMark> =
-        entries
-            .filterIndexed { index, _ -> index % 3 != 0 }
-            .associate { entry ->
-                val hasBegun = entry.seriesId != 3L
-                entry.seriesId to ListMark(lists[if (hasBegun) 0 else 1].title, entry.chapter.takeIf { hasBegun })
-            }
+    val marks: Map<Long, ListMark> = entries.associate { it.seriesId to ListMark("Reading List", it.chapter) }
 
-    val comments: List<SeriesComment> =
-        listOf(
-            comment(
-                id = 1L,
-                subject = "Bring a scarf",
-                rating = 9.5,
-                usefulVotes = 52,
-                TextPart("I came for the art and stayed for the weather reports. Every island feels like a place somebody has lived in."),
-            ),
-            comment(
-                id = 2L,
-                subject = "About the last letter",
-                rating = 8.0,
-                usefulVotes = 17,
-                TextPart("Stop here if you have not finished volume 7.\n\n"),
-                TextPart("The harbour master drew the island himself, and the cat knew all along.", isSpoiler = true),
-                TextPart("\n\nReading the first chapters again after that is half the fun."),
-            ),
-            comment(
-                id = 3L,
-                subject = "Not for everybody",
-                rating = null,
-                usefulVotes = -3,
-                TextPart(
-                    "The first volume takes its time, and so does the second. There are eleven pages about how to fold a map. " +
-                        "I like slow stories, but this one stops to look at every gull. The art is lovely, the letters are " +
-                        "lovely, and I still could not say what the ferry captain wants. By the time the storm arrives, I had " +
-                        "forgotten who was on the boat. Maybe it reads better in one go on a rainy weekend, with tea, a " +
-                        "blanket, and nowhere to be. I will give it another try when the next volume is out.",
-                ),
-            ),
-        )
+    val comments: List<SeriesComment> = emptyList()
 
     val credits: List<CreditedSeries> =
         series.map { CreditedSeries(id = it.id, title = it.title, year = it.year?.toInt(), genres = it.genres) }
 
-    fun details(seriesId: Long): SeriesDetails? {
-        val summary = series.firstOrNull { it.id == seriesId } ?: return null
-        if (seriesId == SampleContainer.SPARSE_SERIES) return sparseDetails(summary)
-        return SeriesDetails(
-            summary = summary,
-            alternativeTitles =
-            listOf(
-                "Toudaimori no Chizu",
-                "燈台守の地図",
-                "El atlas del farero",
-                "Der Atlas des Leuchtturmwärters",
-                "L’Atlas du gardien de phare",
-                "Атлас смотрителя маяка",
-            ),
-            categories =
-            listOf(
-                "Beautiful Artwork",
-                "Hidden Island",
-                "Maps",
-                "Sea Voyage",
-                "Strong Female Lead",
-                "Found Family",
-                "Letters",
-                "Storm",
-                "Small Town",
-                "Time Skip",
-                "Travel",
-                "Old Friends",
-                "Mysterious Past",
-                "Slow Romance",
-                "Cats",
-            ),
-            contributors =
-            listOf(
-                Contributor(id = 1L, name = "KURODA Mio", role = "Author", url = WEB_URL),
-                Contributor(id = 2L, name = "ANDERSEN Finn", role = "Artist", url = WEB_URL),
-                Contributor(id = null, name = "Studio Beacon", role = "Assistant", url = null),
-            ),
-            publishers =
-            listOf(
-                Publisher(id = 1L, name = "Northwind Press", type = "Original", notes = null, url = WEB_URL),
-                Publisher(id = 2L, name = "Paper Boat Books", type = "English", notes = "5 Volumes, Ongoing", url = WEB_URL),
-            ),
-            status = "9 Volumes (Ongoing)",
-            licensed = true,
-            completed = false,
-            isFullDetailCached = true,
-            relatedSeries =
-            listOf(
-                RelatedSeries(id = 2L, title = series[1].title, relation = "Prequel", genres = series[1].genres),
-                RelatedSeries(id = 7L, title = series[6].title, relation = "Side Story", genres = series[6].genres),
-            ),
-            recommendations =
-            series.drop(1).take(8).map {
-                RecommendedSeries(id = it.id, title = it.title, coverUrl = it.cover?.largeUrl, genres = it.genres)
-            },
-            popularity =
-            Popularity(
-                monthRank = 12,
-                previousMonthRank = 18,
-                reading = 15_230,
-                wished = 4_210,
-                completed = 2_875,
-                unfinished = 640,
-            ),
-            animeStart = "Volume 1, Chapter 1",
-            magazines = listOf("Comic Harbour", "Monthly Compass"),
-        )
-    }
-
-    private fun sparseDetails(summary: SeriesSummary): SeriesDetails = SeriesDetails(
-        summary = summary,
-        alternativeTitles = emptyList(),
-        categories = emptyList(),
-        contributors = listOf(Contributor(id = 1L, name = "KURODA Mio", role = "Author", url = WEB_URL)),
-        publishers = emptyList(),
-        status = null,
-        licensed = false,
-        completed = false,
-        isFullDetailCached = true,
-    )
-
-    private fun summary(
-        id: Int,
-        title: String,
-        type: String,
-        year: Int,
-        rating: Double?,
-        latestChapter: Int?,
-        vararg genres: String,
-    ): SeriesSummary = SeriesSummary(
-        id = id.toLong(),
-        title = title,
-        url = WEB_URL,
-        description = DESCRIPTION,
-        cover = CoverImage(originalUrl = covers.url(id), thumbnailUrl = covers.url(id), width = null, height = null),
-        type = type,
-        year = year.toString(),
-        rating = rating,
-        ratingVotes = id * 317,
-        genres = genres.toList(),
-        latestChapter = latestChapter,
-        lastUpdatedEpochSeconds = null,
-    )
-
-    private fun comment(
-        id: Long,
-        subject: String,
-        rating: Double?,
-        usefulVotes: Int,
-        vararg text: TextPart,
-    ): SeriesComment = SeriesComment(
-        id = id,
-        subject = subject,
-        text = text.toList(),
-        rating = rating,
-        usefulVotes = usefulVotes,
-        writtenAtEpochSeconds = 1_700_000_000L + id * 20_000_000L,
-    )
+    fun details(seriesId: Long): SeriesDetails? = real.details(seriesId)
 
     private fun follow(
-        summary: SeriesSummary,
-        newReleases: List<SeriesRelease> = emptyList(),
-    ): FollowedSeries = FollowedSeries(
-        id = summary.id,
-        title = summary.title,
-        coverUrl = summary.cover?.largeUrl,
-        genres = summary.genres,
-        newReleases = newReleases,
-        latestRelease = releases.first(),
-    )
-
-    private companion object {
-        const val WEB_URL = "https://www.mangaupdates.com"
-        const val DESCRIPTION =
-            "Every light on the northern coast has a keeper, and every keeper draws one page of the same map. " +
-                "When Hana inherits the oldest tower, she finds that her page shows an island nobody has ever seen. " +
-                "The harbour master calls it a joke, the ferry captain changes the subject, and the cat refuses to " +
-                "leave the boat.\n\nSo she packs a compass, a tin of tea, and the last letter her grandmother wrote, " +
-                "and sets out to finish the drawing. A quiet story about weather, old friendships, and the places " +
-                "that only exist once somebody has looked for them."
+        title: String,
+        new: Int = 0,
+    ): FollowedSeries {
+        val summary = real.named(title)
+        val releases = real.releases(summary.id)
+        return FollowedSeries(
+            id = summary.id,
+            title = summary.title,
+            coverUrl = summary.cover?.largeUrl,
+            genres = summary.genres,
+            newReleases = releases.take(new),
+            latestRelease = releases.firstOrNull(),
+        )
     }
 }
 

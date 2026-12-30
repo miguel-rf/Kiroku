@@ -1,0 +1,113 @@
+name: README pictures
+
+on:
+  push:
+    branches:
+      - real-covers-in-readme
+    paths:
+      - "app/**"
+
+permissions:
+  contents: read
+
+env:
+  ANDROID_HOME: /usr/local/lib/android/sdk
+  ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
+jobs:
+  device:
+    name: README pictures (${{ matrix.form-factor }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - form-factor: compact
+            api-level: 36
+            target: google_apis
+            profile: pixel_2
+            min_width_dp: 0
+            max_width_dp: 599
+          - form-factor: large
+            api-level: 36
+            target: google_apis
+            profile: pixel_tablet
+            min_width_dp: 600
+            max_width_dp: 10000
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@0f481fcb613427c0f801b606911222b5b6f3083a # v5.5.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@3f131e8634966bd73d06cc69884922b02e6faf92 # v6.2.0
+        with:
+          cache-disabled: true
+
+      # Maven Central refuses machines that download everything again each time. The
+      # jobs need different libraries, so each kind of job keeps its own.
+      - name: Reuse the libraries of earlier runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+            ~/.m2/repository
+          key: libraries-${{ github.job }}-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: libraries-${{ github.job }}-
+
+      - name: Install Android build packages
+        run: |
+          test -x "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --sdk_root="${ANDROID_HOME}" \
+            "platform-tools" \
+            "platforms;android-37.1" \
+            "build-tools;36.0.0"
+          echo "${ANDROID_HOME}/cmdline-tools/latest/bin" >> "${GITHUB_PATH}"
+          echo "${ANDROID_HOME}/platform-tools" >> "${GITHUB_PATH}"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run instrumented tests
+        uses: reactivecircus/android-emulator-runner@e89f39f1abbbd05b1113a29cf4db69e7540cae5a # v2.37.0
+        env:
+          FORM_FACTOR: ${{ matrix.form-factor }}
+          MIN_WIDTH_DP: ${{ matrix.min_width_dp }}
+          MAX_WIDTH_DP: ${{ matrix.max_width_dp }}
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          emulator-options: >-
+            -no-snapshot -no-window -gpu swiftshader_indirect -noaudio
+            -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          script: |
+            ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.kiroku.app.ReadmePicturesTest --no-daemon --console=plain || touch failed
+            adb logcat -d -s ReadmePictures:I TestRunner:E AndroidRuntime:E
+            test ! -e failed
+
+      # What ScreenPicturesTest saw, to judge the design without a device.
+      - name: Upload pictures of the screens
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: readme-pictures-${{ matrix.form-factor }}
+          path: app/build/outputs/connected_android_test_additional_output/**/*.png
+          if-no-files-found: error
+          retention-days: 1
