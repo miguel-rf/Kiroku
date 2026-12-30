@@ -60,6 +60,9 @@ internal class RealSeries private constructor(
                 "Kagurabachi" to 0L,
             )
 
+        private val official =
+            setOf("LINE Webtoon", "Viz", "MANGA Plus", "Tapas", "Tappytoon", "Lezhin", "Kodansha", "K MANGA", "Yen Press", "Manta", "INKR", "Manga UP!")
+
         private var loaded: RealSeries? = null
 
         fun of(context: Context): RealSeries = loaded ?: runBlocking { load(context) }.also { loaded = it }
@@ -102,7 +105,7 @@ internal class RealSeries private constructor(
                     val records = remote.getReleaseDays(page).results.orEmpty().mapNotNull { it.toNewRelease() }
                     delay(PAUSE_MILLIS)
                     records
-                }.filter { it.seriesId in popularIds }.distinctBy { it.seriesId }
+                }.filter { it.seriesId in popularIds && it.release.groups.any(official::contains) }.distinctBy { it.seriesId }
             newReleases.forEach { Log.i(TAG, "New: ${it.release.day} ${it.seriesTitle} ${it.release.chapter} ${it.release.groups}") }
             return RealSeries(details, releases, popular, newReleases)
         }
