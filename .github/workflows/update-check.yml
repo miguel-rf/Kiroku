@@ -1,0 +1,72 @@
+name: Update check
+
+on:
+  push:
+    branches:
+      - real-covers-in-readme
+    paths:
+      - ".github/workflows/update-check.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  update:
+    name: Update check (${{ matrix.device }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - device: newest
+            api-level: 36
+            target: google_apis
+          - device: oldest
+            api-level: 24
+            target: default
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Get the published version and the new one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: "52751619991"
+        run: |
+          gh release download v0.1.1 --repo "${GITHUB_REPOSITORY}" --pattern '*.apk' --dir old
+          gh run download "${RUN}" --repo "${GITHUB_REPOSITORY}" --name release-build --dir new
+          ls -l old new
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install the new version over the old one
+        uses: reactivecircus/android-emulator-runner@e89f39f1abbbd05b1113a29cf4db69e7540cae5a # v2.37.0
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: >-
+            -no-snapshot -no-window -gpu swiftshader_indirect -noaudio
+            -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          script: python3 scripts/update-check.py old/*.apk new/*.apk update-pictures
+
+      - name: Upload pictures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: update-pictures-${{ matrix.device }}
+          path: update-pictures/*.png
+          if-no-files-found: warn
+          retention-days: 1
