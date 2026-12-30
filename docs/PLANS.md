@@ -71,13 +71,17 @@ decisions remain in force unless a numbered plan records new evidence.
 
 Update of 2026-12-23: the public features of plan 004, the navigation shell of
 plan 005, and signing in and online lists of plans 002 and 003 are implemented.
-`docs/PROJECT_STATE.md` section 0a has the evidence. Each plan lists what is left.
+`docs/PROJECT_STATE.md` section 0b has the evidence. Each plan lists what is left.
 Later the same day every screen was redesigned with Material 3 Expressive, with
-Android 7 as the new minimum. Section 0 of the same file has the evidence.
+Android 7 as the new minimum. Section 0a of the same file has the evidence.
 
 Update of 2026-12-24: the owner asked for a licence and a first release, so the part
 of plan 006 that signs, tries out, and publishes a version was done ahead of the
 rest. `docs/RELEASING.md` describes it.
+
+Update of 2026-12-30: a page with all recent releases (plan 004), tools for lists and
+marks for series on a list (plan 003), and comments, which no plan had foreseen. Section 0
+of `docs/PROJECT_STATE.md` has the evidence.
 
 ## Plan order and dependencies
 

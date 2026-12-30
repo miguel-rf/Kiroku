@@ -24,6 +24,8 @@ class SessionAccountRepository(
     private val api: MangaUpdatesAccountApi,
     private val runner: RequestRunner,
     private val store: SessionStore,
+    // Runs before anybody hears of the change, so what is saved about one member never shows for the next.
+    private val onAccountChanged: suspend () -> Unit = {},
 ) : AccountRepository {
     private class Current(
         val session: Session?,
@@ -51,6 +53,7 @@ class SessionAccountRepository(
         val session = Session(username = name, token = token)
         lock.withLock {
             store.save(session)
+            onAccountChanged()
             current.value = Current(session)
         }
     }
@@ -58,9 +61,17 @@ class SessionAccountRepository(
     override suspend fun signOut() {
         lock.withLock {
             store.clear()
+            onAccountChanged()
             current.value = Current(session = null)
         }
     }
+
+    /**
+     * What a request carries to say who is asking, or null while nobody is signed in. This is for
+     * public data that MangaUpdates adds something to for a member. It answers a session that has
+     * ended as if nobody had asked, so these requests never fail because of it.
+     */
+    suspend fun authorization(): String? = readSession()?.authorization()
 
     /**
      * Sends [request] for the signed-in member. A session that MangaUpdates no
@@ -73,7 +84,7 @@ class SessionAccountRepository(
     ): T {
         val session = readSession() ?: throw AppFailure(FailureKind.AUTHENTICATION, diagnosticReason = "Nobody is signed in")
         return try {
-            runner.execute { request("Bearer " + session.token) }
+            runner.execute { request(session.authorization()) }
         } catch (failure: AppFailure) {
             if (failure.kind != FailureKind.AUTHENTICATION) throw failure
             if (canLackPermission) throw AppFailure(FailureKind.PERMISSION, failure.diagnosticReason, cause = failure)
@@ -92,9 +103,12 @@ class SessionAccountRepository(
             // The user can have signed in again while the old request was on its way.
             if (current.value?.session !== rejected) return
             store.clear()
+            onAccountChanged()
             current.value = Current(session = null, hasExpired = true)
         }
     }
+
+    private fun Session.authorization(): String = "Bearer $token"
 
     private fun Current?.toState(): AccountState {
         val session = this?.session ?: return AccountState.SignedOut(hasExpired = this?.hasExpired == true)

@@ -3,6 +3,7 @@ package com.kiroku.app.core.network
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 class LoginRequestDto(
@@ -26,12 +27,23 @@ data class ReadingListDto(
     val title: String? = null,
     val type: String? = null,
     val custom: Boolean? = null,
+    // Kept as it came, because changing one option means sending all of them back.
+    val options: JsonElement? = null,
+)
+
+/** Whatever is null is left out of the request and stays as it is. */
+@Serializable
+data class ReadingListUpdateDto(
+    val title: String? = null,
+    val type: String? = null,
+    val options: JsonObject? = null,
 )
 
 @Serializable
 data class ListSearchRequestDto(
     val page: Int,
     val perpage: Int,
+    val search: String? = null,
 )
 
 @Serializable

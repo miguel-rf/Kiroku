@@ -23,6 +23,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -31,6 +32,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -121,6 +123,14 @@ class ScreenPicturesTest {
     }
 
     @Test
+    fun newReleases() {
+        show()
+        tap("New releases")
+        takeInBothThemes("new-releases")
+        scrollThrough("new-releases", pages = 1)
+    }
+
+    @Test
     fun search() {
         show()
         tap("Search")
@@ -161,6 +171,29 @@ class ScreenPicturesTest {
         show()
         tap("My lists")
         takeInBothThemes("lists")
+    }
+
+    @Test
+    fun listTools() {
+        show()
+        tap("My lists")
+        tap("Sort: Last change")
+        take("lists-sort")
+        tap("Unread chapters")
+        composeRule.onNode(hasContentDescription("More options") and hasClickAction()).performClick()
+        take("lists-menu")
+        tap("New list")
+        take("lists-new")
+        composeRule.onNode(hasSetTextAction()).performTextInput("Weekend reads")
+        take("lists-new-typing")
+        tap("Cancel")
+        tap("Find in this list")
+        composeRule.onNode(hasSetTextAction()).performTextInput("tea")
+        composeRule.waitUntil(timeoutMillis = 10_000L) {
+            composeRule.onAllNodes(hasText("Tea for the Ninth Dragon")).fetchSemanticsNodes().size == 1 &&
+                composeRule.onAllNodes(hasText("Ember and Tide")).fetchSemanticsNodes().isEmpty()
+        }
+        take("lists-find")
     }
 
     @Test
@@ -231,6 +264,14 @@ class ScreenPicturesTest {
     }
 
     @Test
+    fun comments() {
+        show(route = CommentsRoute(SampleContainer.FULL_SERIES, WEB_URL))
+        takeInBothThemes("comments")
+        composeRule.onNode(hasText("Show spoiler", substring = true)).performFirstLinkClick()
+        take("comments-spoiler")
+    }
+
+    @Test
     fun signIn() {
         show(SampleContainer(covers, account = AccountState.SignedOut()), route = SignInRoute)
         take("sign-in")
@@ -270,6 +311,8 @@ class ScreenPicturesTest {
         take("large-text-lists")
         tap("Discover")
         take("large-text-discover")
+        tap("New releases")
+        take("large-text-new-releases")
     }
 
     @Test
@@ -279,6 +322,9 @@ class ScreenPicturesTest {
         take("right-to-left-series")
         tap("My lists")
         take("right-to-left-lists")
+        tap("Discover")
+        tap("New releases")
+        take("right-to-left-new-releases")
     }
 
     @Test
@@ -393,8 +439,10 @@ class ScreenPicturesTest {
     }
 
     private fun assertEveryControlHasAName(picture: String) {
+        // Links are part of a text, and screen readers find them in there.
+        val isLink = SemanticsMatcher.keyIsDefined(SemanticsProperties.LinkTestMarker)
         val nameless =
-            composeRule.onAllNodes(hasClickAction()).fetchSemanticsNodes().filterNot { node ->
+            composeRule.onAllNodes(hasClickAction() and !isLink).fetchSemanticsNodes().filterNot { node ->
                 val names =
                     node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() } +
                         node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.map { it.text }

@@ -30,7 +30,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/phone-dark.webp">
-    <img src="docs/images/phone-light.webp" alt="Four screens on a phone: Discover, the page of a series, followed series with new chapters, and a reading list">
+    <img src="docs/images/phone-light.webp" alt="Four screens on a phone: Discover, new releases, the page of a series, and a reading list">
   </picture>
 </p>
 
@@ -44,17 +44,22 @@
 
 - **Discover** what is trending, most read, top rated, or new. Or browse by genre, tag,
   year, and magazine.
+- **See what came out** today and on the days before.
 - **Search** by title, with filters and sorting. Results and the series pages you have
   opened also work offline.
-- **Read up on a series:** description, votes, popularity, release history, and reviews,
-  where to read it officially, where its anime starts and ends, and what to read next.
+- **Read up on a series:** description, votes, popularity, release history, reviews, and
+  comments, where to read it officially, where its anime starts and ends, and what to read
+  next. Spoilers stay covered until you tap them.
 - **Follow** a series and get a notification when a new chapter is out.
 - **See everything** an author or a publisher has made.
 
 **With a MangaUpdates account**
 
-- **Keep your reading lists**, with a +1 button for chapters and your own scores.
+- **Keep your reading lists**, with a +1 button for chapters and your own scores. Sort
+  them, for example by unread chapters, search in them, and make lists of your own.
 - **Move** series between lists, or paste up to 100 titles to add them all at once.
+- **Notice what you know:** searches, rankings, and new releases mark the series that are
+  on your lists.
 
 **On your device**
 
@@ -88,11 +93,12 @@ in it.
 ### Good to know
 
 - Reading lists need a connection. A change that cannot be sent is undone.
+- MangaUpdates keeps the order of a list, so sorting it changes the website as well.
 - Kiroku looks for new chapters about every six hours. Android can delay this to save
   battery.
 - Signing out affects this device only, because MangaUpdates has one session per account.
-- A hidden title can still appear by name in recommendations and on publisher pages.
-  MangaUpdates does not say there which genres it has.
+- A hidden title can still appear by name in recommendations and on publisher pages, and
+  for a moment among the new releases. MangaUpdates does not say there which genres it has.
 
 ## Privacy
 
@@ -100,8 +106,11 @@ in it.
   server of its own.
 - Your password is sent once to sign in and is never saved. The session you get for it is
   encrypted with a key that stays inside your phone, and is left out of backups.
-- The series you follow, your recent searches, and saved pages stay on your phone. If you
-  use Android's backup, they are part of it.
+- While you are signed in, your searches and the page with new releases carry that session.
+  Only then does MangaUpdates say which of the series are on your lists.
+- The series you follow, your recent searches, and saved pages stay on your phone, and until
+  you sign out also which series are on your lists. If you use Android's backup, they are
+  part of it.
 - The only permission it asks for is to show notifications, when you follow a series.
 
 [docs/SECURITY.md](docs/SECURITY.md) has the details.
@@ -135,8 +144,8 @@ flowchart LR
 ```
 
 Search results and series pages are always read from the database on the phone and
-refreshed from MangaUpdates, which is why they also work offline. Rankings, reviews, and
-reading lists are loaded when you open them.
+refreshed from MangaUpdates, which is why they also work offline. Rankings, new releases,
+reviews, comments, and reading lists are loaded when you open them.
 
 | Part | Built with |
 | --- | --- |
@@ -152,7 +161,8 @@ tests on a phone, a tablet, and a phone with Android 7. Each run also keeps pict
 every screen, and [a test build](docs/TESTING.md#test-builds) that you can install.
 
 The pictures on this page were taken there as well, with real series and covers from
-MangaUpdates. The rankings, the followed series, and the reading list in them are examples.
+MangaUpdates. The rankings, the choice of new releases, the followed series, and the reading
+list in them are examples.
 
 ## Documentation
 

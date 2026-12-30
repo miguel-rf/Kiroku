@@ -1,5 +1,7 @@
 package com.kiroku.app.core.common
 
+import com.kiroku.app.core.model.TextPart
+
 /**
  * Produces readable text from the small Markdown subset returned by the API.
  * Older catalogue entries also embed simple HTML line breaks, inline tags, and
@@ -20,6 +22,45 @@ fun markdownToPlainText(source: String): String = source
     .replace(TRAILING_SPACES_BEFORE_NEWLINE, "\n")
     .replace(EXCESS_BLANK_LINES, "\n\n")
     .trim()
+
+/**
+ * The same for texts that members write, which can hold spoilers. A spoiler begins with ">!" at the
+ * start of a line and goes on in the lines right below it that start with ">". Each part contains
+ * the line breaks to the next one, so the parts together are the whole text.
+ */
+fun markdownToTextParts(source: String): List<TextPart> {
+    var isInSpoiler = false
+    val lines =
+        source.replace("\r\n", "\n").split("\n").map { line ->
+            isInSpoiler = SPOILER_START.containsMatchIn(line) || (isInSpoiler && QUOTE_START.containsMatchIn(line))
+            TextPart(text = if (isInSpoiler) line.replace(QUOTE_START, "") else line, isSpoiler = isInSpoiler)
+        }
+    val blocks = lines.groupNeighbours()
+    return blocks.mapIndexedNotNull { index, block ->
+        val text = markdownToPlainText(block.joinToString("\n") { it.text })
+        when {
+            block.first().isSpoiler -> TextPart(text, isSpoiler = true).takeIf { text.isNotEmpty() }
+
+            text.isEmpty() -> TextPart(PARAGRAPH_BREAK).takeIf { index in 1 until blocks.lastIndex }
+
+            else -> {
+                val before = if (index == 0) "" else block.first().breakAtEdge()
+                val after = if (index == blocks.lastIndex) "" else block.last().breakAtEdge()
+                TextPart(before + text + after)
+            }
+        }
+    }
+}
+
+/** Lists of lines that follow each other and are all covered or all not. */
+private fun List<TextPart>.groupNeighbours(): List<List<TextPart>> = fold(mutableListOf<MutableList<TextPart>>()) { groups, line ->
+    if (groups.lastOrNull()?.last()?.isSpoiler != line.isSpoiler) groups.add(mutableListOf())
+    groups.last().add(line)
+    groups
+}
+
+/** How far apart a spoiler and the text next to it were, judged by the line where they meet. */
+private fun TextPart.breakAtEdge(): String = if (text.isBlank()) PARAGRAPH_BREAK else "\n"
 
 private fun String.decodeHtmlEntities(): String {
     if ('&' !in this) return this
@@ -60,6 +101,10 @@ private val EXCESS_BLANK_LINES = Regex("""\n{3,}""")
 // A single asterisk pair hugging its text is emphasis; "* item" bullets and
 // spaced arithmetic such as "2 * 3" are left untouched.
 private val ASTERISK_EMPHASIS = Regex("""(?<![*\w])\*(?![\s*])([^*\n]*[^*\s])\*(?![*\w])""")
+
+private val SPOILER_START = Regex("""^[ \t]*>!""")
+private val QUOTE_START = Regex("""^[ \t]*>!?[ \t]?""")
+private const val PARAGRAPH_BREAK = "\n\n"
 
 private val HTML_COMMENT = Regex("""(?s)<!--.*?-->""")
 private val HTML_BLOCK_BREAK = Regex("""(?i)<br\s*/?>|</?(?:p|div|li|hr)\b[^<>]*>""")

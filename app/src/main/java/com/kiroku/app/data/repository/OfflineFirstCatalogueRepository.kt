@@ -9,7 +9,9 @@ import androidx.room.withTransaction
 import com.kiroku.app.core.common.Clock
 import com.kiroku.app.core.database.FollowedSeriesUpdate
 import com.kiroku.app.core.database.KirokuDatabase
+import com.kiroku.app.core.database.MAX_QUERY_VALUES
 import com.kiroku.app.core.database.RecentSearchEntity
+import com.kiroku.app.core.database.SeriesSummaryEntity
 import com.kiroku.app.core.model.RecentSearch
 import com.kiroku.app.core.model.SearchSpec
 import com.kiroku.app.core.model.SeriesDetails
@@ -18,7 +20,10 @@ import com.kiroku.app.core.network.MangaUpdatesRemoteDataSource
 import com.kiroku.app.core.network.invalidPayload
 import com.kiroku.app.data.mapper.toDomain
 import com.kiroku.app.data.mapper.toMappedDetail
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import java.util.Locale
 
@@ -26,32 +31,40 @@ class OfflineFirstCatalogueRepository(
     private val database: KirokuDatabase,
     private val remoteDataSource: MangaUpdatesRemoteDataSource,
     private val clock: Clock,
+    // Emits again whenever somebody else is signed in, or nobody any more.
+    private val memberChanges: Flow<*> = flowOf(Unit),
 ) : CatalogueRepository {
     private val searchDao = database.searchDao()
     private val seriesDao = database.seriesDao()
 
-    @OptIn(ExperimentalPagingApi::class)
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun search(spec: SearchSpec): Flow<PagingData<SeriesSummary>> {
         require(spec.isSearchable) { "A searchable specification is required" }
-        return Pager(
-            config =
-            PagingConfig(
-                pageSize = SeriesSearchRemoteMediator.NETWORK_PAGE_SIZE,
-                initialLoadSize = SeriesSearchRemoteMediator.NETWORK_PAGE_SIZE,
-                prefetchDistance = 5,
-                enablePlaceholders = false,
-                maxSize = 200,
-            ),
-            remoteMediator =
-            SeriesSearchRemoteMediator(
-                spec = spec,
-                database = database,
-                remoteDataSource = remoteDataSource,
-                clock = clock,
-            ),
-            pagingSourceFactory = { searchDao.pagingSource(spec.cacheKey) },
-        ).flow.map { pagingData -> pagingData.map { entity -> entity.toDomain() } }
+        // A search also says what is on the lists of the member who asks, so another one asks again.
+        return memberChanges
+            .flatMapLatest { searchPager(spec).flow }
+            .map { pagingData -> pagingData.map { entity -> entity.toDomain() } }
     }
+
+    @OptIn(ExperimentalPagingApi::class)
+    private fun searchPager(spec: SearchSpec): Pager<Int, SeriesSummaryEntity> = Pager(
+        config =
+        PagingConfig(
+            pageSize = SeriesSearchRemoteMediator.NETWORK_PAGE_SIZE,
+            initialLoadSize = SeriesSearchRemoteMediator.NETWORK_PAGE_SIZE,
+            prefetchDistance = 5,
+            enablePlaceholders = false,
+            maxSize = 200,
+        ),
+        remoteMediator =
+        SeriesSearchRemoteMediator(
+            spec = spec,
+            database = database,
+            remoteDataSource = remoteDataSource,
+            clock = clock,
+        ),
+        pagingSourceFactory = { searchDao.pagingSource(spec.cacheKey) },
+    )
 
     override fun observeTopResults(
         spec: SearchSpec,
@@ -116,6 +129,12 @@ class OfflineFirstCatalogueRepository(
             }
         return saved.toDomain()
     }
+
+    override suspend fun savedSummaries(seriesIds: Collection<Long>): List<SeriesSummary> = seriesIds
+        .distinct()
+        .chunked(MAX_QUERY_VALUES)
+        .flatMap { seriesDao.getSummaries(it) }
+        .map { it.toDomain() }
 
     override fun observeSeries(seriesId: Long): Flow<SeriesDetails?> {
         require(seriesId > 0L) { "A positive series ID is required" }

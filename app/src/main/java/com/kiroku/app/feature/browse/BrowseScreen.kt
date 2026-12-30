@@ -15,6 +15,7 @@ import com.kiroku.app.core.designsystem.PageScaffold
 import com.kiroku.app.core.designsystem.ReconnectEffect
 import com.kiroku.app.core.designsystem.RefreshButton
 import com.kiroku.app.core.designsystem.ScreenTopBar
+import com.kiroku.app.core.model.ListMark
 import com.kiroku.app.core.model.SeriesSummary
 import com.kiroku.app.feature.search.SeriesFilterActions
 import com.kiroku.app.feature.search.SeriesFilterRow
@@ -25,6 +26,7 @@ fun BrowseScreen(
     title: String,
     state: BrowseUiState,
     results: LazyPagingItems<SeriesSummary>,
+    marks: Map<Long, ListMark>,
     filterActions: SeriesFilterActions,
     onClearFilters: () -> Unit,
     onSeriesSelected: (Long) -> Unit,
@@ -55,6 +57,7 @@ fun BrowseScreen(
             SeriesFilterRow(filters = state.filters, actions = filterActions)
             SeriesResults(
                 results = results,
+                marks = marks,
                 isOffline = state.isOffline,
                 isAwaitingResults = state.isAwaitingResults,
                 canClearFilters = state.hasExtraFilters,

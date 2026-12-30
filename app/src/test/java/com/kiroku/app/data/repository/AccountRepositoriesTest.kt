@@ -1,7 +1,11 @@
 package com.kiroku.app.data.repository
 
 import androidx.paging.testing.asSnapshot
+import com.kiroku.app.core.database.ListMarkEntity
 import com.kiroku.app.core.model.ListEntry
+import com.kiroku.app.core.model.ListKind
+import com.kiroku.app.core.model.ListMark
+import com.kiroku.app.core.model.ListSort
 import com.kiroku.app.core.model.ReadingList
 import com.kiroku.app.core.network.AppFailure
 import com.kiroku.app.core.network.FailureKind
@@ -11,10 +15,13 @@ import com.kiroku.app.core.network.createMangaUpdatesRetrofit
 import com.kiroku.app.core.network.createNetworkJson
 import com.kiroku.app.core.network.createOkHttpClient
 import com.kiroku.app.core.session.Session
+import com.kiroku.app.test.InMemoryListMarkDao
 import com.kiroku.app.test.InMemorySessionStore
 import com.kiroku.app.test.listEntry
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
@@ -34,7 +41,8 @@ class AccountRepositoriesTest {
     private lateinit var api: MangaUpdatesAccountApi
     private val json = createNetworkJson()
     private val store = InMemorySessionStore()
-    private val account by lazy { SessionAccountRepository(api, RequestRunner(json), store) }
+    private val markDao = InMemoryListMarkDao()
+    private val account by lazy { SessionAccountRepository(api, RequestRunner(json), store, onAccountChanged = markDao::clear) }
 
     @Before
     fun setUp() {
@@ -109,11 +117,21 @@ class AccountRepositoriesTest {
     @Test
     fun lists_areNumberedFromZeroAndReadOnce() = runTest {
         store.session = Session("reader", "abc")
-        val answer = """[{"list_id":0,"title":"Reading List","type":"read"},{"list_id":null,"title":"Broken"},{"list_id":101,"title":"Mine"}]"""
+        val answer =
+            """
+            [
+              {"list_id": 0, "title": "Reading List", "type": "read", "custom": false, "options": {"public": true, "sort": "unread"}},
+              {"list_id": null, "title": "Broken"},
+              {"list_id": 101, "title": "Mine", "custom": true, "options": []}
+            ]
+            """.trimIndent()
         repeat(2) { server.enqueue(json(answer)) }
         val repository = lists()
 
-        assertEquals(listOf(ReadingList(0L, "Reading List"), ReadingList(101L, "Mine")), repository.lists())
+        assertEquals(
+            listOf(ReadingList(0L, "Reading List", sort = ListSort.UNREAD), ReadingList(101L, "Mine", isOwn = true)),
+            repository.lists(),
+        )
         repository.lists()
         assertEquals(1, server.requestCount)
         assertEquals("Bearer abc", server.takeRequest().headers["Authorization"])
@@ -171,6 +189,118 @@ class AccountRepositoriesTest {
         val request = server.takeRequest()
         assertEquals("/lists/0/search", request.target)
         assertEquals("""{"page":1,"perpage":25}""", checkNotNull(request.body).utf8())
+        // The same series is marked wherever else it shows up.
+        assertEquals(mapOf(42L to 0L), markDao.lists)
+    }
+
+    @Test
+    fun searchInAList_isLeftToMangaUpdates() = runTest {
+        store.session = Session("reader", "abc")
+        server.enqueue(json("""{"total_hits":0,"page":1,"per_page":25,"results":[]}"""))
+
+        lists().entries(listId = 101L, search = "piece").asSnapshot()
+
+        val request = server.takeRequest()
+        assertEquals("/lists/101/search", request.target)
+        assertEquals("""{"page":1,"perpage":25,"search":"piece"}""", checkNotNull(request.body).utf8())
+    }
+
+    @Test
+    fun anotherOrder_leavesTheOtherOptionsOfTheListAlone() = runTest {
+        store.session = Session("reader", "abc")
+        val list = ReadingList(0L, "Reading List", sort = ListSort.TITLE)
+        server.enqueue(json("""[{"list_id":0,"title":"Reading List"}]"""))
+        server.enqueue(json("""{"list_id":0,"title":"Reading List","options":{"public":true,"sort":"title","show_per_page":100}}"""))
+        server.enqueue(json("""{"status":"success"}"""))
+        server.enqueue(json("""[{"list_id":0,"title":"Reading List","options":{"sort":"unread"}}]"""))
+        val repository = lists()
+        repository.lists()
+
+        repository.sortList(list, ListSort.UNREAD)
+
+        // The names were read before, but that was before the change.
+        assertEquals(ListSort.UNREAD, repository.lists().single().sort)
+        server.takeRequest()
+        assertEquals("/lists/0", server.takeRequest().target)
+        val change = server.takeRequest()
+        assertEquals("PATCH", change.method)
+        assertEquals("/lists/0", change.target)
+        assertEquals("""{"options":{"public":true,"sort":"unread","show_per_page":100}}""", checkNotNull(change.body).utf8())
+    }
+
+    @Test
+    fun listsOfTheMember_canBeMadeRenamedAndDeleted() = runTest {
+        store.session = Session("reader", "abc")
+        repeat(4) { server.enqueue(json("""{"status":"success"}""")) }
+        val repository = lists()
+        val own = ReadingList(101L, "Mine", isOwn = true)
+
+        repository.createList("Weekend", ListKind.WISH)
+        repository.renameList(own, "Ours")
+        repository.add(seriesId = 42L, listId = own.id)
+        repository.deleteList(own)
+
+        val made = server.takeRequest()
+        assertEquals("POST", made.method)
+        assertEquals("/lists", made.target)
+        // Nobody else gets to see a list because of what the app left out.
+        assertEquals("""{"title":"Weekend","type":"wish","options":{"public":false}}""", checkNotNull(made.body).utf8())
+        val renamed = server.takeRequest()
+        assertEquals("PATCH", renamed.method)
+        assertEquals("/lists/101", renamed.target)
+        assertEquals("""{"title":"Ours"}""", checkNotNull(renamed.body).utf8())
+        server.takeRequest()
+        val deleted = server.takeRequest()
+        assertEquals("DELETE", deleted.method)
+        assertEquals("/lists/101", deleted.target)
+        assertTrue(markDao.lists.isEmpty())
+    }
+
+    @Test
+    fun standardLists_areNeverRenamedOrDeleted() = runTest {
+        store.session = Session("reader", "abc")
+        val repository = lists()
+        val standard = ReadingList(0L, "Reading List")
+
+        assertTrue(runCatching { repository.renameList(standard, "Mine") }.isFailure)
+        assertTrue(runCatching { repository.deleteList(standard) }.isFailure)
+
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun marks_followWhatTheMemberDoes() = runTest {
+        store.session = Session("reader", "abc")
+        server.enqueue(json("""[{"list_id":0,"title":"Reading List"},{"list_id":1,"title":"Wish List"}]"""))
+        repeat(4) { server.enqueue(json("""{"status":"success"}""")) }
+        val repository = lists()
+
+        repository.lists()
+        repository.add(seriesId = 42L, listId = 1L)
+        assertEquals(mapOf(42L to ListMark("Wish List", chapter = null)), repository.shownMarks())
+        repository.move(listEntry(listId = 1L), listId = 0L)
+        repository.setChapter(listEntry(), chapter = 6)
+        assertEquals(mapOf(42L to ListMark("Reading List", chapter = 6)), repository.shownMarks())
+        repository.remove(42L)
+
+        assertTrue(markDao.lists.isEmpty())
+    }
+
+    @Test
+    fun marks_areGoneBeforeAnybodyHearsThatTheMemberSignedOut() = runTest {
+        store.session = Session("reader", "abc")
+        markDao.save(listOf(ListMarkEntity(seriesId = 42L, listId = 0L, chapter = 5)))
+        assertEquals(AccountState.SignedIn("reader"), account.state.first())
+        assertEquals("Bearer abc", account.authorization())
+
+        account.signOut()
+
+        assertTrue(markDao.lists.isEmpty())
+        assertNull(account.authorization())
+        // Saved by an answer that was still on its way.
+        markDao.save(listOf(ListMarkEntity(seriesId = 42L, listId = 0L, chapter = 5)))
+        assertEquals(List(2) { emptyMap<Long, ListMark>() }, lists().marks.take(2).toList())
+        assertEquals(0, server.requestCount)
     }
 
     @Test
@@ -181,8 +311,10 @@ class AccountRepositoriesTest {
         val repository = lists()
 
         assertNull(repository.entry(42L))
+        assertTrue(markDao.lists.isEmpty())
         val entry = repository.entry(42L)
 
+        assertEquals(mapOf(42L to 0L), markDao.lists)
         assertEquals(0L, entry?.listId)
         assertEquals(12, entry?.chapter)
         assertEquals(2, entry?.volume)
@@ -259,7 +391,10 @@ class AccountRepositoriesTest {
     }
 
     // The virtual clock of the test also counts the pause between two changes.
-    private fun TestScope.lists(): RemoteReadingListRepository = RemoteReadingListRepository(api, account, elapsedMillis = { currentTime })
+    private fun TestScope.lists(): RemoteReadingListRepository = RemoteReadingListRepository(api, account, markDao, elapsedMillis = { currentTime })
+
+    // They start empty, so that nobody has to wait for the names of the lists.
+    private suspend fun RemoteReadingListRepository.shownMarks(): Map<Long, ListMark> = marks.first { it.isNotEmpty() }
 
     private suspend fun failureOf(block: suspend () -> Unit): AppFailure = try {
         block()

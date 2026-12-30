@@ -47,6 +47,37 @@ fun <T : Any> PagedList(
     onRefresh: () -> Unit = pages::refresh,
     row: @Composable (item: T, shapes: ListItemShapes) -> Unit,
 ) {
+    PagedListFrame(
+        pages = pages,
+        texts = texts,
+        topBar = topBar,
+        modifier = modifier,
+        listState = listState,
+        spacing = spacing,
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+    ) {
+        items(count = pages.itemCount, key = pages.itemKey(key)) { index ->
+            pages[index]?.let { item ->
+                row(item, ListItemDefaults.segmentedShapes(index, pages.itemCount))
+            }
+        }
+    }
+}
+
+/** What every [PagedList] has around its rows, for lists that put their [rows] together by themselves. */
+@Composable
+fun <T : Any> PagedListFrame(
+    pages: LazyPagingItems<T>,
+    texts: PagedListTexts,
+    topBar: NestedScrollConnection,
+    modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
+    spacing: Dp = ListItemDefaults.SegmentedGap,
+    isRefreshing: Boolean = pages.loadState.refresh is LoadState.Loading,
+    onRefresh: () -> Unit = pages::refresh,
+    rows: LazyListScope.() -> Unit,
+) {
     val refreshState = pages.loadState.refresh
     when {
         pages.itemCount > 0 -> {
@@ -71,11 +102,7 @@ fun <T : Any> PagedList(
                             )
                         }
                     }
-                    items(count = pages.itemCount, key = pages.itemKey(key)) { index ->
-                        pages[index]?.let { item ->
-                            row(item, ListItemDefaults.segmentedShapes(index, pages.itemCount))
-                        }
-                    }
+                    rows()
                     nextPageState(pages)
                 }
             }

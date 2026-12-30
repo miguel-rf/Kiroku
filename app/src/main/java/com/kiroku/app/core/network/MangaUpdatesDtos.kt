@@ -38,6 +38,14 @@ data class SeriesSearchResultDto(
     val record: SeriesRecordDto? = null,
     @SerialName("hit_title")
     val hitTitle: String? = null,
+    val metadata: SeriesSearchMetadataDto? = null,
+)
+
+/** See [ReleaseMetadataDto] about [userList]. */
+@Serializable
+data class SeriesSearchMetadataDto(
+    @SerialName("user_list")
+    val userList: JsonElement? = null,
 )
 
 @Serializable
@@ -281,6 +289,7 @@ data class ReleaseResultDto(
 @Serializable
 data class ReleaseRecordDto(
     val id: Long? = null,
+    val title: String? = null,
     val volume: String? = null,
     val chapter: String? = null,
     val groups: List<ReleaseGroupDto>? = null,
@@ -295,9 +304,15 @@ data class ReleaseGroupDto(
     val name: String? = null,
 )
 
+/**
+ * On which list the member who asked has the series is an extra. It is not read here but in the
+ * mapper, piece by piece, so an unexpected form of it cannot make the whole answer unreadable.
+ */
 @Serializable
 data class ReleaseMetadataDto(
     val series: ReleaseSeriesDto? = null,
+    @SerialName("user_list")
+    val userList: JsonElement? = null,
 )
 
 /** The identifier is missing for a few releases that belong to no listed series. */
@@ -305,6 +320,7 @@ data class ReleaseMetadataDto(
 data class ReleaseSeriesDto(
     @SerialName("series_id")
     val seriesId: Long? = null,
+    val title: String? = null,
 )
 
 @Serializable
@@ -350,6 +366,45 @@ data class ReviewScoresDto(
 @Serializable
 data class ReviewDto(
     val body: String? = null,
+)
+
+@Serializable
+data class CommentSearchRequestDto(
+    val method: String,
+    val page: Int,
+    val perpage: Int,
+)
+
+@Serializable
+data class CommentListDto(
+    @SerialName("total_hits")
+    val totalHits: Int? = null,
+    val results: List<CommentResultDto>? = null,
+)
+
+@Serializable
+data class CommentResultDto(
+    val record: CommentRecordDto? = null,
+    val metadata: CommentMetadataDto? = null,
+)
+
+/** The name of the member who wrote the comment is left out: Kiroku does not collect it. */
+@Serializable
+data class CommentRecordDto(
+    val id: Long? = null,
+    val subject: String? = null,
+    val content: String? = null,
+    // Votes for it minus votes against it, so it can be negative.
+    val useful: Int? = null,
+    @SerialName("time_added")
+    val timeAdded: ApiTimeDto? = null,
+)
+
+@Serializable
+data class CommentMetadataDto(
+    // The score that whoever wrote the comment gave the series.
+    @SerialName("author_series_rating")
+    val authorRating: Double? = null,
 )
 
 /** How many members gave each score from 1 to 10. */

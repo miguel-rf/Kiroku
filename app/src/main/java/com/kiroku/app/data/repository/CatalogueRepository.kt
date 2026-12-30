@@ -39,6 +39,9 @@ interface CatalogueRepository {
      */
     suspend fun summary(seriesId: Long): SeriesSummary
 
+    /** What is saved about [seriesIds]. Series that were never seen here are left out, so this costs no request. */
+    suspend fun savedSummaries(seriesIds: Collection<Long>): List<SeriesSummary>
+
     fun observeSeries(seriesId: Long): Flow<SeriesDetails?>
 
     /** Whether full details were cached recently enough to show without asking the API again. */

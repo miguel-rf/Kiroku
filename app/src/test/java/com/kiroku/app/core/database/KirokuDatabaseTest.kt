@@ -67,6 +67,35 @@ class KirokuDatabaseTest {
     }
 
     @Test
+    fun marks_areReplacedOnlyForTheSeriesOfAnAnswer() = runTest {
+        val dao = database.listMarkDao()
+        val elsewhere = ListMarkEntity(seriesId = 90_000L, listId = 101L, chapter = 3)
+        dao.save(listOf(ListMarkEntity(1L, listId = 0L, chapter = 5), ListMarkEntity(2L, listId = 0L, chapter = 6), elsewhere))
+
+        // More series than Android 10 and older allow in one query.
+        dao.replace(seriesIds = (1L..1_500L).toList(), marks = listOf(ListMarkEntity(1L, listId = 1L, chapter = null)))
+
+        assertEquals(
+            setOf(ListMarkEntity(1L, listId = 1L, chapter = null), elsewhere),
+            dao.observeMarks().first().toSet(),
+        )
+    }
+
+    @Test
+    fun marks_followChangesOfTheirSeriesAndLists() = runTest {
+        val dao = database.listMarkDao()
+        dao.save(listOf(ListMarkEntity(1L, listId = 0L, chapter = 5), ListMarkEntity(2L, listId = 101L, chapter = 6)))
+
+        dao.updateChapter(seriesId = 1L, chapter = 7)
+        dao.updateChapter(seriesId = 3L, chapter = 7)
+        dao.deleteList(101L)
+        assertEquals(listOf(ListMarkEntity(1L, listId = 0L, chapter = 7)), dao.observeMarks().first())
+
+        dao.clear()
+        assertTrue(dao.observeMarks().first().isEmpty())
+    }
+
+    @Test
     fun detailRelation_returnsOrderedChildrenAndFullCacheMarker() = runTest {
         val seriesId = 55_099_564_912L
         database.seriesDao().upsertSummary(summary(seriesId, "One Piece"))

@@ -2,6 +2,9 @@ package com.kiroku.app.data.repository
 
 import androidx.paging.PagingData
 import com.kiroku.app.core.model.ListEntry
+import com.kiroku.app.core.model.ListKind
+import com.kiroku.app.core.model.ListMark
+import com.kiroku.app.core.model.ListSort
 import com.kiroku.app.core.model.ReadingList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -11,12 +14,43 @@ interface ReadingListRepository {
     /** Grows each time a series was added, moved, or removed, so lists on screen know to load again. */
     val membershipChanges: StateFlow<Int>
 
+    /**
+     * Which series are on one of the lists, by series. MangaUpdates says so along with searches, new
+     * releases, and lists, so this only covers what was seen there. Empty at first, and while nobody
+     * is signed in.
+     */
+    val marks: Flow<Map<Long, ListMark>>
+
     suspend fun lists(force: Boolean = false): List<ReadingList>
 
-    /** The series on one list. [onLoaded] also gets every page as soon as the server has sent it. */
+    /** Makes a list that only the member can see, at the end of the others. */
+    suspend fun createList(
+        title: String,
+        kind: ListKind,
+    )
+
+    suspend fun renameList(
+        list: ReadingList,
+        title: String,
+    )
+
+    /** Deletes a list that the member made, with everything on it. */
+    suspend fun deleteList(list: ReadingList)
+
+    /** Changes the order in which MangaUpdates keeps [list], there as well as here. */
+    suspend fun sortList(
+        list: ReadingList,
+        sort: ListSort,
+    )
+
+    /**
+     * The series on one list, or only those that match [search]. [onLoaded] gets every page before it
+     * is shown.
+     */
     fun entries(
         listId: Long,
-        onLoaded: (List<ListEntry>) -> Unit = {},
+        search: String = "",
+        onLoaded: suspend (List<ListEntry>) -> Unit = {},
     ): Flow<PagingData<ListEntry>>
 
     /** Null while the series is on no list. */

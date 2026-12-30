@@ -61,6 +61,7 @@ import com.kiroku.app.core.designsystem.SettingsButton
 import com.kiroku.app.core.designsystem.pagePadding
 import com.kiroku.app.core.designsystem.raisedFieldColors
 import com.kiroku.app.core.designsystem.raisedRowColors
+import com.kiroku.app.core.model.ListMark
 import com.kiroku.app.core.model.RecentSearch
 import com.kiroku.app.core.model.SearchFilter
 import com.kiroku.app.core.model.SearchSort
@@ -84,6 +85,7 @@ fun SearchScreen(
     onSeriesSelected: (Long) -> Unit,
     onDismissError: () -> Unit,
     modifier: Modifier = Modifier,
+    marks: Map<Long, ListMark> = emptyMap(),
     onGenreToggled: (String) -> Unit = {},
     onYearSelected: (Int?) -> Unit = {},
     onOpenSettings: () -> Unit = {},
@@ -151,6 +153,7 @@ fun SearchScreen(
             SearchBody(
                 state = state,
                 results = results,
+                marks = marks,
                 selectedSeriesId = selectedSeriesId,
                 listState = listState,
                 onRecentSearchSelected = { query ->
@@ -271,6 +274,7 @@ private fun SearchField(
 private fun SearchBody(
     state: SearchUiState,
     results: LazyPagingItems<SeriesSummary>,
+    marks: Map<Long, ListMark>,
     selectedSeriesId: Long?,
     listState: LazyListState,
     onRecentSearchSelected: (String) -> Unit,
@@ -308,6 +312,7 @@ private fun SearchBody(
         else -> {
             SeriesResults(
                 results = results,
+                marks = marks,
                 isOffline = state.isOffline,
                 isAwaitingResults = state.isAwaitingResults,
                 canClearFilters = state.hasActiveFilters,

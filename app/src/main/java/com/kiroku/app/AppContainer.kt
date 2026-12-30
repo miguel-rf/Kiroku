@@ -33,6 +33,7 @@ import com.kiroku.app.data.repository.SessionAccountRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 /** What the screens need. */
 interface AppContainer {
@@ -57,11 +58,23 @@ class DefaultAppContainer(
     // Shared, because the limits of MangaUpdates count all requests of the app.
     private val requestRunner by lazy { RequestRunner(json) }
     private val remoteDataSource: MangaUpdatesRemoteDataSource by lazy {
-        MangaUpdatesRemoteDataSource(retrofit.create(MangaUpdatesApi::class.java), requestRunner)
+        MangaUpdatesRemoteDataSource(
+            api = retrofit.create(MangaUpdatesApi::class.java),
+            runner = requestRunner,
+            authorization = { sessionAccount.authorization() },
+        )
     }
     private val accountApi by lazy { retrofit.create(MangaUpdatesAccountApi::class.java) }
-    private val sessionAccount by lazy {
-        SessionAccountRepository(accountApi, requestRunner, KeystoreSessionStore(applicationContext))
+    private val sessionAccount: SessionAccountRepository by lazy {
+        SessionAccountRepository(
+            api = accountApi,
+            runner = requestRunner,
+            store = KeystoreSessionStore(applicationContext),
+            onAccountChanged = {
+                database.listMarkDao().clear()
+                database.searchDao().makeQueriesADayOlder()
+            },
+        )
     }
 
     // Lives as long as the process, for work that must outlast a screen.
@@ -72,6 +85,7 @@ class DefaultAppContainer(
             database = database,
             remoteDataSource = remoteDataSource,
             clock = SystemClock,
+            memberChanges = sessionAccount.state.distinctUntilChanged(),
         )
     }
 
@@ -84,14 +98,14 @@ class DefaultAppContainer(
     }
 
     override val onlineCatalogue: OnlineCatalogue by lazy {
-        RemoteOnlineCatalogue(remoteDataSource, SystemClock)
+        RemoteOnlineCatalogue(remoteDataSource, database.listMarkDao(), SystemClock)
     }
 
     override val accountRepository: AccountRepository
         get() = sessionAccount
 
     override val readingLists: ReadingListRepository by lazy {
-        RemoteReadingListRepository(accountApi, sessionAccount)
+        RemoteReadingListRepository(accountApi, sessionAccount, database.listMarkDao())
     }
 
     override val readingProgress: ReadingProgress by lazy {

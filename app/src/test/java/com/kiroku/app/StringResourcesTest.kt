@@ -30,6 +30,12 @@ class StringResourcesTest {
     }
 
     @Test
+    fun votesForComments_alwaysSayWhichWayTheyWent() {
+        assertEquals("Useful: +1,234", context.getString(R.string.comment_votes, 1_234))
+        assertEquals("Useful: -3", context.getString(R.string.comment_votes, -3))
+    }
+
+    @Test
     fun releases_areNamedByWhatIsKnownAboutThem() {
         assertEquals("Volume 3, chapter 19c", seriesRelease(id = 1L, volume = "3", chapter = "19c").label.resolve(context))
         assertEquals("Chapter 11 (end)", seriesRelease(id = 1L, chapter = "11 (end)").label.resolve(context))

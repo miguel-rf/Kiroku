@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kiroku.app.R
@@ -108,12 +109,15 @@ fun <T> SelfLoadingContent(
     }
 }
 
+@Composable
+fun ExpandableText(text: String) = ExpandableText(AnnotatedString(text))
+
 /**
  * Long text starts collapsed so that what follows it stays reachable. The
  * toggle only appears when the collapsed text is actually truncated.
  */
 @Composable
-fun ExpandableText(text: String) {
+fun ExpandableText(text: AnnotatedString) {
     var isExpanded by rememberSaveable { mutableStateOf(false) }
     var isTruncated by remember(text) { mutableStateOf(false) }
     Text(

@@ -1,7 +1,12 @@
 package com.kiroku.app.test
 
 import androidx.paging.PagingData
+import com.kiroku.app.core.database.ListMarkDao
+import com.kiroku.app.core.database.ListMarkEntity
 import com.kiroku.app.core.model.ListEntry
+import com.kiroku.app.core.model.ListKind
+import com.kiroku.app.core.model.ListMark
+import com.kiroku.app.core.model.ListSort
 import com.kiroku.app.core.model.ReadingList
 import com.kiroku.app.core.session.Session
 import com.kiroku.app.core.session.SessionStore
@@ -11,6 +16,8 @@ import com.kiroku.app.data.repository.ReadingListRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 class InMemorySessionStore(
     var session: Session? = null,
@@ -45,8 +52,32 @@ class FakeAccountRepository(
     }
 }
 
+class InMemoryListMarkDao : ListMarkDao {
+    private val saved = MutableStateFlow<Map<Long, ListMarkEntity>>(emptyMap())
+
+    /** The number of the list by series. */
+    val lists: Map<Long, Long>
+        get() = saved.value.mapValues { it.value.listId }
+
+    override fun observeMarks(): Flow<List<ListMarkEntity>> = saved.map { it.values.toList() }
+
+    override suspend fun save(marks: List<ListMarkEntity>) = saved.update { it + marks.associateBy(ListMarkEntity::seriesId) }
+
+    override suspend fun updateChapter(
+        seriesId: Long,
+        chapter: Int,
+    ) = saved.update { all -> all.mapValues { (id, mark) -> if (id == seriesId) mark.copy(chapter = chapter) else mark } }
+
+    override suspend fun delete(seriesIds: List<Long>) = saved.update { it - seriesIds.toSet() }
+
+    override suspend fun deleteList(listId: Long) = saved.update { all -> all.filterValues { it.listId != listId } }
+
+    override suspend fun clear() = saved.update { emptyMap() }
+}
+
 class FakeReadingListRepository : ReadingListRepository {
     override val membershipChanges = MutableStateFlow(0)
+    override val marks = MutableStateFlow<Map<Long, ListMark>>(emptyMap())
     val requests = mutableListOf<String>()
     var listsBlock: suspend () -> List<ReadingList> = { listOf(ReadingList(0L, "Reading"), ReadingList(1L, "Wish")) }
     var rows: List<ListEntry> = emptyList()
@@ -59,11 +90,29 @@ class FakeReadingListRepository : ReadingListRepository {
         return listsBlock()
     }
 
+    override suspend fun createList(
+        title: String,
+        kind: ListKind,
+    ) = change("create $title as $kind")
+
+    override suspend fun renameList(
+        list: ReadingList,
+        title: String,
+    ) = change("rename ${list.id} to $title")
+
+    override suspend fun deleteList(list: ReadingList) = change("delete ${list.id}")
+
+    override suspend fun sortList(
+        list: ReadingList,
+        sort: ListSort,
+    ) = change("sort ${list.id} by $sort")
+
     override fun entries(
         listId: Long,
-        onLoaded: (List<ListEntry>) -> Unit,
+        search: String,
+        onLoaded: suspend (List<ListEntry>) -> Unit,
     ): Flow<PagingData<ListEntry>> {
-        requests += "entries $listId"
+        requests += if (search.isEmpty()) "entries $listId" else "entries $listId with $search"
         return flow {
             onLoaded(rows)
             emit(PagingData.from(rows))

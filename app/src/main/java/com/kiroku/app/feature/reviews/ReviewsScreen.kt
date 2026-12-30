@@ -37,14 +37,16 @@ import com.kiroku.app.core.designsystem.RefreshButton
 import com.kiroku.app.core.designsystem.ScreenTopBar
 import com.kiroku.app.core.designsystem.SectionError
 import com.kiroku.app.core.designsystem.raised
+import com.kiroku.app.core.designsystem.withCoveredSpoilers
 import com.kiroku.app.core.model.Review
 import com.kiroku.app.core.model.ReviewScores
+import com.kiroku.app.core.model.TextPart
 
 /** What members wrote about a series. [texts] holds the whole texts that were asked for. */
 @Composable
 fun ReviewsScreen(
     reviews: LazyPagingItems<Review>,
-    texts: Map<Long, SectionState<String>>,
+    texts: Map<Long, SectionState<List<TextPart>>>,
     webUrl: String?,
     isOffline: Boolean,
     onReadAll: (Long) -> Unit,
@@ -96,7 +98,7 @@ fun ReviewsScreen(
 @Composable
 private fun ReviewCard(
     review: Review,
-    text: SectionState<String>?,
+    text: SectionState<List<TextPart>>?,
     onReadAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -115,8 +117,9 @@ private fun ReviewCard(
             review.scores.overall?.let { overall -> OverallScore(overall) }
             val details = review.scores.details()
             if (details.isNotEmpty()) QuietText(details.joinToString(stringResource(R.string.metadata_separator)))
+            val shownText = (text as? SectionState.Loaded)?.value ?: review.excerpt
             Text(
-                text = (text as? SectionState.Loaded<String>)?.value ?: review.excerpt,
+                text = shownText.withCoveredSpoilers(),
                 modifier = Modifier.widthIn(max = READABLE_WIDTH),
                 style = MaterialTheme.typography.bodyLarge,
             )

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.kiroku.app.core.designsystem.KirokuTheme
+import com.kiroku.app.core.model.ListMark
 import com.kiroku.app.core.model.RecentSearch
 import com.kiroku.app.core.model.SearchSort
 import com.kiroku.app.core.model.SeriesSummary
@@ -58,6 +59,17 @@ class SearchScreenTest {
     }
 
     @Test
+    fun resultOnAListSaysHowFarItIsRead() {
+        setScreen(
+            state = SearchUiState(query = "One Piece"),
+            pages = PagingData.from(listOf(summary())),
+            marks = mapOf(SERIES_ID to ListMark("Reading List", chapter = 5)),
+        )
+
+        composeRule.onNodeWithContentDescription("On your lists: Reading List · Chapter 5").assertIsDisplayed()
+    }
+
+    @Test
     fun recentSearchCanBeRepeatedAndRemoved() {
         var selected: String? = null
         var removed: String? = null
@@ -99,6 +111,7 @@ class SearchScreenTest {
     private fun setScreen(
         state: SearchUiState,
         pages: PagingData<SeriesSummary>,
+        marks: Map<Long, ListMark> = emptyMap(),
         onRecentSearchSelected: (String) -> Unit = {},
         onRecentSearchRemoved: (String) -> Unit = {},
         onSortSelected: (SearchSort) -> Unit = {},
@@ -110,6 +123,7 @@ class SearchScreenTest {
                 SearchScreen(
                     state = state,
                     results = flow.collectAsLazyPagingItems(),
+                    marks = marks,
                     selectedSeriesId = null,
                     onQueryChanged = {},
                     onSubmitQuery = {},

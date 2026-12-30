@@ -6,6 +6,7 @@ import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -24,6 +25,32 @@ interface MangaUpdatesAccountApi {
     suspend fun getLists(
         @Header("Authorization") authorization: String,
     ): Response<List<ReadingListDto>>
+
+    @POST("lists")
+    suspend fun createList(
+        @Header("Authorization") authorization: String,
+        @Body list: ReadingListUpdateDto,
+    ): Response<ResponseBody>
+
+    @GET("lists/{id}")
+    suspend fun getList(
+        @Header("Authorization") authorization: String,
+        @Path("id") listId: Long,
+    ): Response<ReadingListDto>
+
+    @PATCH("lists/{id}")
+    suspend fun updateList(
+        @Header("Authorization") authorization: String,
+        @Path("id") listId: Long,
+        @Body list: ReadingListUpdateDto,
+    ): Response<ResponseBody>
+
+    /** Only for lists that the member made. The standard ones cannot be removed. */
+    @DELETE("lists/{id}")
+    suspend fun deleteList(
+        @Header("Authorization") authorization: String,
+        @Path("id") listId: Long,
+    ): Response<ResponseBody>
 
     @POST("lists/{id}/search")
     suspend fun getListEntries(

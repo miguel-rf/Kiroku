@@ -49,6 +49,11 @@
     <string name="chart_top_rated">Top rated</string>
     <string name="chart_newest">Recently added</string>
 
+    <string name="releases_title">New releases</string>
+    <string name="releases_description">Every new chapter, day by day</string>
+    <string name="releases_loading">Loading new releases</string>
+    <string name="releases_followed">You follow this series</string>
+
     <string name="search_title">Search</string>
     <string name="search_hint">Search MangaUpdates</string>
     <string name="search_clear_query">Clear search query</string>
@@ -185,6 +190,8 @@
     <string name="series_history_description">Every chapter and who released it</string>
     <string name="series_reviews">Reviews</string>
     <string name="series_reviews_description">What members wrote about it</string>
+    <string name="series_comments">Comments</string>
+    <string name="series_comments_description">Short opinions of members</string>
     <string name="series_score_votes">Votes per score</string>
     <string name="series_score_votes_loading">Loading votes</string>
     <string name="series_score_votes_empty">Nobody has voted yet.</string>
@@ -218,6 +225,13 @@
     <string name="review_drawing">Drawing %1$.1f</string>
     <string name="review_characters">Characters %1$.1f</string>
     <string name="review_enjoyment">Enjoyment %1$.1f</string>
+    <string name="comments_loading">Loading comments</string>
+    <string name="comments_empty">Nobody has written a comment yet</string>
+    <string name="comments_most_useful">Most useful</string>
+    <string name="comments_newest">Newest</string>
+    <!-- Votes for a comment minus votes against it, such as +12 or -3. -->
+    <string name="comment_votes">Useful: %1$+,d</string>
+    <string name="text_show_spoiler">Show spoiler</string>
 
     <plurals name="credits_series_count">
         <item quantity="one">%1$,d series</item>
@@ -259,6 +273,34 @@
     <!-- The invisible mark keeps the plus in front of the 1 where the layout runs from right to left. -->
     <string name="lists_plus_one">\u200E+1</string>
     <string name="lists_read_next">Mark chapter %1$d of %2$s as read</string>
+    <string name="lists_sort_hint">The order changes on the website too.</string>
+    <string name="lists_find_close">End the search</string>
+    <string name="lists_more">More options</string>
+
+    <string name="list_sort_unread">Unread chapters</string>
+    <string name="list_sort_release">Latest release</string>
+    <string name="list_sort_changed">Last change</string>
+    <string name="list_sort_own_score">Your score</string>
+    <string name="list_sort_priority">Priority</string>
+    <string name="list_name">Name</string>
+    <string name="list_new">New list</string>
+    <string name="list_new_action">Create</string>
+    <string name="list_new_visibility">Only you can see a new list. You can make it public on the website.</string>
+    <string name="list_kind">MangaUpdates counts its series as</string>
+    <string name="list_kind_reading">Reading</string>
+    <string name="list_kind_wish">Wish list</string>
+    <string name="list_kind_complete">Complete</string>
+    <string name="list_kind_unfinished">Unfinished</string>
+    <string name="list_kind_on_hold">On hold</string>
+    <string name="list_rename">Rename this list</string>
+    <string name="list_rename_action">Rename</string>
+    <string name="list_delete">Delete this list</string>
+    <string name="list_delete_action">Delete</string>
+    <string name="list_delete_title">Delete “%1$s”?</string>
+    <string name="list_delete_message">This cannot be undone. The series on it can get lost with it, and so can how far you read them. Move those that you want to keep to another list first.</string>
+
+    <string name="mark_spoken">On your lists: %1$s</string>
+    <string name="mark_badge">On one of your lists</string>
 
     <string name="my_list_title">My list</string>
     <string name="my_list_add">Add to a list</string>

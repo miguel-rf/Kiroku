@@ -27,6 +27,8 @@ import com.kiroku.app.feature.account.SignInScreen
 import com.kiroku.app.feature.account.SignInViewModel
 import com.kiroku.app.feature.browse.BrowseScreen
 import com.kiroku.app.feature.browse.BrowseViewModel
+import com.kiroku.app.feature.comments.CommentsScreen
+import com.kiroku.app.feature.comments.CommentsViewModel
 import com.kiroku.app.feature.credits.AuthorScreen
 import com.kiroku.app.feature.credits.AuthorViewModel
 import com.kiroku.app.feature.credits.PublisherActions
@@ -39,6 +41,8 @@ import com.kiroku.app.feature.licences.LicencesScreen
 import com.kiroku.app.feature.lists.ImportActions
 import com.kiroku.app.feature.lists.ImportScreen
 import com.kiroku.app.feature.lists.ImportViewModel
+import com.kiroku.app.feature.releases.NewReleasesScreen
+import com.kiroku.app.feature.releases.NewReleasesViewModel
 import com.kiroku.app.feature.reviews.ReviewsScreen
 import com.kiroku.app.feature.reviews.ReviewsViewModel
 import com.kiroku.app.feature.search.SeriesFilterActions
@@ -117,6 +121,13 @@ internal fun AppNavDisplay(
                     onOpen = { next -> backStack.openOnTop(next) },
                 )
             }
+            entry<NewReleasesRoute> { route ->
+                NewReleasesEntry(
+                    container = container,
+                    onBack = backAction(route),
+                    onOpen = { next -> backStack.openOnTop(next) },
+                )
+            }
             entry<AuthorRoute> { route ->
                 AuthorEntry(
                     route = route,
@@ -161,6 +172,22 @@ internal fun AppNavDisplay(
                     webUrl = route.webUrl,
                     isOffline = rememberIsOffline(container),
                     onReadAll = reviewsViewModel::loadText,
+                    onBack = backAction(route),
+                )
+            }
+            entry<CommentsRoute> { route ->
+                val factory =
+                    remember(route, container) {
+                        viewModelFactory { initializer { CommentsViewModel(route.seriesId, container.onlineCatalogue) } }
+                    }
+                val commentsViewModel: CommentsViewModel = viewModel(factory = factory)
+                val stream by commentsViewModel.shown.collectAsStateWithLifecycle()
+                CommentsScreen(
+                    comments = stream.pages.collectAsLazyPagingItems(),
+                    order = stream.order,
+                    webUrl = route.webUrl,
+                    isOffline = rememberIsOffline(container),
+                    onOrderSelected = commentsViewModel::selectOrder,
                     onBack = backAction(route),
                 )
             }
@@ -295,6 +322,7 @@ private fun SeriesEntry(
                 onScoreVotesNeeded = extrasViewModel::loadScoreVotes,
                 onHistoryOpened = { onOpen(ReleaseHistoryRoute(route.seriesId, webUrl())) },
                 onReviewsOpened = { onOpen(ReviewsRoute(route.seriesId, webUrl())) },
+                onCommentsOpened = { onOpen(CommentsRoute(route.seriesId, webUrl())) },
                 onReconnected = {
                     extrasViewModel.retryFailed()
                     myListViewModel.retryFailed()
@@ -316,6 +344,38 @@ private fun SeriesEntry(
         showBackButton = showBackButton,
         extras = extras,
         myList = myList,
+    )
+}
+
+@Composable
+private fun NewReleasesEntry(
+    container: AppContainer,
+    onBack: (() -> Unit)?,
+    onOpen: (NavKey) -> Unit,
+) {
+    val factory =
+        remember(container) {
+            viewModelFactory {
+                initializer {
+                    NewReleasesViewModel(
+                        onlineCatalogue = container.onlineCatalogue,
+                        catalogueRepository = container.catalogueRepository,
+                        followRepository = container.followRepository,
+                        listRepository = container.readingLists,
+                        networkMonitor = container.networkMonitor,
+                        settings = container.settings,
+                    )
+                }
+            }
+        }
+    val releasesViewModel: NewReleasesViewModel = viewModel(factory = factory)
+    val state by releasesViewModel.uiState.collectAsStateWithLifecycle()
+    NewReleasesScreen(
+        releases = releasesViewModel.releases.collectAsLazyPagingItems(),
+        state = state,
+        onCoverMissing = releasesViewModel::loadSummary,
+        onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
+        onBack = onBack,
     )
 }
 
@@ -399,10 +459,12 @@ private fun BrowseEntry(
         viewModel(factory = remember(route, container) { browseFactory(route, container) })
     val state by browseViewModel.uiState.collectAsStateWithLifecycle()
     val resultStream by browseViewModel.results.collectAsStateWithLifecycle()
+    val marks by container.readingLists.marks.collectAsStateWithLifecycle(initialValue = emptyMap())
     BrowseScreen(
         title = route.title(),
         state = state,
         results = resultStream.pages.collectAsLazyPagingItems(),
+        marks = marks,
         filterActions =
         SeriesFilterActions(
             onTypeToggled = browseViewModel::toggleType,

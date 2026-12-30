@@ -3,12 +3,17 @@ package com.kiroku.app
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
+import com.kiroku.app.core.model.CommentOrder
 import com.kiroku.app.core.model.Contributor
 import com.kiroku.app.core.model.CoverImage
 import com.kiroku.app.core.model.CreditedSeries
 import com.kiroku.app.core.model.FollowedSeries
 import com.kiroku.app.core.model.ListEntry
+import com.kiroku.app.core.model.ListKind
+import com.kiroku.app.core.model.ListMark
+import com.kiroku.app.core.model.ListSort
 import com.kiroku.app.core.model.Magazine
+import com.kiroku.app.core.model.NewRelease
 import com.kiroku.app.core.model.OfficialSource
 import com.kiroku.app.core.model.Popularity
 import com.kiroku.app.core.model.Publisher
@@ -22,9 +27,11 @@ import com.kiroku.app.core.model.Review
 import com.kiroku.app.core.model.ReviewScores
 import com.kiroku.app.core.model.ScoreVotes
 import com.kiroku.app.core.model.SearchSpec
+import com.kiroku.app.core.model.SeriesComment
 import com.kiroku.app.core.model.SeriesDetails
 import com.kiroku.app.core.model.SeriesRelease
 import com.kiroku.app.core.model.SeriesSummary
+import com.kiroku.app.core.model.TextPart
 import com.kiroku.app.core.network.AppFailure
 import com.kiroku.app.core.network.FailureKind
 import com.kiroku.app.core.network.NetworkMonitor
@@ -41,6 +48,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -109,6 +117,23 @@ private class SampleLibrary(
             )
         }
 
+    // On two days, so the pictures show where one of them ends.
+    val newReleases: List<NewRelease> =
+        series.mapIndexed { index, item ->
+            NewRelease(
+                seriesId = item.id,
+                seriesTitle = item.title,
+                release =
+                SeriesRelease(
+                    id = 1_000L - index,
+                    volume = if (index % 5 == 3) (index + 1).toString() else null,
+                    chapter = if (index % 5 == 3) null else (item.latestChapter ?: 1).toString(),
+                    groups = if (index % 4 == 1) listOf("Harbour Scans", "Night Shift") else listOf("Harbour Scans"),
+                    day = if (index < 5) "2026-12-30" else "2026-12-29",
+                ),
+            )
+        }
+
     val followed: List<FollowedSeries> =
         listOf(
             follow(series[0], newReleases = releases.take(2)),
@@ -121,7 +146,9 @@ private class SampleLibrary(
 
     val lists: List<ReadingList> =
         listOf("Reading List", "Wish List", "Complete List", "Unfinished List", "On Hold List", "Weekend reads")
-            .mapIndexed { index, title -> ReadingList(id = index.toLong(), title = title) }
+            .mapIndexed { index, title ->
+                ReadingList(id = index.toLong(), title = title, sort = ListSort.DATE_CHANGED, isOwn = index > 4)
+            }
 
     val entries: List<ListEntry> =
         series.mapIndexed { index, item ->
@@ -135,6 +162,47 @@ private class SampleLibrary(
                 latestChapter = item.latestChapter,
             )
         }
+
+    val marks: Map<Long, ListMark> =
+        entries
+            .filterIndexed { index, _ -> index % 3 != 0 }
+            .associate { entry ->
+                val hasBegun = entry.seriesId != 3L
+                entry.seriesId to ListMark(lists[if (hasBegun) 0 else 1].title, entry.chapter.takeIf { hasBegun })
+            }
+
+    val comments: List<SeriesComment> =
+        listOf(
+            comment(
+                id = 1L,
+                subject = "Bring a scarf",
+                rating = 9.5,
+                usefulVotes = 52,
+                TextPart("I came for the art and stayed for the weather reports. Every island feels like a place somebody has lived in."),
+            ),
+            comment(
+                id = 2L,
+                subject = "About the last letter",
+                rating = 8.0,
+                usefulVotes = 17,
+                TextPart("Stop here if you have not finished volume 7.\n\n"),
+                TextPart("The harbour master drew the island himself, and the cat knew all along.", isSpoiler = true),
+                TextPart("\n\nReading the first chapters again after that is half the fun."),
+            ),
+            comment(
+                id = 3L,
+                subject = "Not for everybody",
+                rating = null,
+                usefulVotes = -3,
+                TextPart(
+                    "The first volume takes its time, and so does the second. There are eleven pages about how to fold a map. " +
+                        "I like slow stories, but this one stops to look at every gull. The art is lovely, the letters are " +
+                        "lovely, and I still could not say what the ferry captain wants. By the time the storm arrives, I had " +
+                        "forgotten who was on the boat. Maybe it reads better in one go on a rainy weekend, with tea, a " +
+                        "blanket, and nowhere to be. I will give it another try when the next volume is out.",
+                ),
+            ),
+        )
 
     val credits: List<CreditedSeries> =
         series.map { CreditedSeries(id = it.id, title = it.title, year = it.year?.toInt(), genres = it.genres) }
@@ -244,6 +312,21 @@ private class SampleLibrary(
         lastUpdatedEpochSeconds = null,
     )
 
+    private fun comment(
+        id: Long,
+        subject: String,
+        rating: Double?,
+        usefulVotes: Int,
+        vararg text: TextPart,
+    ): SeriesComment = SeriesComment(
+        id = id,
+        subject = subject,
+        text = text.toList(),
+        rating = rating,
+        usefulVotes = usefulVotes,
+        writtenAtEpochSeconds = 1_700_000_000L + id * 20_000_000L,
+    )
+
     private fun follow(
         summary: SeriesSummary,
         newReleases: List<SeriesRelease> = emptyList(),
@@ -303,6 +386,8 @@ private class SampleCatalogue(
 
     override suspend fun summary(seriesId: Long): SeriesSummary = library.series.first { it.id == seriesId }
 
+    override suspend fun savedSummaries(seriesIds: Collection<Long>): List<SeriesSummary> = library.series.filter { it.id in seriesIds }
+
     override fun observeSeries(seriesId: Long): Flow<SeriesDetails?> = flowOf(library.details(seriesId))
 
     override suspend fun hasFreshSeries(seriesId: Long): Boolean = isOnline
@@ -360,6 +445,11 @@ private class SampleOnlineCatalogue(
         series = library.credits,
     )
 
+    override fun newReleases(onLoaded: suspend (List<NewRelease>) -> Unit): Flow<PagingData<NewRelease>> = flow {
+        onLoaded(library.newReleases)
+        emit(wholeList(library.newReleases))
+    }
+
     override fun releaseHistory(seriesId: Long): Flow<PagingData<SeriesRelease>> = flowOf(wholeList(library.releases))
 
     override fun reviews(seriesId: Long): Flow<PagingData<Review>> = flowOf(
@@ -372,7 +462,19 @@ private class SampleOnlineCatalogue(
         ),
     )
 
-    override suspend fun reviewText(reviewId: Long): String = "The whole review, which is longer than its first lines."
+    override suspend fun reviewText(reviewId: Long): List<TextPart> = listOf(TextPart("The whole review, which is longer than its first lines."))
+
+    override fun comments(
+        seriesId: Long,
+        order: CommentOrder,
+    ): Flow<PagingData<SeriesComment>> = flowOf(
+        wholeList(
+            when (order) {
+                CommentOrder.MOST_USEFUL -> library.comments
+                CommentOrder.NEWEST -> library.comments.sortedByDescending { it.writtenAtEpochSeconds }
+            },
+        ),
+    )
 
     override suspend fun scoreVotes(seriesId: Long): List<ScoreVotes> = listOf(412, 655, 518, 240, 96, 41, 18, 9, 4, 11)
         .mapIndexed { index, votes -> ScoreVotes(score = 10 - index, votes = votes) }
@@ -383,7 +485,7 @@ private class SampleOnlineCatalogue(
         score: Double,
     ): Review = Review(
         id = id,
-        excerpt = excerpt,
+        excerpt = listOf(TextPart(excerpt)),
         scores =
         ReviewScores(
             overall = score,
@@ -417,13 +519,36 @@ private class SampleReadingLists(
     private val library: SampleLibrary,
 ) : ReadingListRepository {
     override val membershipChanges = MutableStateFlow(0)
+    override val marks: Flow<Map<Long, ListMark>> = flowOf(library.marks)
 
     override suspend fun lists(force: Boolean): List<ReadingList> = library.lists
 
+    override suspend fun createList(
+        title: String,
+        kind: ListKind,
+    ) = Unit
+
+    override suspend fun renameList(
+        list: ReadingList,
+        title: String,
+    ) = Unit
+
+    override suspend fun deleteList(list: ReadingList) = Unit
+
+    override suspend fun sortList(
+        list: ReadingList,
+        sort: ListSort,
+    ) = Unit
+
     override fun entries(
         listId: Long,
-        onLoaded: (List<ListEntry>) -> Unit,
-    ): Flow<PagingData<ListEntry>> = flowOf(wholeList(library.entries))
+        search: String,
+        onLoaded: suspend (List<ListEntry>) -> Unit,
+    ): Flow<PagingData<ListEntry>> = flow {
+        val found = library.entries.filter { it.title.contains(search, ignoreCase = true) }
+        onLoaded(found)
+        emit(wholeList(found))
+    }
 
     override suspend fun entry(seriesId: Long): ListEntry? = library.entries.firstOrNull { it.seriesId == seriesId }
 
@@ -468,7 +593,7 @@ private class SampleSettings : SettingsStore {
 }
 
 /** A list that ends with its first page. */
-private fun <T : Any> wholeList(items: List<T>): PagingData<T> {
+internal fun <T : Any> wholeList(items: List<T>): PagingData<T> {
     val end = LoadState.NotLoading(endOfPaginationReached = true)
     return PagingData.from(items, sourceLoadStates = LoadStates(refresh = end, prepend = end, append = end))
 }

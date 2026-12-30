@@ -83,7 +83,8 @@ and taps:
 - The page of the series is still there after the device was turned, and after Android
   closed the app in the background.
 - Following the series plans the check for new chapters, and the first check runs.
-- A search finds something.
+- The list of new releases shows a chapter.
+- A search finds something, and the page of the first result leads to comments.
 - The settings open the page with the licences.
 
 It fails when a step does not happen in time, or when the app crashes, and prints what was
@@ -93,8 +94,8 @@ on the screen. Its pictures are kept for two days as `release-pictures-newest` a
 The check needs MangaUpdates. While MangaUpdates is down it fails, and nothing is
 published. Start the failed jobs again later.
 
-On 2026-12-24 the project has 166 JVM tests in 33 classes, counted in the source,
-and 44 device tests in seven classes. PROJECT_STATE.md section 0 lists the hosted runs
+On 2026-12-30 the project has 197 JVM tests in 36 classes, counted in the source,
+and 58 device tests in nine classes. PROJECT_STATE.md section 0 lists the hosted runs
 and what was not checked. The counts and results further below are from 2026-07-14.
 
 ### Pictures of every screen
@@ -116,8 +117,8 @@ How the newer parts are tested:
   with answers shaped like the contract. No test signs in anywhere.
 - Waiting times (500 ms between searches, five seconds between list changes) use
   the virtual clock of `runTest`, so no test sleeps.
-- `DatabaseMigrationTest` builds a version 1 database from the exported schema and
-  opens it with the current code.
+- `DatabaseMigrationTest` builds databases of the older versions from the exported
+  schemas and opens them with the current code.
 - `KeystoreSessionStoreDeviceTest` needs a device, because host tests have no
   Android Keystore.
 - What the background check decides is tested in `ReleaseAlertsTest` and
@@ -240,8 +241,7 @@ cancellation behavior.
 
 - Same-transaction library/outbox updates, deterministic ordering, coalescing,
   temporary/permanent retry, process restart, and reconciliation overlay.
-- Room migration tests for every version transition. The first one exists; version
-  3 needs its own.
+- Room migration tests for every version transition. Those to versions 2 and 3 exist.
 - Baseline Profile and macrobenchmark coverage for startup, search, library
   scrolling, and opening detail only after those flows stabilize.
 

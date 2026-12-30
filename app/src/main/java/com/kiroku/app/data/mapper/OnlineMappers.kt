@@ -1,9 +1,13 @@
 package com.kiroku.app.data.mapper
 
 import com.kiroku.app.core.common.markdownToPlainText
+import com.kiroku.app.core.common.markdownToTextParts
+import com.kiroku.app.core.database.ListMarkEntity
 import com.kiroku.app.core.model.CreditedSeries
 import com.kiroku.app.core.model.ListEntry
+import com.kiroku.app.core.model.ListSort
 import com.kiroku.app.core.model.Magazine
+import com.kiroku.app.core.model.NewRelease
 import com.kiroku.app.core.model.OfficialSource
 import com.kiroku.app.core.model.PublisherCatalogue
 import com.kiroku.app.core.model.PublisherProfile
@@ -11,20 +15,28 @@ import com.kiroku.app.core.model.ReadingList
 import com.kiroku.app.core.model.Review
 import com.kiroku.app.core.model.ReviewScores
 import com.kiroku.app.core.model.ScoreVotes
+import com.kiroku.app.core.model.SeriesComment
 import com.kiroku.app.core.model.SeriesRelease
+import com.kiroku.app.core.model.TextPart
+import com.kiroku.app.core.network.CommentResultDto
 import com.kiroku.app.core.network.CreditedSeriesDto
 import com.kiroku.app.core.network.ListEntryDto
 import com.kiroku.app.core.network.ListResultDto
 import com.kiroku.app.core.network.PublisherProfileDto
 import com.kiroku.app.core.network.PublisherSeriesDto
 import com.kiroku.app.core.network.ReadingListDto
+import com.kiroku.app.core.network.ReleaseRecordDto
 import com.kiroku.app.core.network.ReleaseResultDto
 import com.kiroku.app.core.network.ReviewDto
 import com.kiroku.app.core.network.ReviewRecordDto
 import com.kiroku.app.core.network.ScoreVotesListDto
 import com.kiroku.app.core.network.SeriesGroupsDto
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.longOrNull
 
 fun SeriesGroupsDto.toOfficialSources(): List<OfficialSource> = groups
     .orEmpty()
@@ -76,15 +88,32 @@ fun PublisherSeriesDto.toCatalogue(): PublisherCatalogue = PublisherCatalogue(
 
 /** Null for a release that cannot be shown or that belongs to another series. */
 fun ReleaseResultDto.toSeriesRelease(expectedSeriesId: Long): SeriesRelease? {
-    val release = record ?: return null
     val seriesId = metadata?.series?.seriesId
     if (seriesId != null && seriesId != expectedSeriesId) return null
+    return record?.toSeriesRelease()
+}
+
+/** Null for a release that belongs to no series on MangaUpdates. It has no page to open, and nothing says what kind it is. */
+fun ReleaseResultDto.toNewRelease(): NewRelease? {
+    val series = metadata?.series
+    return NewRelease(
+        seriesId = series?.seriesId.positiveLongOrNull() ?: return null,
+        // The release itself can name the series in another way.
+        seriesTitle = series?.title.cleanText() ?: record?.title.cleanText() ?: return null,
+        release = record?.toSeriesRelease() ?: return null,
+    )
+}
+
+private fun ReleaseRecordDto.toSeriesRelease(): SeriesRelease? {
+    val releaseId = id.positiveLongOrNull()
+    val day = releaseDate.cleanText()
+    if (releaseId == null || day == null) return null
     return SeriesRelease(
-        id = release.id.positiveLongOrNull() ?: return null,
-        volume = release.volume.cleanText(),
-        chapter = release.chapter.cleanText(),
-        groups = release.groupNames(),
-        day = release.releaseDate.cleanText() ?: return null,
+        id = releaseId,
+        volume = volume.cleanText(),
+        chapter = chapter.cleanText(),
+        groups = groupNames(),
+        day = day,
     )
 }
 
@@ -92,7 +121,7 @@ fun ReviewRecordDto.toReview(): Review? {
     val reviewId = id.positiveLongOrNull() ?: return null
     return Review(
         id = reviewId,
-        excerpt = bodyExcerpt.orEmpty().let(::markdownToPlainText),
+        excerpt = markdownToTextParts(bodyExcerpt.orEmpty()),
         scores =
         ReviewScores(
             overall = review?.overall.validRatingOrNull(),
@@ -105,7 +134,20 @@ fun ReviewRecordDto.toReview(): Review? {
     )
 }
 
-fun ReviewDto.toPlainText(): String = markdownToPlainText(body.requiredText("Review text"))
+fun ReviewDto.toTextParts(): List<TextPart> = markdownToTextParts(body.requiredText("Review text"))
+
+/** Null for a comment without a text. */
+fun CommentResultDto.toSeriesComment(): SeriesComment? {
+    val comment = record ?: return null
+    return SeriesComment(
+        id = comment.id.positiveLongOrNull() ?: return null,
+        subject = comment.subject.cleanText(),
+        text = markdownToTextParts(comment.content.orEmpty()).ifEmpty { return null },
+        rating = metadata?.authorRating.validRatingOrNull()?.takeIf { it > 0.0 },
+        usefulVotes = comment.useful ?: 0,
+        writtenAtEpochSeconds = comment.timeAdded?.timestamp.positiveLongOrNull(),
+    )
+}
 
 fun ScoreVotesListDto.toScoreVotes(): List<ScoreVotes> = rainbow
     .orEmpty()
@@ -118,8 +160,34 @@ fun ScoreVotesListDto.toScoreVotes(): List<ScoreVotes> = rainbow
 // The standard lists are numbered from zero, so only a missing number is unusable.
 fun List<ReadingListDto>.toReadingLists(): List<ReadingList> = mapNotNull { list ->
     val title = list.title.cleanText()
-    if (list.listId == null || title == null) null else ReadingList(id = list.listId, title = title)
+    if (list.listId == null || title == null) {
+        null
+    } else {
+        ReadingList(id = list.listId, title = title, sort = list.sort(), isOwn = list.custom == true)
+    }
 }.distinctBy { it.id }
+
+private fun ReadingListDto.sort(): ListSort? {
+    val name = ((options as? JsonObject)?.get("sort") as? JsonPrimitive)?.contentOrNull
+    return ListSort.entries.firstOrNull { it.apiValue == name }
+}
+
+/**
+ * Reads what an answer says about [seriesId] and the lists of the member who asked. Null for a series
+ * on no list, and for everything when the request carried no session.
+ */
+fun JsonElement?.toListMark(seriesId: Long): ListMarkEntity? {
+    val userList = this as? JsonObject ?: return null
+    val listId = (userList["list_id"] as? JsonPrimitive)?.longOrNull ?: return null
+    val status = userList["status"] as? JsonObject
+    return ListMarkEntity(
+        seriesId = seriesId,
+        listId = listId,
+        chapter = (status?.get("chapter") as? JsonPrimitive)?.intOrNull.nonNegativeOrNull(),
+    )
+}
+
+fun ListEntry.toListMark(): ListMarkEntity = ListMarkEntity(seriesId = seriesId, listId = listId, chapter = chapter)
 
 fun ListResultDto.toListEntry(): ListEntry? = record?.toListEntry()?.copy(
     rating = metadata?.userRating?.takeIf { it > 0.0 },

@@ -2,6 +2,7 @@ package com.kiroku.app.feature.reviews
 
 import com.kiroku.app.core.common.SectionState
 import com.kiroku.app.core.common.UiError
+import com.kiroku.app.core.model.TextPart
 import com.kiroku.app.core.network.AppFailure
 import com.kiroku.app.core.network.FailureKind
 import com.kiroku.app.test.FakeOnlineCatalogue
@@ -31,13 +32,14 @@ class ReviewsViewModelTest {
         advanceUntilIdle()
         assertEquals(mapOf(1L to SectionState.Failed(UiError.SERVER)), viewModel.texts.value)
 
-        catalogue.reviewTextBlock = { "Whole text" }
+        val wholeText = listOf(TextPart("Whole text"))
+        catalogue.reviewTextBlock = { wholeText }
         viewModel.loadText(1L)
         advanceUntilIdle()
         viewModel.loadText(1L)
         advanceUntilIdle()
 
-        assertEquals(mapOf(1L to SectionState.Loaded("Whole text")), viewModel.texts.value)
+        assertEquals(mapOf(1L to SectionState.Loaded(wholeText)), viewModel.texts.value)
         assertEquals(listOf("review 1", "review 1"), catalogue.requests)
     }
 }

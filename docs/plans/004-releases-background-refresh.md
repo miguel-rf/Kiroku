@@ -257,7 +257,8 @@ test counts, device configurations, and outcomes.
 - [x] (2026-12-23) Implemented the Following tab, the release history of a series,
   and one notification for new chapters.
 - [x] (2026-12-23) Implemented the periodic check with WorkManager.
-- [ ] A browsable list of all recent releases with filters. Not requested so far.
+- [x] (2026-12-30) A page with all recent releases, day by day, opened from Discover
+  (`feature/releases`). It has no filters; see the decision of that day.
 - [ ] Watch the background check on a real phone for a few days.
 
 ## Decision log
@@ -301,9 +302,29 @@ test counts, device configurations, and outcomes.
   Rationale: Settings must be known before the first screen is drawn, and one
   more switch does not justify DataStore.
   Date/Author: 2026-12-23, Claude.
+- Decision: Open the page with all releases from the top of Discover and not from a tab of
+  its own.
+  Rationale: A fifth entry in the rail would be cut off on phones in landscape, and Discover
+  is where people look for something new.
+  Date/Author: 2026-12-30, Claude.
+- Decision: Do not save this page in Room.
+  Rationale: Yesterday's list is of little use offline, and a page of it is large. What a
+  row needs besides, the cover and the genres, is saved with its series.
+  Date/Author: 2026-12-30, Claude.
+- Decision: Mark series that are followed or on a list, and offer no filter for them.
+  Rationale: The answer cannot be filtered by the server. A filter on the device could run
+  through many pages before it finds a row. The Following tab already shows only followed
+  series.
+  Date/Author: 2026-12-30, Claude.
 
 ## Unexpected discoveries
 
+- Observation: The total and the page size of `GET /releases/days` count days.
+  Evidence: on 2026-12-30 the answer said 9,144 and 2 for a page with 363 releases.
+- Observation: The releases carry no cover and no genres, so nothing tells an adult title
+  from the others until its series is looked up.
+  Evidence: the same page, whose `metadata.series` holds an identifier, title, address, and
+  date only.
 - Observation: A few releases are entered late: 11% a day or more after their
   date, 0.3% two days or more.
   Evidence: two pages of the live list on 2026-12-22. The check reads the newest
@@ -331,8 +352,8 @@ server. WorkManager running it every six hours on a phone was not observed.
 
 ## Remaining work
 
-A list of all recent releases, if it is wanted, and a look at the background check
-on a real phone. Plan 003 was revised, because this plan used database version 2.
+A look at the background check on a real phone. Plan 003 was revised, because this plan
+used database version 2.
 
 Revision note (2026-07-14): Initial self-contained releases and periodic-
 refresh plan created from the version-1 repository and confirmed OpenAPI
@@ -341,3 +362,6 @@ schemas. No application implementation was changed.
 Revision note (2026-12-23): Recorded following and alerts, which replaced the
 browsable release feed as the first use of the release list, database version 2,
 and what the live list showed.
+
+Revision note (2026-12-30): Recorded the page with all recent releases and the choices
+behind it.

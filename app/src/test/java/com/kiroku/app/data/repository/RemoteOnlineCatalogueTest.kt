@@ -1,10 +1,14 @@
 package com.kiroku.app.data.repository
 
 import androidx.paging.testing.asSnapshot
+import com.kiroku.app.core.model.CommentOrder
+import com.kiroku.app.core.model.NewRelease
 import com.kiroku.app.core.model.OfficialSource
 import com.kiroku.app.core.model.ReviewScores
 import com.kiroku.app.core.model.ScoreVotes
+import com.kiroku.app.core.model.SeriesComment
 import com.kiroku.app.core.model.SeriesRelease
+import com.kiroku.app.core.model.TextPart
 import com.kiroku.app.core.network.AppFailure
 import com.kiroku.app.core.network.FailureKind
 import com.kiroku.app.core.network.MangaUpdatesRemoteDataSource
@@ -12,6 +16,7 @@ import com.kiroku.app.core.network.RequestPacer
 import com.kiroku.app.core.network.createMangaUpdatesApi
 import com.kiroku.app.core.network.createNetworkJson
 import com.kiroku.app.core.network.createOkHttpClient
+import com.kiroku.app.test.InMemoryListMarkDao
 import com.kiroku.app.test.MutableTestClock
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -35,6 +40,7 @@ class RemoteOnlineCatalogueTest {
     private lateinit var server: MockWebServer
     private lateinit var catalogue: RemoteOnlineCatalogue
     private val clock = MutableTestClock(now = 1_000L)
+    private val markDao = InMemoryListMarkDao()
 
     @Before
     fun setUp() {
@@ -50,7 +56,7 @@ class RemoteOnlineCatalogueTest {
         // A clock that jumps ahead keeps the requests from waiting for each other.
         var elapsed = 0L
         val pacer = RequestPacer { elapsed.also { elapsed += 60_000L } }
-        catalogue = RemoteOnlineCatalogue(MangaUpdatesRemoteDataSource(api, json, pacer), clock)
+        catalogue = RemoteOnlineCatalogue(MangaUpdatesRemoteDataSource(api, json, pacer), markDao, clock)
     }
 
     @After
@@ -151,6 +157,103 @@ class RemoteOnlineCatalogueTest {
     }
 
     @Test
+    fun newReleases_nameTheirSeriesAndMarkThoseOnAList() = runTest {
+        // The total and the size of a page count days here, so these two days are all there is.
+        server.enqueue(
+            json(
+                """
+                {
+                  "total_hits": 2, "page": 1, "per_page": 2,
+                  "results": [
+                    {
+                      "record": {
+                        "id": 11, "title": "OP", "volume": null, "chapter": "1203",
+                        "groups": [{"name": "Viz", "group_id": 1}], "release_date": "2026-12-30"
+                      },
+                      "metadata": {
+                        "series": {"series_id": 42, "title": "One Piece"},
+                        "user_list": {"series": {"id": 42}, "list_id": 0, "status": {"volume": null, "chapter": 1201}}
+                      }
+                    },
+                    {"record": {"id": 10, "title": "No such series", "release_date": "2026-12-30"}, "metadata": {"series": null}},
+                    {
+                      "record": {"id": 9, "title": "Naruto", "volume": "2", "chapter": null, "release_date": "2026-12-29"},
+                      "metadata": {
+                        "series": {"series_id": 7},
+                        "user_list": {"list_type": null, "status": {"volume": null, "chapter": null}}
+                      }
+                    }
+                  ]
+                }
+                """.trimIndent(),
+            ),
+        )
+        val loaded = mutableListOf<NewRelease>()
+
+        val releases = catalogue.newReleases(onLoaded = { loaded += it }).asSnapshot()
+
+        assertEquals(
+            listOf(
+                NewRelease(
+                    seriesId = 42L,
+                    seriesTitle = "One Piece",
+                    release = SeriesRelease(id = 11L, volume = null, chapter = "1203", groups = listOf("Viz"), day = "2026-12-30"),
+                ),
+                NewRelease(
+                    seriesId = 7L,
+                    seriesTitle = "Naruto",
+                    release = SeriesRelease(id = 9L, volume = "2", chapter = null, groups = emptyList(), day = "2026-12-29"),
+                ),
+            ),
+            releases,
+        )
+        assertEquals(releases, loaded)
+        assertEquals(mapOf(42L to 0L), markDao.lists)
+        assertEquals("/releases/days?page=1&include_metadata=true", server.takeRequest().target)
+    }
+
+    @Test
+    fun comments_coverSpoilersAndDoNotSayWhoWroteThem() = runTest {
+        server.enqueue(
+            json(
+                """
+                {
+                  "total_hits": 2, "page": 1, "per_page": 25,
+                  "results": [
+                    {
+                      "record": {
+                        "id": 5, "subject": "Worth it", "content": "A **great** start.\n\n>! The butler did it.",
+                        "author": {"user_info": {"user_id": 9, "username": "Member"}, "name": null},
+                        "useful": -3, "time_added": {"timestamp": 1340498106}
+                      },
+                      "metadata": {"author_series_rating": 9.5}
+                    },
+                    {"record": {"id": 6, "subject": "Empty", "content": " "}, "metadata": null}
+                  ]
+                }
+                """.trimIndent(),
+            ),
+        )
+
+        val comment = catalogue.comments(42L, CommentOrder.MOST_USEFUL).asSnapshot().single()
+
+        assertEquals(
+            SeriesComment(
+                id = 5L,
+                subject = "Worth it",
+                text = listOf(TextPart("A great start.\n\n"), TextPart("The butler did it.", isSpoiler = true)),
+                rating = 9.5,
+                usefulVotes = -3,
+                writtenAtEpochSeconds = 1_340_498_106L,
+            ),
+            comment,
+        )
+        val request = server.takeRequest()
+        assertEquals("/series/42/comments/search", request.target)
+        assertEquals("""{"method":"useful","page":1,"perpage":25}""", checkNotNull(request.body).utf8())
+    }
+
+    @Test
     fun releaseHistory_asksForOneSeriesAndSkipsOthers() = runTest {
         server.enqueue(
             json(
@@ -213,10 +316,10 @@ class RemoteOnlineCatalogueTest {
 
         val review = catalogue.reviews(42L).asSnapshot().single()
 
-        assertEquals("Plot\nWealth, fame...", review.excerpt)
+        assertEquals(listOf(TextPart("Plot\nWealth, fame...")), review.excerpt)
         assertEquals(ReviewScores(overall = 4.5, plot = 4.6, drawing = 4.0, characters = null, enjoyment = null), review.scores)
         assertFalse("Member" in review.toString())
-        assertEquals("Plot\n\nThe whole text", catalogue.reviewText(122L))
+        assertEquals(listOf(TextPart("Plot\n\nThe whole text")), catalogue.reviewText(122L))
     }
 
     @Test

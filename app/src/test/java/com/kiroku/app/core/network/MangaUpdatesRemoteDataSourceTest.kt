@@ -77,6 +77,30 @@ class MangaUpdatesRemoteDataSourceTest {
     }
 
     @Test
+    fun session_goesOnlyWithRequestsWhoseAnswerDependsOnIt() = runTest {
+        repeat(4) {
+            server.enqueue(
+                MockResponse
+                    .Builder()
+                    .code(200)
+                    .addHeader("Content-Type", "application/json")
+                    .body("{}")
+                    .build(),
+            )
+        }
+        val dataSource = MangaUpdatesRemoteDataSource(api(), RequestRunner(json), authorization = { "Bearer test-token" })
+
+        dataSource.searchSeries(SeriesSearchRequestDto(search = "One Piece", page = 1))
+        dataSource.getReleaseDays(page = 1, asMember = true)
+        // The check in the background.
+        dataSource.getReleaseDays(page = 1)
+        dataSource.searchComments(seriesId = 42L, request = CommentSearchRequestDto(method = "useful", page = 1, perpage = 25))
+
+        val sent = List(4) { server.takeRequest().headers["Authorization"] }
+        assertEquals(listOf("Bearer test-token", "Bearer test-token", null, null), sent)
+    }
+
+    @Test
     fun rateLimit_preservesRetryAfterMetadata() = runTest {
         server.enqueue(
             MockResponse
@@ -151,16 +175,13 @@ class MangaUpdatesRemoteDataSourceTest {
         assertEquals(FailureKind.OFFLINE, failure.kind)
     }
 
-    private fun dataSource(timeouts: NetworkTimeouts = NetworkTimeouts()): MangaUpdatesRemoteDataSource {
-        val client = createOkHttpClient(isDebug = false, timeouts = timeouts)
-        val api =
-            createMangaUpdatesApi(
-                client = client,
-                json = json,
-                baseUrl = server.url("/").toString(),
-            )
-        return MangaUpdatesRemoteDataSource(api = api, json = json)
-    }
+    private fun dataSource(timeouts: NetworkTimeouts = NetworkTimeouts()): MangaUpdatesRemoteDataSource = MangaUpdatesRemoteDataSource(api = api(timeouts), json = json)
+
+    private fun api(timeouts: NetworkTimeouts = NetworkTimeouts()): MangaUpdatesApi = createMangaUpdatesApi(
+        client = createOkHttpClient(isDebug = false, timeouts = timeouts),
+        json = json,
+        baseUrl = server.url("/").toString(),
+    )
 
     private suspend fun captureAppFailure(block: suspend () -> Unit): AppFailure = try {
         block()

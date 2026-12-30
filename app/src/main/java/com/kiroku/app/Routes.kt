@@ -48,6 +48,10 @@ data class BrowseRoute(
     )
 }
 
+/** Everything that came out lately. */
+@Serializable
+data object NewReleasesRoute : NavKey
+
 /** Everything one person wrote or drew. The name is shown while the list loads. */
 @Serializable
 data class AuthorRoute(
@@ -74,6 +78,13 @@ data class ReleaseHistoryRoute(
 /** What members wrote about one series. */
 @Serializable
 data class ReviewsRoute(
+    val seriesId: Long,
+    val webUrl: String? = null,
+) : NavKey
+
+/** What members say about one series in a few lines. */
+@Serializable
+data class CommentsRoute(
     val seriesId: Long,
     val webUrl: String? = null,
 ) : NavKey

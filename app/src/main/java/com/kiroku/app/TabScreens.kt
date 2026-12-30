@@ -1,6 +1,7 @@
 package com.kiroku.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -62,6 +63,7 @@ private fun rememberDiscoverTab(
     val actions =
         remember(discoverViewModel, onOpen) {
             DiscoverActions(
+                onNewReleasesOpened = { onOpen(NewReleasesRoute) },
                 onChartVisible = discoverViewModel::onChartVisible,
                 onChartOpened = { chart -> onOpen(BrowseRoute(chart = chart)) },
                 onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
@@ -78,11 +80,13 @@ private fun rememberDiscoverTab(
     return TabScreen(scrollToTop = scrollState::scrollToTop) {
         val state by discoverViewModel.uiState.collectAsStateWithLifecycle()
         val tagSuggestions by discoverViewModel.tagSuggestions.collectAsStateWithLifecycle()
+        val marks by container.readingLists.marks.collectAsStateWithLifecycle(initialValue = emptyMap())
         DiscoverScreen(
             state = state,
             tagText = discoverViewModel.tagText,
             tagSuggestions = tagSuggestions,
             actions = actions,
+            marks = marks,
             scrollState = scrollState,
         )
     }
@@ -109,9 +113,11 @@ private fun rememberSearchTab(
     // Keyed by the search, so a new one starts at the top.
     val scrollState = key(resultStream.spec.cacheKey) { rememberPageScrollState() }
     return TabScreen(scrollToTop = scrollState::scrollToTop) {
+        val marks by container.readingLists.marks.collectAsStateWithLifecycle(initialValue = emptyMap())
         SearchScreen(
             state = state.copy(query = searchViewModel.queryText),
             results = results,
+            marks = marks,
             selectedSeriesId = selectedSeriesId,
             onQueryChanged = searchViewModel::updateQuery,
             onSubmitQuery = searchViewModel::submitQuery,
@@ -181,12 +187,18 @@ private fun rememberListsTab(
         // Collected here and not above, so nothing asks for the account before
         // the tab is opened.
         val state by listsViewModel.uiState.collectAsStateWithLifecycle()
-        val entries = listsViewModel.entries.collectAsLazyPagingItems()
+        val stream by listsViewModel.entries.collectAsStateWithLifecycle()
+        LaunchedEffect(stream) { stream.query?.let(scrollState::startAtTopOf) }
         val actions =
             remember(listsViewModel, onOpen) {
                 ListsActions(
                     onSignIn = { onOpen(SignInRoute) },
                     onListSelected = listsViewModel::selectList,
+                    onSortSelected = listsViewModel::sortList,
+                    onSearchChanged = listsViewModel::updateSearch,
+                    onListCreated = listsViewModel::createList,
+                    onListRenamed = listsViewModel::renameList,
+                    onListDeleted = listsViewModel::deleteList,
                     onSeriesSelected = { seriesId -> onOpen(SeriesRoute(seriesId)) },
                     onCoverMissing = listsViewModel::loadSummary,
                     onChapterChanged = listsViewModel::setChapter,
@@ -199,9 +211,10 @@ private fun rememberListsTab(
             }
         ListsScreen(
             state = state,
-            entries = entries,
+            entries = stream.pages.collectAsLazyPagingItems(),
             selectedSeriesId = selectedSeriesId,
             actions = actions,
+            searchText = listsViewModel.searchText,
             scrollState = scrollState,
         )
     }

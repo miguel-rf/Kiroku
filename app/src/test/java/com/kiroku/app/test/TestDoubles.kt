@@ -2,8 +2,10 @@ package com.kiroku.app.test
 
 import androidx.paging.PagingData
 import com.kiroku.app.core.common.Clock
+import com.kiroku.app.core.model.CommentOrder
 import com.kiroku.app.core.model.CreditedSeries
 import com.kiroku.app.core.model.FollowedSeries
+import com.kiroku.app.core.model.NewRelease
 import com.kiroku.app.core.model.OfficialSource
 import com.kiroku.app.core.model.PublisherCatalogue
 import com.kiroku.app.core.model.PublisherProfile
@@ -11,9 +13,11 @@ import com.kiroku.app.core.model.RecentSearch
 import com.kiroku.app.core.model.Review
 import com.kiroku.app.core.model.ScoreVotes
 import com.kiroku.app.core.model.SearchSpec
+import com.kiroku.app.core.model.SeriesComment
 import com.kiroku.app.core.model.SeriesDetails
 import com.kiroku.app.core.model.SeriesRelease
 import com.kiroku.app.core.model.SeriesSummary
+import com.kiroku.app.core.model.TextPart
 import com.kiroku.app.core.network.NetworkMonitor
 import com.kiroku.app.core.settings.AppSettings
 import com.kiroku.app.core.settings.SettingsStore
@@ -25,6 +29,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -120,6 +125,9 @@ class FakeCatalogueRepository : CatalogueRepository {
     val recentSearches = MutableStateFlow<List<RecentSearch>>(emptyList())
     val series = MutableStateFlow<SeriesDetails?>(null)
 
+    /** What the device knows already. */
+    var saved: List<SeriesSummary> = emptyList()
+
     var searchFlow: (SearchSpec) -> Flow<PagingData<SeriesSummary>> = {
         flowOf(PagingData.empty())
     }
@@ -169,6 +177,8 @@ class FakeCatalogueRepository : CatalogueRepository {
         return summaryBlock(seriesId)
     }
 
+    override suspend fun savedSummaries(seriesIds: Collection<Long>): List<SeriesSummary> = saved.filter { it.id in seriesIds }
+
     override fun observeSeries(seriesId: Long): Flow<SeriesDetails?> = seriesFlow()
 
     override suspend fun hasFreshSeries(seriesId: Long): Boolean = isSeriesFresh
@@ -185,8 +195,9 @@ class FakeOnlineCatalogue : OnlineCatalogue {
     var authorBlock: suspend () -> List<CreditedSeries> = { emptyList() }
     var publisherBlock: suspend () -> PublisherProfile = { publisherProfile() }
     var catalogueBlock: suspend () -> PublisherCatalogue = { PublisherCatalogue(emptyList(), emptyList()) }
-    var reviewTextBlock: suspend () -> String = { "" }
+    var reviewTextBlock: suspend () -> List<TextPart> = { emptyList() }
     var scoreVotesBlock: suspend () -> List<ScoreVotes> = { emptyList() }
+    var newReleases: List<NewRelease> = emptyList()
 
     override suspend fun officialSources(seriesId: Long): List<OfficialSource> {
         requests += "sources $seriesId"
@@ -208,13 +219,27 @@ class FakeOnlineCatalogue : OnlineCatalogue {
         return catalogueBlock()
     }
 
+    override fun newReleases(onLoaded: suspend (List<NewRelease>) -> Unit): Flow<PagingData<NewRelease>> = flow {
+        requests += "new releases"
+        onLoaded(newReleases)
+        emit(PagingData.from(newReleases))
+    }
+
     override fun releaseHistory(seriesId: Long): Flow<PagingData<SeriesRelease>> = flowOf(PagingData.empty())
 
     override fun reviews(seriesId: Long): Flow<PagingData<Review>> = flowOf(PagingData.empty())
 
-    override suspend fun reviewText(reviewId: Long): String {
+    override suspend fun reviewText(reviewId: Long): List<TextPart> {
         requests += "review $reviewId"
         return reviewTextBlock()
+    }
+
+    override fun comments(
+        seriesId: Long,
+        order: CommentOrder,
+    ): Flow<PagingData<SeriesComment>> = flow {
+        requests += "comments $seriesId $order"
+        emit(PagingData.empty())
     }
 
     override suspend fun scoreVotes(seriesId: Long): List<ScoreVotes> {

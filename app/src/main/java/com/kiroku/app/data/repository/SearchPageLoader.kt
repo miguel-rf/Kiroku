@@ -17,6 +17,7 @@ import com.kiroku.app.core.network.SeriesSearchRequestDto
 import com.kiroku.app.core.network.invalidPayload
 import com.kiroku.app.data.mapper.genreNames
 import com.kiroku.app.data.mapper.hasRequiredIdentity
+import com.kiroku.app.data.mapper.toListMark
 import com.kiroku.app.data.mapper.toSearchSummaryEntity
 
 /**
@@ -94,6 +95,11 @@ class SearchPageLoader(
                 contentRestriction(record.genreNames(), spec.includesAdult) == null
             }
         val ids = records.mapNotNull { record -> record.seriesId }
+        val marks =
+            responseResults.mapNotNull { result ->
+                val seriesId = result.record?.seriesId?.takeIf { it in ids }
+                seriesId?.let { result.metadata?.userList.toListMark(it) }
+            }
 
         // Paging progress counts what the server sent, not what was kept.
         val firstPosition = (responsePage - FIRST_PAGE) * responsePageSize
@@ -161,6 +167,7 @@ class SearchPageLoader(
                     updatedAtEpochMillis = now,
                 ),
             )
+            database.listMarkDao().replace(ids, marks)
         }
         return endReached
     }

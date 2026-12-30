@@ -2,6 +2,21 @@
 
 What is new for people who use Kiroku. The text below a version becomes its release notes.
 
+## 0.2.0
+
+- **New releases:** every chapter that came out today and before, day by day. The page opens from the top of Discover. Series you follow and series on your lists stand out.
+- **Comments:** what members say about a series in a few lines, with the most useful or the newest first. You find them at the end of the page of a series.
+- **Spoilers stay covered** until you tap them, in comments and in reviews.
+
+With a MangaUpdates account:
+
+- **See what is on your lists already.** Searches, rankings, and new releases name the list a series is on and the chapter you are at. On Discover, its cover has a small mark.
+- **Put a list in another order,** for example by unread chapters or by latest release. MangaUpdates keeps the order, so it changes on the website too.
+- **Find a title** in a long list.
+- **Make lists of your own,** and rename or delete them. Importing titles has moved into the same menu, at the top of My lists.
+
+Changing whole lists was tested against a local server, not yet with a real MangaUpdates account.
+
 ## 0.1.1
 
 - **Your reading lists show covers.** MangaUpdates does not send them with a list, so Kiroku now looks up each series once. The first time you see a row, its cover takes a moment.
