@@ -76,11 +76,8 @@ private class SampleLibrary(
 
     val releases: List<SeriesRelease> = real.releases(series.first().id)
 
-    // Real releases, as if nothing else had come out.
-    val newReleases: List<NewRelease> =
-        series
-            .flatMap { item -> real.releases(item.id).take(2).map { NewRelease(item.id, item.title, it) } }
-            .sortedWith(compareByDescending<NewRelease> { it.release.day }.thenByDescending { it.release.id })
+    val newReleases: List<NewRelease> = real.newReleases
+    val popular: List<SeriesSummary> = real.popular
 
     val followed: List<FollowedSeries> =
         listOf(
@@ -182,7 +179,7 @@ private class SampleCatalogue(
 
     override suspend fun summary(seriesId: Long): SeriesSummary = library.series.first { it.id == seriesId }
 
-    override suspend fun savedSummaries(seriesIds: Collection<Long>): List<SeriesSummary> = library.series.filter { it.id in seriesIds }
+    override suspend fun savedSummaries(seriesIds: Collection<Long>): List<SeriesSummary> = (library.series + library.popular).filter { it.id in seriesIds }.distinctBy { it.id }
 
     override fun observeSeries(seriesId: Long): Flow<SeriesDetails?> = flowOf(library.details(seriesId))
 

@@ -2,6 +2,8 @@ package com.kiroku.app
 
 import android.content.Context
 import android.util.Log
+import com.kiroku.app.core.model.Genres
+import com.kiroku.app.core.model.NewRelease
 import com.kiroku.app.core.model.SearchSpec
 import com.kiroku.app.core.model.SeriesDetails
 import com.kiroku.app.core.model.SeriesRelease
@@ -9,9 +11,13 @@ import com.kiroku.app.core.model.SeriesSummary
 import com.kiroku.app.core.network.MangaUpdatesApi
 import com.kiroku.app.core.network.MangaUpdatesRemoteDataSource
 import com.kiroku.app.core.network.ReleaseSearchRequestDto
+import com.kiroku.app.core.network.SeriesSearchRequestDto
 import com.kiroku.app.core.network.createMangaUpdatesRetrofit
 import com.kiroku.app.core.network.createNetworkJson
 import com.kiroku.app.core.network.createOkHttpClient
+import com.kiroku.app.data.mapper.toDomain
+import com.kiroku.app.data.mapper.toNewRelease
+import com.kiroku.app.data.mapper.toSearchSummaryEntity
 import com.kiroku.app.data.mapper.toSeriesRelease
 import com.kiroku.app.data.repository.CatalogueRepository
 import kotlinx.coroutines.delay
@@ -22,6 +28,8 @@ import kotlinx.coroutines.runBlocking
 internal class RealSeries private constructor(
     private val details: Map<String, SeriesDetails>,
     private val releases: Map<Long, List<SeriesRelease>>,
+    val popular: List<SeriesSummary>,
+    val newReleases: List<NewRelease>,
 ) {
     val series: List<SeriesSummary> = details.values.map { it.summary }
 
@@ -79,7 +87,24 @@ internal class RealSeries private constructor(
                     delay(PAUSE_MILLIS)
                     id to newest
                 }
-            return RealSeries(details, releases)
+            // What really came out in the last days, but only of series that many members read.
+            val hidden = (Genres.SENSITIVE + Genres.BLOCKED).toList()
+            val popular =
+                (1..8).flatMap { page ->
+                    val request = SeriesSearchRequestDto(excludeGenre = hidden, orderby = "list_reading", page = page, perpage = 50)
+                    val records = remote.searchSeries(request).results.orEmpty().mapNotNull { it.record }
+                    delay(PAUSE_MILLIS)
+                    records.map { it.toSearchSummaryEntity(0L, null).toDomain() }
+                }.distinctBy { it.id }
+            val popularIds = popular.map { it.id }.toSet()
+            val newReleases =
+                (1..2).flatMap { page ->
+                    val records = remote.getReleaseDays(page).results.orEmpty().mapNotNull { it.toNewRelease() }
+                    delay(PAUSE_MILLIS)
+                    records
+                }.filter { it.seriesId in popularIds }.distinctBy { it.seriesId }
+            newReleases.forEach { Log.i(TAG, "New: ${it.release.day} ${it.seriesTitle} ${it.release.chapter} ${it.release.groups}") }
+            return RealSeries(details, releases, popular, newReleases)
         }
 
         private suspend fun find(
