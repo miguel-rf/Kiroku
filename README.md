@@ -30,7 +30,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/phone-dark.webp">
-    <img src="docs/images/phone-light.webp" alt="Four screens on a phone: Discover, the page of a series, followed series with new chapters, and a reading list">
+    <img src="docs/images/phone-light.webp" alt="Four screens on a phone: Discover, new releases, the page of a series, and a reading list">
   </picture>
 </p>
 
@@ -161,7 +161,8 @@ tests on a phone, a tablet, and a phone with Android 7. Each run also keeps pict
 every screen, and [a test build](docs/TESTING.md#test-builds) that you can install.
 
 The pictures on this page were taken there as well, with real series and covers from
-MangaUpdates. The rankings, the followed series, and the reading list in them are examples.
+MangaUpdates. The rankings, the choice of new releases, the followed series, and the reading
+list in them are examples.
 
 ## Documentation
 

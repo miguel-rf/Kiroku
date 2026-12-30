@@ -32,14 +32,21 @@ ran on GitHub-hosted runners, through pull request 8 (branch `readers-corner`).
 | Step | Commit | Run | Result |
 | --- | --- | --- | --- |
 | Everything above | `9fd2331` | [52749110047](https://github.com/miguel-rf/Kiroku/actions/runs/52749110047) | all jobs passed at the first try: the host job, 58 device tests on the phone and the tablet, 57 on Android 7, and the release check on Android 16 and 7 |
+| Fixes from the pictures, and the notes | `214f7cc` | [52751619991](https://github.com/miguel-rf/Kiroku/actions/runs/52751619991) | all jobs passed |
 
-The pictures of that run showed four small things, which the next commit fixed: the sort
-menu cut off its last entry, the keyboard covered the buttons of the dialog for a new list,
-the marks were cut off at 200% text, and one description was too long for its row. Later
-runs are listed on the pull request.
+The pictures of the first run showed four small things, which the second commit fixed: the
+sort menu cut off its last entry, the keyboard covered the buttons of the dialog for a new
+list, the marks were cut off at 200% text, and one description was too long for its row.
+Later runs are listed on the pull request.
 
-The release check read real new releases with their covers. The first series it opened had
-no comments, so it now opens one that has some.
+The release check read real new releases with their covers, and real comments.
+
+Because the database has a new version, the update was tried out once, on Android 16 and 7
+([run 52753117859](https://github.com/miguel-rf/Kiroku/actions/runs/52753117859)). Version
+0.1.1 from the release page followed a series, loaded rankings, and searched. Then the signed
+build of `214f7cc` was installed over it. The rankings and the followed series were still
+there, also without a connection, and the new page loaded. This ran on a temporary branch,
+as did the pictures for the README.
 
 ### 0.3 What was not checked
 
