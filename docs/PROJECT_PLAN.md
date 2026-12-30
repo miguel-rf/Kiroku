@@ -57,8 +57,10 @@ continue with only the repository:
 
 Plan 001 is complete. On 2026-12-23 the owner asked for a set of features that cut
 across Plans 002 to 005. They are implemented; each plan records what was built
-and what is left. Plans 003 and 004 share one sequential Room migration history:
-version 2 is taken, and the offline library needs version 3.
+and what is left. On 2026-12-30 four more followed: a page with new releases, comments,
+marks for series on a list, and tools for reading lists. Plans 003 and 004 share one
+sequential Room migration history: versions 2 and 3 are taken, and the offline library
+needs version 4.
 
 ## Ordered implementation plan
 
@@ -144,8 +146,9 @@ Steps 3 to 5, the offline part, are open. A real sign-in should come first.
 ### Phase 4 — Releases and product integration: partly implemented
 
 Following series, alerts, the release history of a series, the navigation shell,
-and a first settings screen exist since 2026-12-23. Open: a list of all recent
-releases, theme and cache settings, licences, and the accessibility review.
+and a first settings screen exist since 2026-12-23, licences since 2026-12-24, and a page
+with all recent releases since 2026-12-30. Open: theme and cache settings, and the
+accessibility review.
 
 - Use the documented GET /releases/days operation for recent releases.
 - Cache release records and provide refresh/filter behavior.
@@ -194,10 +197,10 @@ releases, theme and cache settings, licences, and the accessibility review.
 ## Resume order
 
 1. Change a list with a real account
-   (`docs/plans/002-authentication-secure-session.md`, "Remaining work"). Signing in and
-   opening the lists worked on 2026-12-24.
+   (`docs/plans/002-authentication-secure-session.md`, "Remaining work"), and try the
+   tools for lists of version 0.2.0. Signing in and opening the lists worked on 2026-12-24.
 2. Build the offline part of `docs/plans/003-library-offline-sync.md` with
-   database version 3.
+   database version 4.
 3. Finish `docs/plans/005-settings-adaptive-accessibility.md`, starting with the
    accessibility review of the new screens.
 
@@ -208,4 +211,5 @@ the discovery-era SDK/device limitations with the persistent emulator baseline,
 recorded the all-green hosted run at
 `99f68c9cf73f3422bc3b138928899ea50701cb55`, and made Plan 004's permitted
 public-access work the next executable scope while Plan 002 remains blocked. On 2026-12-23 the
-roadmap was updated after the owner's feature request was implemented.
+roadmap was updated after the owner's feature request was implemented, and on 2026-12-30
+after four more features.

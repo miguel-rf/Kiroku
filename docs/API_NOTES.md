@@ -1,6 +1,6 @@
 # MangaUpdates API notes
 
-Last verified: 2026-12-23
+Last verified: 2026-12-30
 
 ## Sources
 
@@ -10,9 +10,12 @@ converted on 2026-12-23 from the openapi.yaml published at
 https://api.mangaupdates.com/, whose introduction also holds the acceptable use
 policy quoted below.
 
-Statements marked "observed" come from about 40 read-only public requests made
-one at a time on 2026-12-22 and 2026-12-23. They describe what the server did
-then and are not part of the contract. No request with an account was ever made.
+Statements marked "observed" come from read-only public requests made one at a
+time: about 40 on 2026-12-22 and 2026-12-23, and about 25 on 2026-12-30. They
+describe what the server did then and are not part of the contract. Nobody has made
+a request with an account for these notes. What they say about answers for a member
+comes from the contract, from the owner's use of the app, or from other open source
+clients.
 
 Context7 is intentionally not an API-contract source for this document.
 
@@ -22,19 +25,22 @@ Every operation Kiroku uses:
 
 | Use | Method and path | Account |
 | --- | --- | --- |
-| Search, rankings, browsing | POST /series/search | no |
+| Search, rankings, browsing | POST /series/search | sent along if there is one |
 | Tag suggestions | POST /categories/findByPrefix | no |
 | Series details | GET /series/{id} | no |
 | Official publishers | GET /series/{id}/groups | no |
 | Votes per score | GET /series/{id}/ratingrainbow | no, but see below |
 | Release history | POST /releases/search | no, but see below |
-| New chapters | GET /releases/days | no |
+| New chapters of followed series | GET /releases/days | no |
+| New releases page | GET /releases/days | sent along if there is one |
 | Reviews | POST /reviews/search, GET /reviews/{id} | no |
+| Comments | POST /series/{id}/comments/search | no |
 | Author's series | POST /authors/{id}/series | no |
 | Publisher and its series | GET /publishers/{id}, GET /publishers/{id}/series | no |
 | Sign in | PUT /account/login | password |
 | Reading lists | GET /lists, POST /lists/{id}/search, GET /lists/series/{id} | token |
-| List changes | POST /lists/series, /lists/series/update, /lists/series/delete | token |
+| Changes of what is on a list | POST /lists/series, /lists/series/update, /lists/series/delete | token |
+| Changes of a list itself | POST /lists, GET, PATCH, DELETE /lists/{id} | token |
 | Import by title | POST /lists/{id}/series/bulk | token |
 | Own rating | GET, PUT, DELETE /series/{id}/rating | token |
 
@@ -60,8 +66,8 @@ The policy in the contract asks every client to:
 
 It forbids bulk copying, training AI models, collecting or republishing members'
 personal information, automating votes or mass account actions, and sharing login
-tokens. For that reason Kiroku does not read the names of reviewers, limits an
-import to 100 titles that the user pasted, and never sends a change the user did
+tokens. For that reason Kiroku does not read who wrote a review or a comment, limits
+an import to 100 titles that the user pasted, and never sends a change the user did
 not make.
 
 ## Authentication
@@ -86,6 +92,22 @@ not used. No expiry is documented: a 401 ends the session on this device.
 
 PUT /series/{id}/rating documents 401 for a missing role as well. Such an answer
 does not end the session.
+
+### Public answers that say more to a member
+
+A search and the list of new releases need no account. When somebody is signed in,
+Kiroku sends the session along, because `metadata.user_list` then says on which list
+a series is and how far it was read.
+
+- Without a session, and with one that has ended or was made up, both answer the same
+  way: status 200, and a `user_list` whose `list_type`, `list_icon`, `status.volume`,
+  and `status.chapter` are null (observed). These requests can therefore not fail
+  because of an ended session.
+- The contract describes `user_list` as the same object that a list holds, with
+  `list_id` and `status`. A [fork of Dantotsu](https://github.com/Sloweneuh/dantotsu)
+  reads both from a search. Kiroku reads them piece by piece in the mapper and takes
+  everything else for "on no list", so an unexpected form cannot break a search.
+- The background check for new chapters sends no session.
 
 ## Series search and browsing
 
@@ -129,8 +151,12 @@ endpoint documents 503 with Retry-After.
 GET /releases/days returns every release of two days per page. Page 1 holds today
 and yesterday in Pacific time.
 
-- Observed: a page is about 50 to 80 KB compressed. Identifiers grow with the
-  time a release was added.
+- Observed: a page is about 40 to 80 KB compressed and held 363 releases on
+  2026-12-30. Identifiers grow with the time a release was added.
+- `total_hits` and `per_page` count days here, not releases (observed: 9,144 and 2).
+- `metadata.series` holds the identifier and the title, but no cover and no genres.
+  The rows of the new releases page look both up as those of a reading list do. A
+  hidden title can therefore show by name for a moment, but never with its cover.
 - `metadata.series.series_id` needs `include_metadata=true`. It was missing for
   about 6% of the releases. Titles are no substitute: 45% of them differ from
   the title of the series.
@@ -153,11 +179,26 @@ the `search` text returns the releases of one series, newest first.
 - In both lists `year` is a number, or empty text when it is unknown, although
   the contract declares text.
 - Review scores go up to 5, ratings up to 10.
+- POST /series/{id}/comments/search takes `method` ("useful" or "time_added"), `page`,
+  and `perpage`. The answer holds the whole texts. Observed: they are 11 to 11,205
+  characters long, `useful` is votes for a comment minus votes against it and ranged
+  from -171 to +52, and `metadata.author_series_rating` is null for many.
+- Members mark a spoiler in their Markdown with a line that begins with `>!`. It goes
+  on in the lines directly below that begin with `>`. Nothing marks its end. Observed
+  in comments and in reviews.
 
 ## Reading lists
 
 - The five standard lists are numbered from 0 (Reading) to 4 (On hold), as Mihon
-  uses them. Zero is a valid identifier.
+  uses them. Zero is a valid identifier. `custom` marks the lists that a member made.
+  The contract describes deleting for those alone. Kiroku offers renaming and deleting
+  only for them.
+- The order of a list is one of its `options` and applies to the website as well. The
+  contract does not say what happens to options that a PATCH leaves out, and another
+  one decides who can see the list. Kiroku therefore reads the list first and sends
+  all options back with the new order.
+- A new list is sent with `public` false. The answer does not say which number it got.
+- POST /lists/{id}/search takes `search` for titles.
 - POST /lists/{id}/search sends no covers, although the contract lists `image`. The
   owner saw this with a real account on 2026-12-24. An open source client,
   [a fork of Dantotsu](https://github.com/Sloweneuh/dantotsu), notes the same after
@@ -195,6 +236,12 @@ refused connections map to offline, and socket or call timeouts to timeout.
 ## Unknowns requiring confirmation
 
 - The login answer: the name of the token field and how long a token lasts.
+- `user_list` in a search and in new releases for a member who is signed in.
+- Making, sorting, renaming, and deleting a list. Members report in the forum that some
+  kinds of lists cannot be sorted by everything. Kiroku then shows the error and keeps
+  the order.
+- What happens to the series on a list that is deleted. The app warns that they can be
+  lost.
 - What the bulk import reports for titles it does not recognise.
 - Whether /releases/search and /series/{id}/ratingrainbow stay public.
 - Cache validators or freshness headers. None are documented.

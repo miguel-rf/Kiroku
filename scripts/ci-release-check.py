@@ -168,16 +168,6 @@ def main(apk, folder):
     if int(trial.shell("getprop ro.build.version.sdk")) >= 33:
         trial.tap_words("Allow")
         time.sleep(2)
-
-    # What members wrote, from the end of the page. Everybody reads a trending series, but nobody has to comment on it.
-    trial.tap(trial.scroll_to("Comments", swipes=30))
-    trial.wait_for(
-        "comments",
-        lambda element: element.text.startswith("Written by members") or element.text == "Nobody has written a comment yet",
-    )
-    trial.picture("comments")
-    trial.shell("input keyevent KEYCODE_BACK")
-    trial.wait_for_words("Comments")
     trial.shell("input keyevent KEYCODE_BACK")
     trial.wait_for_words("Trending this month")
 
@@ -198,8 +188,20 @@ def main(apk, folder):
     trial.tap_words("Search MangaUpdates")
     trial.shell("input text yotsuba")
     trial.shell("input keyevent KEYCODE_ENTER")
-    trial.wait_for("results of a search", lambda element: "yotsuba" in element.text.lower() and element.text != "yotsuba")
+    result = trial.wait_for(
+        "results of a search",
+        lambda element: "yotsuba" in element.text.lower() and element.text != "yotsuba",
+    )
     trial.picture("search")
+
+    # What members wrote, from the end of the page. A trending series can be without comments, but not this one.
+    trial.tap(result)
+    trial.tap(trial.scroll_to("Comments", swipes=30))
+    trial.wait_for("comments", lambda element: element.text.startswith("Written by members"))
+    trial.picture("comments")
+    trial.shell("input keyevent KEYCODE_BACK")
+    trial.wait_for_words("Comments")
+    trial.shell("input keyevent KEYCODE_BACK")
 
     # Files and texts can go missing as well when a build is shrunk.
     trial.tap_words("Settings")

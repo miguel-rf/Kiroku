@@ -1,12 +1,66 @@
 # Kiroku project state
 
-Last updated: 2026-12-24 (sections 0, 0a, and 0b; sections 1-12 were last verified
+Last updated: 2026-12-30 (sections 0 to 0c; sections 1-12 were last verified
 on 2026-07-14 and describe the state of that day)
 
 This is the authoritative, self-contained handoff. Section 0 describes the newest
 work. Where an older section disagrees with a newer one, the newer one is right.
 
-## 0. Redesign of 2026-12-23
+## 0. Four features of 2026-12-30 (version 0.2.0)
+
+The owner asked what the API offers that Kiroku does not use yet, and chose the first four
+proposals. As before, nothing may be built or tested on the owner's computer. Everything
+ran on GitHub-hosted runners, through pull request 8 (branch `readers-corner`).
+
+### 0.1 What was added
+
+- **New releases** (`feature/releases`): everything that came out lately, day by day, opened
+  from the top of Discover. Covers and genres are looked up for the rows on the screen. An
+  icon marks followed series.
+- **Comments** (`feature/comments`): what members say about a series in a few lines, the
+  most useful or the newest first, opened from the end of a series page. Spoilers are
+  covered until somebody taps them, in reviews as well.
+- **Marks**: searches, rankings, and new releases say which series are on a list of the
+  signed-in member, and how far they were read. The session goes along with these requests
+  for that. ARCHITECTURE.md, "Which series are on a list", says how it works.
+- **Tools for lists**: another order, a search in the open list, and making, renaming, and
+  deleting lists. The menu at the top of My lists holds them, and importing titles too.
+- **Database version 3** with one more table, `list_marks`.
+
+### 0.2 Hosted results
+
+| Step | Commit | Run | Result |
+| --- | --- | --- | --- |
+| Everything above | `9fd2331` | [52749110047](https://github.com/miguel-rf/Kiroku/actions/runs/52749110047) | all jobs passed at the first try: the host job, 58 device tests on the phone and the tablet, 57 on Android 7, and the release check on Android 16 and 7 |
+
+The pictures of that run showed four small things, which the next commit fixed: the sort
+menu cut off its last entry, the keyboard covered the buttons of the dialog for a new list,
+the marks were cut off at 200% text, and one description was too long for its row. Later
+runs are listed on the pull request.
+
+The release check read real new releases with their covers. The first series it opened had
+no comments, so it now opens one that has some.
+
+### 0.3 What was not checked
+
+- Nothing that needs an account was tried with a real one: the order of a list, searching in
+  it, making, renaming, and deleting lists, and the marks. The tests use a local server that
+  answers as the contract describes.
+- What happens to the series on a list that is deleted is unknown. The app warns about it.
+- What section 0a.3 lists is still open.
+
+### 0.4 Next steps
+
+1. With a real account in version 0.2.0:
+   - put a list in another order, and look whether the website shows the same;
+   - find a title in a list;
+   - make a list, rename it, and delete it again, while nothing is on it;
+   - search for a series that is on a list, and look for the mark.
+2. Also with an account: add a series, tap +1, rate it.
+3. Use the newest release on a phone, once with TalkBack, and watch the animations.
+4. Then the offline part of plan 003, with database version 4.
+
+## 0a. Redesign of 2026-12-23
 
 The owner asked for a new design of every screen with the skill
 [`kacigaya/material-3-skill`](https://github.com/kacigaya/material-3-skill), and for a
@@ -19,7 +73,7 @@ The owner made three choices: Android 7 is the oldest supported version, colours
 from the wallpaper with a setting to turn that off, and the style is the expressive
 one.
 
-### 0.1 What changed
+### 0a.1 What changed
 
 - **Libraries and build tools.** Material 3 1.5 and everything it needs. DEPENDENCIES.md
   has the table. This also settles the open question about the notices of newer
@@ -44,7 +98,7 @@ one.
   text. TESTING.md says where to find them.
 - **Pipeline.** The device tests also run on Android 7, the oldest supported version.
 
-### 0.2 Hosted results
+### 0a.2 Hosted results
 
 | Step | Commit | Run | Result |
 | --- | --- | --- | --- |
@@ -69,24 +123,21 @@ Runs in between that did not pass:
 
 Later runs are listed on the pull request.
 
-### 0.3 What was not checked
+### 0a.3 What was not checked
 
-- Of section 0a.3, changing a list with a real account and a notification are still open.
-  Signing in and a first background check worked on 2026-12-24, see 0.5.
+- Of section 0b.3, changing a list with a real account and a notification are still open.
+  Signing in and a first background check worked on 2026-12-24, see 0a.5.
 - Everything was tried on emulators only: a phone and a tablet with Android 16, and a
   phone with Android 7. No real device was used, and no foldable.
 - TalkBack, a keyboard, and a mouse were not tried. A test only checks that every
   control has a name for screen readers.
 - Animations are turned off on the hosted devices, so nobody has seen them move.
 
-### 0.4 Next steps
+### 0a.4 Next steps
 
-1. Install the newest release on a phone. Look at it, use it with TalkBack once, and watch
-   the animations.
-2. Change a list with a real account: add a series, tap +1, rate it.
-3. Then the offline part of plan 003, with database version 3.
+Section 0.4 has the current ones.
 
-### 0.5 Later changes (2026-12-24)
+### 0a.5 Later changes (2026-12-24)
 
 - The redesign was merged into `main`, where all four jobs passed
   ([run 51540498544](https://github.com/miguel-rf/Kiroku/actions/runs/51540498544)).
@@ -119,14 +170,14 @@ Later runs are listed on the pull request.
   MangaUpdates in place of the made-up ones. `ScreenPicturesTest` keeps the made-up ones,
   because a test must not depend on what MangaUpdates answers.
 
-## 0a. Features of 2026-12-23
+## 0b. Features of 2026-12-23
 
 The owner asked for four corrections and seven features, based on an analysis of
 the API. They were written by editing only: the owner allowed no installation and
 no local build or test. Everything was compiled and tested on GitHub-hosted
 runners, through pull request 2 (branch `discover-alerts-and-lists`).
 
-### 0a.1 What was added
+### 0b.1 What was added
 
 Corrections:
 
@@ -154,7 +205,7 @@ A navigation bar, or a rail in wide windows, switches between Discover, Search,
 Following, and My lists. ARCHITECTURE.md describes how the parts work, and
 API_NOTES.md which requests they use.
 
-### 0a.2 Hosted results
+### 0b.2 Hosted results
 
 Each step was pushed on its own. In every run below the complete host command
 ended with `BUILD SUCCESSFUL`, and the tests passed on the compact and the large
@@ -179,12 +230,12 @@ not download its Android files. The same can happen with the KSP plugin. Running
 job again helps.
 
 The host job ended red at "Verify reports and APKs" for the reason given in
-section 0b.0: the lint report held 16 notices that a newer library version
+section 0c.0: the lint report held 16 notices that a newer library version
 exists. The redesign settled that. Run `51298865029` also reported one
 finding of these changes, a text that lint wants as a plural. It is fixed, and run
 `51301325343` reports the 16 notices only.
 
-### 0a.3 What was not checked
+### 0b.3 What was not checked
 
 - Signing in, the lists, ratings, and import were never used with a real account. (Signing
   in and opening the lists worked on 2026-12-24.) API_NOTES.md names the login field that
@@ -194,19 +245,19 @@ finding of these changes, a text that lint wants as a plural. It is fixed, and r
 - Nobody looked at the new screens on a device. The tests check that content is
   there, not how it looks. TalkBack and 200% text were not tried.
 
-### 0a.4 Database
+### 0b.4 Database
 
 Version 2, migrated automatically from version 1 by Room. ARCHITECTURE.md lists the
 additions. `DatabaseMigrationTest` opens a version 1 database with content, and the
 device test checks fifteen tables, version 2, and the identity hash
 `a70515c3a1722fc439a40654c38eb32b`.
 
-### 0a.5 Next steps
+### 0b.5 Next steps
 
 Section 0.4 has the current ones. The version notices were settled by the redesign,
 which raised the versions.
 
-## 0b. Review changes of 2026-11-11 and 2026-12-22
+## 0c. Review changes of 2026-11-11 and 2026-12-22
 
 Two code reviews changed production source, resources, and tests. Both were
 written by editing only: the owner allowed no installation and no local testing.
@@ -214,7 +265,7 @@ They were built and tested for the first time on GitHub-hosted runners on
 2026-12-23, through pull request 1 (branch `bug-fixes-and-ui-improvements`).
 Sections 1-12 below describe the state before these edits.
 
-### 0b.0 First hosted results (2026-12-23)
+### 0c.0 First hosted results (2026-12-23)
 
 - Run
   [`51278320860`](https://github.com/miguel-rf/Kiroku/actions/runs/51278320860)
@@ -237,9 +288,9 @@ Sections 1-12 below describe the state before these edits.
 - Two other lint findings were caused by these edits and are fixed in `8e883b1`:
   `SearchViewModel` used the test-only empty `SavedStateHandle` constructor as a
   default argument.
-- The libraries were upgraded later the same day, see section 0.1.
+- The libraries were upgraded later the same day, see section 0a.1.
 
-### 0b.1 Review of 2026-12-22
+### 0c.1 Review of 2026-12-22
 
 Context7 was not available. Version-sensitive behaviour was checked against the
 Android Developers reference and guides and AOSP instead.
@@ -321,7 +372,7 @@ Not done, and worth deciding on:
 - `hit_title` (why a result matched) is in the contract and would help users, but
   needs a new column. Related series were added on 2026-12-23.
 
-### 0b.2 Review of 2026-11-11
+### 0c.2 Review of 2026-11-11
 
 Bug fixes:
 

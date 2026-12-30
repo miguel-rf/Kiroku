@@ -47,7 +47,7 @@ fun ListMarkLabel(
             text = text,
             color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
+            maxLines = supportingLines(),
             overflow = TextOverflow.Ellipsis,
         )
     }

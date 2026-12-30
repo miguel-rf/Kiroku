@@ -34,6 +34,7 @@ import com.kiroku.app.core.designsystem.RefreshButton
 import com.kiroku.app.core.designsystem.ScreenTopBar
 import com.kiroku.app.core.designsystem.SectionHeading
 import com.kiroku.app.core.designsystem.SeriesRow
+import com.kiroku.app.core.designsystem.supportingLines
 import com.kiroku.app.core.model.NewRelease
 import com.kiroku.app.core.model.contentRestriction
 import kotlinx.coroutines.delay
@@ -160,7 +161,7 @@ private fun ReleaseRow(
             if (item.release.groups.isNotEmpty()) {
                 Text(
                     text = item.release.groups.joinToString(stringResource(R.string.list_separator)),
-                    maxLines = 1,
+                    maxLines = supportingLines(),
                     overflow = TextOverflow.Ellipsis,
                 )
             }

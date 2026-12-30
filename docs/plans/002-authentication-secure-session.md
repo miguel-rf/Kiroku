@@ -260,6 +260,9 @@ compilation of instrumented tests is not a passed device test.
 - [x] (2026-12-24) The owner signed in with a real account in version 0.1.0 and
   opened a list.
 - [ ] Change a list with a real account: add a series, change its chapter, rate it.
+- [x] (2026-12-30) Searches and the new releases page send the session along
+  (`MangaUpdatesRemoteDataSource`), and everything saved about a member is deleted
+  whenever that changes (`onAccountChanged`).
 
 ## Decision log
 
@@ -306,6 +309,13 @@ compilation of instrumented tests is not a passed device test.
   Rationale: The app shows only the name that was typed, and lists are not stored
   per account, so no account identifier is needed yet.
   Date/Author: 2026-12-23, Claude.
+- Decision: Send the session with two public requests, searches and new releases, and
+  with no others.
+  Rationale: The owner asked to see in a search what is on a list already. MangaUpdates only
+  says so to a member. It already knows what a member looks for on the website, and the
+  README tells users about it. An ended session does no harm there: the server answers as
+  if nobody had asked.
+  Date/Author: 2026-12-30, Claude.
 
 ## Unexpected discoveries
 
@@ -329,7 +339,7 @@ compilation of instrumented tests is not a passed device test.
 ## Outcomes & Retrospective
 
 Signing in works against a local server that answers as described, and the
-encrypted store works on the emulators; PROJECT_STATE.md section 0a lists the
+encrypted store works on the emulators; PROJECT_STATE.md section 0b lists the
 hosted runs. With a real account signing in worked at the first try on 2026-12-24.
 The lists came without covers, which the contract had promised; see API_NOTES.md,
 "Reading lists".
@@ -337,8 +347,8 @@ The lists came without covers, which the contract had promised; see API_NOTES.md
 ## Remaining work
 
 With a real account, add a series to a list, change its chapter, rate it, and sign
-out. Never put a real password, token, or user name into the repository, a test, or a
-transcript.
+out. Look at a search as well: it should say which results are on a list. Never put a
+real password, token, or user name into the repository, a test, or a transcript.
 
 Revision note (2026-07-14): Initial self-contained authentication plan created
 from the Phase 2 handoff and checked-in OpenAPI contract. No application code or
@@ -353,3 +363,5 @@ profile request. The sections above "Progress" still describe the original
 design.
 
 Revision note (2026-12-24): Recorded the first sign-in with a real account.
+
+Revision note (2026-12-30): Recorded which public requests carry the session now, and why.

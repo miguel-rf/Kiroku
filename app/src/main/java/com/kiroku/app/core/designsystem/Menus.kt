@@ -136,4 +136,5 @@ private fun MenuIcon(
     )
 }
 
-private val MAX_MENU_HEIGHT = 360.dp
+// Enough for the orders of a list with what stands above them.
+private val MAX_MENU_HEIGHT = 400.dp

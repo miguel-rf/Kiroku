@@ -300,6 +300,11 @@ compiles is not acceptance evidence.
 - [ ] Implement and test WorkManager synchronization and reconciliation.
 - [x] (2026-12-23) Delivered the My lists tab, the list section on the series
   page, and the import screen, for one and two panes.
+- [x] (2026-12-30) Searching in a list, changing its order, and making, renaming, and
+  deleting lists. Online only, like the rest.
+- [x] (2026-12-30) Marks in searches, rankings, and new releases for series that are on a
+  list. Added database version 3 with one table for them, `list_marks`.
+- [ ] Try all of that with a real account.
 - [ ] Run the complete offline/restart/reconnection acceptance journey and all
   quality gates.
 
@@ -350,9 +355,37 @@ compiles is not acceptance evidence.
   filter of the series search might answer for a whole list at once, but the contract
   does not explain it and nobody has tried it.
   Date/Author: 2026-12-24, Claude.
+- Decision: Learn which series are on a list from the answers to searches, new releases,
+  and lists, and do not load all lists for it.
+  Rationale: Long lists would cost dozens of requests before the first mark shows, and
+  they would have to be repeated to stay true. A search answers for its own results at no
+  extra cost. The price: a series that was in none of those answers shows no mark.
+  Date/Author: 2026-12-30, Claude.
+- Decision: Save the marks in Room, with the number of the list and not its name.
+  Rationale: Search results are saved as well, and both should say the same after a
+  restart. A renamed list then needs no change. They hold no account identifier; they are
+  deleted when somebody signs in or out instead.
+  Date/Author: 2026-12-30, Claude.
+- Decision: Leave searching and sorting to the server.
+  Rationale: The app holds only the pages that were scrolled to. The server knows all of
+  the list, and its orders by unread chapters and by latest release need data that the app
+  does not have. The menu says that the order changes on the website too.
+  Date/Author: 2026-12-30, Claude.
+- Decision: Send all options of a list back when only its order changes.
+  Rationale: The contract does not say whether missing options keep their value. One of
+  them decides who can see the list, so guessing could make a list public.
+  Date/Author: 2026-12-30, Claude.
+- Decision: Rename and delete only lists that the member made, and always ask before
+  deleting.
+  Rationale: Nothing brings a deleted list back, and the contract does not say what happens
+  to the series on it.
+  Date/Author: 2026-12-30, Claude.
 
 ## Unexpected discoveries
 
+- Observation: A search with a session that has ended does not fail.
+  Evidence: a request with a made-up token on 2026-12-30 was answered like one without. The
+  marks are therefore safe to ask for with every search.
 - Observation: The lists of a real account showed no covers at all.
   Evidence: a screenshot from the owner, taken with version 0.1.0 on 2026-12-24, and a
   note in another client that API_NOTES.md names. The made-up answers in the tests
@@ -385,10 +418,12 @@ server only.
 
 ## Remaining work
 
-The offline part: the library and outbox tables, the reducer, the worker, and
-reconciliation. The database is already at version 2, so these tables need version
-3. An account identifier is needed first (`context.uid` of the login answer, or
-`GET /account/profile`).
+Try the changes of 2026-12-30 with a real account. PROJECT_STATE.md lists what to look at.
+
+Then the offline part: the library and outbox tables, the reducer, the worker, and
+reconciliation. The database is already at version 3, so these tables need version
+4. An account identifier is needed first (`context.uid` of the login answer, or
+`GET /account/profile`). The marks can then come from the library table.
 
 Revision note (2026-07-14): Initial self-contained library/outbox plan created
 from the version-1 database and confirmed OpenAPI list contracts. No application
@@ -400,3 +435,6 @@ version 2 and needs version 3.
 
 Revision note (2026-12-24): Recorded that lists come without covers, and where they come
 from now.
+
+Revision note (2026-12-30): Recorded the tools for lists, the marks and database version 3,
+the decisions behind them, and that the offline part now needs version 4.

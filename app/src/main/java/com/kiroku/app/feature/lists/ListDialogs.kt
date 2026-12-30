@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -26,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.kiroku.app.R
 import com.kiroku.app.core.designsystem.BarMenu
 import com.kiroku.app.core.designsystem.MenuAction
@@ -174,6 +176,8 @@ private fun ListDialogFrame(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        // With the properties below, the dialog makes room for the keyboard. Otherwise that covers its buttons.
+        modifier = Modifier.safeDrawingPadding(),
         icon = { Icon(painter = painterResource(iconRes), contentDescription = null) },
         title = { Text(title) },
         text = {
@@ -191,6 +195,7 @@ private fun ListDialogFrame(
         dismissButton = {
             TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_cancel)) }
         },
+        properties = DialogProperties(decorFitsSystemWindows = false),
     )
 }
 

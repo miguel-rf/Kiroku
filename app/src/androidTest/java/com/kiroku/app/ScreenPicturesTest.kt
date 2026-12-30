@@ -184,6 +184,8 @@ class ScreenPicturesTest {
         take("lists-menu")
         tap("New list")
         take("lists-new")
+        composeRule.onNode(hasSetTextAction()).performTextInput("Weekend reads")
+        take("lists-new-typing")
         tap("Cancel")
         tap("Find in this list")
         composeRule.onNode(hasSetTextAction()).performTextInput("tea")

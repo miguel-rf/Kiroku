@@ -29,11 +29,14 @@ premature modules:
       data/repository/
       feature/account/   signing in
       feature/browse/    a list opened from a ranking, genre, tag, year, or magazine
+      feature/comments/  what members say about a series in a few lines
       feature/credits/   authors and publishers
       feature/discover/
       feature/following/
-      feature/history/   release history
+      feature/history/   release history of a series
+      feature/licences/
       feature/lists/     reading lists and import
+      feature/releases/  everything that came out lately
       feature/reviews/
       feature/search/
       feature/series/
@@ -69,12 +72,20 @@ observes it. A failed refresh leaves cached data intact and exposes a
 refresh/offline message separately from the content.
 
 Some parts are only useful online and are never saved: official publishers, votes
-per score, release history, reviews, author and publisher pages, and reading
-lists. `OnlineCatalogue` and `ReadingListRepository` provide them. The first group
-remembers its last results for an hour in memory (`RecentResults`). Sections of a
-page that need a request of their own ask for it when they come into view and
-report `SectionState` (loading, loaded, or failed), so one missing section never
-hides the page.
+per score, new releases, release history, reviews, comments, author and publisher
+pages, and reading lists. `OnlineCatalogue` and `ReadingListRepository` provide them.
+What is not read page by page is remembered for an hour in memory (`RecentResults`).
+Sections of a page that need a request of their own ask for it when they come into
+view and report `SectionState` (loading, loaded, or failed), so one missing section
+never hides the page.
+
+MangaUpdates sends reading lists and new releases without covers and genres.
+`SummaryLookup` finds both: first what the device knows already, without a request, and
+the rest for the rows on the screen, three at a time and the latest rows first. At most
+twenty wait for their turn, so rows that only flew past cost nothing.
+
+Reviews and comments can hold spoilers. The mapper takes such a text apart into parts
+(`TextPart`), and `withCoveredSpoilers` puts a link in place of each covered one.
 
 ## Dependency injection
 
@@ -296,6 +307,24 @@ only; the offline outbox below is still planned.
   change that was not sent yet. That change would name the old list and move the
   series back.
 - Changes wait their turn in one queue, five seconds apart, as the API requires.
+- The names of the lists are kept in memory. After a list was made, renamed, sorted, or
+  deleted they count as outdated and are read again when somebody needs them.
+- Each list, order, and search has its own stream of rows (`ListEntryStream`), so none
+  of them starts with the rows of another.
+
+### Which series are on a list
+
+Searches, rankings, and new releases show whether a series is on one of the member's
+lists. Kiroku does not read all lists for that. While somebody is signed in, it sends the
+session with searches and new releases, and the answers then say so for every series in
+them. These marks (`list_marks`: series, list, and chapter) are saved together with the
+answer. Loading a list, opening a series, and every change made in the app keep them up to
+date as well. So a mark is as new as the last answer that held the series, and a series
+that has never been in one shows none.
+
+Marks belong to one member. Signing in, signing out, and a session that ends delete them
+before anybody hears of the change. Saved searches then count as a day old: they still show
+when the device is offline, but are loaded again as soon as it is not.
 
 ## Planned: local-first mutation and conflict policy
 
@@ -340,13 +369,17 @@ the official Room documentation recommends for reproducible and cacheable
 schema generation. KSP2 is used because Context7 and KSP's primary
 documentation both mark KSP1 unsupported for Kotlin 2.3+.
 
-The database is version 2 with fifteen tables. Version 2 added nullable columns to
-`series_details` (ranking, reader counts, anime coverage, magazines) and the
-tables `series_relations`, `series_recommendations`, `followed_series`,
-`followed_releases`, and `release_checks`. All of that is additive, so Room
-migrates it automatically from the exported schemas in
-`app/schemas/com.kiroku.app.core.database.KirokuDatabase/`. Their identity hashes
-are `0c7bbedd114167b238c5c1d2aad91db8` (1) and
-`a70515c3a1722fc439a40654c38eb32b` (2). `DatabaseMigrationTest` creates a version 1
-database with content and opens it with the current code. No destructive migration
+The database is version 3 with sixteen tables.
+
+- Version 2 added nullable columns to `series_details` (ranking, reader counts, anime
+  coverage, magazines) and the tables `series_relations`, `series_recommendations`,
+  `followed_series`, `followed_releases`, and `release_checks`.
+- Version 3 added `list_marks`. Its migration (`MarksMigration`) also makes saved searches
+  count as a day old, because they do not say which series are on a list.
+
+All of that is additive, so Room migrates it automatically from the exported schemas in
+`app/schemas/com.kiroku.app.core.database.KirokuDatabase/`. Their identity hashes are
+`0c7bbedd114167b238c5c1d2aad91db8` (1), `a70515c3a1722fc439a40654c38eb32b` (2), and
+`e224d614f0142eb13fbb60c13e934c9d` (3). `DatabaseMigrationTest` creates databases of the
+older versions with content and opens them with the current code. No destructive migration
 fallback is allowed.

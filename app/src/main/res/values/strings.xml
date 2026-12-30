@@ -50,7 +50,7 @@
     <string name="chart_newest">Recently added</string>
 
     <string name="releases_title">New releases</string>
-    <string name="releases_description">Every chapter that came out today and before</string>
+    <string name="releases_description">Every new chapter, day by day</string>
     <string name="releases_loading">Loading new releases</string>
     <string name="releases_followed">You follow this series</string>
 

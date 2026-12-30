@@ -37,8 +37,12 @@ not from the contract.
 - Debug logging is BASIC metadata only. Authorization, Cookie, and Set-Cookie
   headers are explicitly redacted; request and response bodies are never logged.
 - Interceptors never log or stringify token-store values.
-- The token is passed to each account request as an argument. There is no
-  interceptor that could add it to a public request or an image download.
+- The token is passed to each request that needs it as an argument. There is no
+  interceptor that could add it to any other request or to an image download.
+- Two public requests carry it as well while somebody is signed in: searches, which
+  rankings and browsing are too, and the list of new releases. MangaUpdates then says
+  which of the series are on the member's lists. It can tell from this who searches for
+  what, as it can when a member uses the website.
 - A 401 ends the session on this device and is never retried. Rating requests
   are the exception, because they also answer 401 for a missing role.
 - Links open in the browser and only with https. Links to official publishers
@@ -75,11 +79,14 @@ out there.
 
 ## Local data
 
-Reading lists, reviews, and votes are kept in memory only. The database holds the
-catalogue cache, recent searches, and the series followed on this device. It is
-part of Android backups, so what a user follows survives a new phone. The
-database is sandboxed but not encrypted; the session token is, because it grants
-remote access.
+Reading lists, reviews, comments, and votes are kept in memory only. The database holds
+the catalogue cache, recent searches, and the series followed on this device. For series
+that a signed-in member has seen, it also holds the number of the list they are on and the
+last chapter read. Signing in or out deletes that. The database is part of Android backups,
+so what a user follows survives a new phone. On the new phone nobody is signed in, so what
+the backup says about lists is not shown there, and the next sign-in deletes it. The
+database is sandboxed but not encrypted; the session token is, because it grants remote
+access.
 
 ## Permissions and background work
 
