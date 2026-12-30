@@ -47,7 +47,7 @@ class KirokuDatabaseDeviceTest {
                     check(cursor.moveToFirst())
                     cursor.getInt(0)
                 }
-            assertEquals(2, userVersion)
+            assertEquals(3, userVersion)
 
             val identityHash =
                 writableDatabase
@@ -82,7 +82,7 @@ class KirokuDatabaseDeviceTest {
     }
 
     private companion object {
-        const val EXPECTED_IDENTITY_HASH = "a70515c3a1722fc439a40654c38eb32b"
+        const val EXPECTED_IDENTITY_HASH = "e224d614f0142eb13fbb60c13e934c9d"
         val EXPECTED_TABLES =
             setOf(
                 "series_summaries",
@@ -100,6 +100,7 @@ class KirokuDatabaseDeviceTest {
                 "followed_series",
                 "followed_releases",
                 "release_checks",
+                "list_marks",
             )
     }
 }

@@ -76,9 +76,9 @@ class Trial:
     def wait_for_words(self, words, seconds=60):
         return self.wait_for(f"“{words}”", lambda element: words in (element.text, element.description), seconds)
 
-    def scroll_to(self, words):
+    def scroll_to(self, words, swipes=6):
         """Long titles push the rest of a page down, below what fits on the screen."""
-        for _ in range(6):
+        for _ in range(swipes):
             found = next((element for element in self.screen() if words in (element.text, element.description)), None)
             if found:
                 return found
@@ -168,8 +168,26 @@ def main(apk, folder):
     if int(trial.shell("getprop ro.build.version.sdk")) >= 33:
         trial.tap_words("Allow")
         time.sleep(2)
+
+    # What members wrote, from the end of the page. Everybody reads a trending series, but nobody has to comment on it.
+    trial.tap(trial.scroll_to("Comments", swipes=30))
+    trial.wait_for(
+        "comments",
+        lambda element: element.text.startswith("Written by members") or element.text == "Nobody has written a comment yet",
+    )
+    trial.picture("comments")
+    trial.shell("input keyevent KEYCODE_BACK")
+    trial.wait_for_words("Comments")
     trial.shell("input keyevent KEYCODE_BACK")
     trial.wait_for_words("Trending this month")
+
+    # What came out lately. No cover comes with it, so the rows on the screen look theirs up.
+    trial.tap_words("New releases")
+    trial.wait_for("a chapter that came out lately", lambda element: element.text.startswith("Chapter "))
+    trial.picture("new-releases")
+    trial.shell("input keyevent KEYCODE_BACK")
+    trial.wait_for_words("Trending this month")
+
     trial.tap_words("Following")
     trial.wait_for_words(title)
     trial.wait_for("the first check for chapters", lambda element: element.text.startswith("Last checked"), seconds=120)

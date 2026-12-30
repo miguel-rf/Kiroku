@@ -15,6 +15,7 @@ import com.kiroku.app.core.network.createNetworkJson
 import com.kiroku.app.core.network.createOkHttpClient
 import com.kiroku.app.core.network.fixture
 import com.kiroku.app.test.MutableTestClock
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
@@ -38,6 +39,7 @@ class OfflineFirstCatalogueRepositoryTest {
     private lateinit var repository: OfflineFirstCatalogueRepository
     private val json = createNetworkJson()
     private val clock = MutableTestClock(now = 1_000L)
+    private val member = MutableStateFlow("nobody")
 
     @Before
     fun setUp() {
@@ -60,6 +62,7 @@ class OfflineFirstCatalogueRepositoryTest {
                 database = database,
                 remoteDataSource = MangaUpdatesRemoteDataSource(api, json),
                 clock = clock,
+                memberChanges = member,
             )
     }
 
@@ -109,6 +112,18 @@ class OfflineFirstCatalogueRepositoryTest {
 
         assertEquals("One Piece", loaded.title)
         assertEquals(loaded, repository.summary(SERIES_ID))
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun savedSummaries_leaveOutWhatWouldCostARequest() = runTest {
+        server.enqueue(jsonResponse(fixture("fixtures/series_detail.json")))
+        repository.refreshSeries(SERIES_ID)
+
+        // Android 10 and older refuse a query with that many values.
+        val saved = repository.savedSummaries((1L..1_500L) + SERIES_ID)
+
+        assertEquals(listOf("One Piece"), saved.map { it.title })
         assertEquals(1, server.requestCount)
     }
 
@@ -164,6 +179,32 @@ class OfflineFirstCatalogueRepositoryTest {
         clock.now += SIX_HOURS_MILLIS + 1L
         repository.refreshTopResults(spec, force = false)
         assertEquals(3, server.requestCount)
+    }
+
+    @Test
+    fun openSearch_startsAgainForAnotherMember() = runTest {
+        repository.search(SearchSpec(query = "one piece")).test {
+            awaitItem()
+
+            member.value = "reader"
+
+            awaitItem()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun topResults_areLoadedAgainForAnotherMemberAndStayUntilThen() = runTest {
+        val spec = SearchSpec(chart = SeriesChart.TRENDING)
+        repeat(2) { server.enqueue(jsonResponse(fixture("fixtures/series_search.json"))) }
+        repository.refreshTopResults(spec, force = false)
+
+        // Happens when somebody signs in or out.
+        database.searchDao().makeQueriesADayOlder()
+        assertEquals(listOf(SERIES_ID), repository.observeTopResults(spec, limit = 1).first().map { it.id })
+        repository.refreshTopResults(spec, force = false)
+
+        assertEquals(2, server.requestCount)
     }
 
     @Test

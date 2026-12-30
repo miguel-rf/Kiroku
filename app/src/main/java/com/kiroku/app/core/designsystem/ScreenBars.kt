@@ -92,8 +92,25 @@ class PageScrollState(
     val list: LazyListState,
     val topBar: TopAppBarState,
 ) {
+    // What the list showed when it was last on the screen.
+    private var shownContent: Any? = null
+
     suspend fun scrollToTop() {
         list.animateScrollToItem(0)
+        showWholeBar()
+    }
+
+    /** Starts at the top if the list shows something else than before. Coming back to the same [content] keeps the place. */
+    fun startAtTopOf(content: Any) {
+        if (shownContent != null && shownContent != content) {
+            // Otherwise the list would follow the row it began with to its new place.
+            list.requestScrollToItem(0)
+            showWholeBar()
+        }
+        shownContent = content
+    }
+
+    private fun showWholeBar() {
         topBar.heightOffset = 0f
         topBar.contentOffset = 0f
     }

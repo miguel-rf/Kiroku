@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -97,6 +99,8 @@ data class CoverCardItem(
     val title: String,
     val coverUrl: String?,
     val supportingText: String? = null,
+    // Whether the series is on one of the lists of whoever is signed in.
+    val isOnList: Boolean = false,
 )
 
 /** Covers with their titles in a row that scrolls sideways up to the edge of the page. */
@@ -133,12 +137,15 @@ private fun CoverCard(
             .padding(bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        SeriesCover(
-            url = item.coverUrl,
-            contentDescription = null,
-            modifier = Modifier.fillMaxWidth().aspectRatio(COVER_ASPECT_RATIO),
-            shape = shape,
-        )
+        Box {
+            SeriesCover(
+                url = item.coverUrl,
+                contentDescription = null,
+                modifier = Modifier.fillMaxWidth().aspectRatio(COVER_ASPECT_RATIO),
+                shape = shape,
+            )
+            if (item.isOnList) ListMarkBadge(modifier = Modifier.padding(BADGE_MARGIN))
+        }
         Text(
             text = item.title,
             modifier = Modifier.padding(start = 6.dp, top = 6.dp, end = 6.dp),
@@ -217,6 +224,32 @@ private fun CoverPlaceholderIcon() {
     )
 }
 
+/** A score with a star. */
+@Composable
+fun RatingLabel(
+    rating: Double,
+    modifier: Modifier = Modifier,
+) {
+    // The star is decorative, so the pair is announced as one spoken phrase.
+    val spokenRating = stringResource(R.string.rating_spoken, rating)
+    Row(
+        modifier = modifier.clearAndSetSemantics { contentDescription = spokenRating },
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_star),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.tertiary,
+        )
+        Text(
+            text = stringResource(R.string.rating_value, rating),
+            style = MaterialTheme.typography.labelLarge,
+        )
+    }
+}
+
 /** Lays small labels out next to each other and continues below when a line is full. */
 @Composable
 fun TagFlow(
@@ -281,6 +314,7 @@ internal fun supportingLines(): Int = if (isTextLarge()) 2 else 1
 internal const val COVER_ASPECT_RATIO = 0.69f
 internal val PAGE_PADDING = 16.dp
 internal val COVER_SPACING = 8.dp
+internal val BADGE_MARGIN = 10.dp
 private val COVER_CARD_WIDTH = 140.dp
 private const val PLACEHOLDER_COUNT = 6
 private const val PULSE_MILLIS = 900

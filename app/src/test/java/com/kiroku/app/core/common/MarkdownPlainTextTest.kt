@@ -1,6 +1,8 @@
 package com.kiroku.app.core.common
 
+import com.kiroku.app.core.model.TextPart
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MarkdownPlainTextTest {
@@ -50,5 +52,39 @@ class MarkdownPlainTextTest {
         val source = "a < b and x<y and y>z"
 
         assertEquals(source, markdownToPlainText(source))
+    }
+
+    @Test
+    fun spoilerWithinAParagraph_endsWithItsLine() {
+        assertEquals(
+            listOf(
+                TextPart("I am curious about\n"),
+                TextPart("how it ends", isSpoiler = true),
+                TextPart("\n. The art is great."),
+            ),
+            markdownToTextParts("I am curious about \r\n>!  how it ends \r\n. The art is **great**."),
+        )
+    }
+
+    @Test
+    fun spoilerOfSeveralParagraphs_goesOnWhileLinesAreQuoted() {
+        assertEquals(
+            listOf(
+                TextPart("Before\n\n"),
+                TextPart("1. Levi:\nHidden\n\nHidden too", isSpoiler = true),
+                TextPart("\n\nAfter"),
+            ),
+            markdownToTextParts("Before\n\n>! **1. Levi:**  \n> Hidden\n> \n> Hidden too\n\nAfter"),
+        )
+    }
+
+    @Test
+    fun spoilers_stayApartAndOrdinaryQuotesAreShown() {
+        assertEquals(
+            listOf(TextPart("One", isSpoiler = true), TextPart("\n\n"), TextPart("Two", isSpoiler = true)),
+            markdownToTextParts(">! One\n\n>! Two\n"),
+        )
+        assertEquals(listOf(TextPart("> Quoted\nAnswer")), markdownToTextParts("> Quoted\nAnswer"))
+        assertTrue(markdownToTextParts(" \n").isEmpty())
     }
 }

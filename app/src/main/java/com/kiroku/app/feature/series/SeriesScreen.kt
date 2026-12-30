@@ -72,6 +72,7 @@ class SeriesActions(
     val onScoreVotesNeeded: () -> Unit = {},
     val onHistoryOpened: () -> Unit = {},
     val onReviewsOpened: () -> Unit = {},
+    val onCommentsOpened: () -> Unit = {},
     val onReconnected: () -> Unit = {},
     val myList: MyListActions = MyListActions(),
 )
@@ -349,6 +350,7 @@ private fun LazyListScope.seriesDetails(
         MoreSection(
             onHistoryOpened = actions.onHistoryOpened,
             onReviewsOpened = actions.onReviewsOpened,
+            onCommentsOpened = actions.onCommentsOpened,
         )
     }
     content.popularity?.let { popularity ->

@@ -10,6 +10,13 @@ data class SeriesRelease(
     val day: String,
 )
 
+/** A release in the list of everything that came out lately. MangaUpdates sends no cover and no genres with it. */
+data class NewRelease(
+    val seriesId: Long,
+    val seriesTitle: String,
+    val release: SeriesRelease,
+)
+
 data class FollowedSeries(
     val id: Long,
     val title: String,

@@ -14,10 +14,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
@@ -31,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -47,25 +44,32 @@ import com.kiroku.app.core.common.UiError
 import com.kiroku.app.core.common.toUiError
 import com.kiroku.app.core.designsystem.ErrorPane
 import com.kiroku.app.core.designsystem.InlineErrorBanner
+import com.kiroku.app.core.designsystem.ListMarkLabel
 import com.kiroku.app.core.designsystem.MessagePane
 import com.kiroku.app.core.designsystem.OfflineBanner
 import com.kiroku.app.core.designsystem.PAGE_PADDING
 import com.kiroku.app.core.designsystem.PlaceholderBlock
 import com.kiroku.app.core.designsystem.PulsingBox
 import com.kiroku.app.core.designsystem.ROW_COVER_SIZE
+import com.kiroku.app.core.designsystem.RatingLabel
 import com.kiroku.app.core.designsystem.RefreshBox
 import com.kiroku.app.core.designsystem.RowGroup
 import com.kiroku.app.core.designsystem.SeriesRow
 import com.kiroku.app.core.designsystem.nextPageState
 import com.kiroku.app.core.designsystem.pagePadding
 import com.kiroku.app.core.designsystem.raisedRowColors
+import com.kiroku.app.core.model.ListMark
 import com.kiroku.app.core.model.SeriesSummary
 import kotlinx.coroutines.delay
 
-/** The results of a search or of browsing, including their loading, empty, and error states. A [topBar] moves along with the rows. */
+/**
+ * The results of a search or of browsing, including their loading, empty, and error states. Those
+ * with a mark are on a list of whoever is signed in. A [topBar] moves along with the rows.
+ */
 @Composable
 internal fun SeriesResults(
     results: LazyPagingItems<SeriesSummary>,
+    marks: Map<Long, ListMark>,
     isOffline: Boolean,
     isAwaitingResults: Boolean,
     canClearFilters: Boolean,
@@ -88,6 +92,7 @@ internal fun SeriesResults(
             ) {
                 SeriesResultList(
                     results = results,
+                    marks = marks,
                     isOffline = isOffline,
                     selectedSeriesId = selectedSeriesId,
                     listState = listState,
@@ -200,6 +205,7 @@ private fun PlaceholderRow(shapes: ListItemShapes) {
 @Composable
 private fun SeriesResultList(
     results: LazyPagingItems<SeriesSummary>,
+    marks: Map<Long, ListMark>,
     isOffline: Boolean,
     selectedSeriesId: Long?,
     listState: LazyListState,
@@ -243,7 +249,7 @@ private fun SeriesResultList(
                 onClick = { onSeriesSelected(series.id) },
                 isSelected = selectedSeriesId?.let { it == series.id },
             ) {
-                ResultDetails(series)
+                ResultDetails(series, mark = marks[series.id])
             }
         }
         nextPageState(results)
@@ -251,7 +257,10 @@ private fun SeriesResultList(
 }
 
 @Composable
-private fun ResultDetails(series: SeriesSummary) {
+private fun ResultDetails(
+    series: SeriesSummary,
+    mark: ListMark?,
+) {
     Column(modifier = Modifier.padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         val metadata = listOfNotNull(series.type, series.year)
         if (metadata.isNotEmpty()) SingleLine(metadata.joinToString(stringResource(R.string.metadata_separator)))
@@ -270,34 +279,13 @@ private fun ResultDetails(series: SeriesSummary) {
                 if (latestChapter != null) SingleLine(stringResource(R.string.latest_chapter_value, latestChapter))
             }
         }
+        if (mark != null) ListMarkLabel(mark)
     }
 }
 
 @Composable
 private fun SingleLine(text: String) {
     Text(text = text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-}
-
-@Composable
-private fun RatingLabel(rating: Double) {
-    // The star is decorative, so the pair is announced as one spoken phrase.
-    val spokenRating = stringResource(R.string.rating_spoken, rating)
-    Row(
-        modifier = Modifier.clearAndSetSemantics { contentDescription = spokenRating },
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_star),
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-            tint = MaterialTheme.colorScheme.tertiary,
-        )
-        Text(
-            text = stringResource(R.string.rating_value, rating),
-            style = MaterialTheme.typography.labelLarge,
-        )
-    }
 }
 
 private const val EMPTY_CONFIRMATION_MILLIS = 200L

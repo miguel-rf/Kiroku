@@ -15,10 +15,15 @@ import androidx.compose.ui.test.performTextInput
 import androidx.paging.PagingData
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kiroku.app.core.designsystem.KirokuTheme
+import com.kiroku.app.core.model.CommentOrder
 import com.kiroku.app.core.model.Contributor
 import com.kiroku.app.core.model.CreditedSeries
 import com.kiroku.app.core.model.FollowedSeries
 import com.kiroku.app.core.model.ListEntry
+import com.kiroku.app.core.model.ListKind
+import com.kiroku.app.core.model.ListMark
+import com.kiroku.app.core.model.ListSort
+import com.kiroku.app.core.model.NewRelease
 import com.kiroku.app.core.model.OfficialSource
 import com.kiroku.app.core.model.Publisher
 import com.kiroku.app.core.model.PublisherCatalogue
@@ -28,9 +33,11 @@ import com.kiroku.app.core.model.RecentSearch
 import com.kiroku.app.core.model.Review
 import com.kiroku.app.core.model.ScoreVotes
 import com.kiroku.app.core.model.SearchSpec
+import com.kiroku.app.core.model.SeriesComment
 import com.kiroku.app.core.model.SeriesDetails
 import com.kiroku.app.core.model.SeriesRelease
 import com.kiroku.app.core.model.SeriesSummary
+import com.kiroku.app.core.model.TextPart
 import com.kiroku.app.core.network.AppFailure
 import com.kiroku.app.core.network.FailureKind
 import com.kiroku.app.core.network.NetworkMonitor
@@ -135,6 +142,19 @@ class KirokuAppJourneyTest {
     }
 
     @Test
+    fun newRelease_opensItsSeriesAndLeadsBackToTheOthers() {
+        setAppContent(container(JourneyRepository()))
+
+        composeRule.onNode(hasText("New releases") and hasClickAction()).performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000L) { isShown("Chapter 1121") }
+        composeRule.onNode(hasText("One Piece") and hasClickAction()).performClick()
+        assertCachedDetailsDisplayed()
+        composeRule.onNode(hasContentDescription("Back")).performClick()
+
+        composeRule.onNode(hasText("Chapter 1121")).assertIsDisplayed()
+    }
+
+    @Test
     fun listsTab_offersToSignInWithoutAskingForAnything() {
         setAppContent(container(JourneyRepository()))
 
@@ -216,11 +236,18 @@ class KirokuAppJourneyTest {
 
                 override suspend fun publisherCatalogue(publisherId: Long): PublisherCatalogue = error("Not opened in these tests")
 
+                override fun newReleases(onLoaded: suspend (List<NewRelease>) -> Unit): Flow<PagingData<NewRelease>> = flowOf(wholeList(listOf(NEW_RELEASE)))
+
                 override fun releaseHistory(seriesId: Long): Flow<PagingData<SeriesRelease>> = flowOf(PagingData.empty())
 
                 override fun reviews(seriesId: Long): Flow<PagingData<Review>> = flowOf(PagingData.empty())
 
-                override suspend fun reviewText(reviewId: Long): String = error("Not opened in these tests")
+                override suspend fun reviewText(reviewId: Long): List<TextPart> = error("Not opened in these tests")
+
+                override fun comments(
+                    seriesId: Long,
+                    order: CommentOrder,
+                ): Flow<PagingData<SeriesComment>> = flowOf(PagingData.empty())
 
                 override suspend fun scoreVotes(seriesId: Long): List<ScoreVotes> = emptyList()
             }
@@ -328,6 +355,8 @@ class KirokuAppJourneyTest {
 
         override suspend fun summary(seriesId: Long): SeriesSummary = summary
 
+        override suspend fun savedSummaries(seriesIds: Collection<Long>): List<SeriesSummary> = emptyList()
+
         override suspend fun removeRecentSearch(query: String) = Unit
 
         override suspend fun clearRecentSearches() = Unit
@@ -362,12 +391,31 @@ class KirokuAppJourneyTest {
     /** Nobody signs in here, so no list may ever be asked for. */
     private class NoReadingLists : ReadingListRepository {
         override val membershipChanges = MutableStateFlow(0)
+        override val marks = flowOf(emptyMap<Long, ListMark>())
 
         override suspend fun lists(force: Boolean): List<ReadingList> = notExpected()
 
+        override suspend fun createList(
+            title: String,
+            kind: ListKind,
+        ) = notExpected()
+
+        override suspend fun renameList(
+            list: ReadingList,
+            title: String,
+        ) = notExpected()
+
+        override suspend fun deleteList(list: ReadingList) = notExpected()
+
+        override suspend fun sortList(
+            list: ReadingList,
+            sort: ListSort,
+        ) = notExpected()
+
         override fun entries(
             listId: Long,
-            onLoaded: (List<ListEntry>) -> Unit,
+            search: String,
+            onLoaded: suspend (List<ListEntry>) -> Unit,
         ): Flow<PagingData<ListEntry>> = notExpected()
 
         override suspend fun entry(seriesId: Long): ListEntry? = notExpected()
@@ -423,5 +471,11 @@ class KirokuAppJourneyTest {
 
     private companion object {
         const val SERIES_ID = 55_099_564_912L
+        val NEW_RELEASE =
+            NewRelease(
+                seriesId = SERIES_ID,
+                seriesTitle = "One Piece",
+                release = SeriesRelease(id = 1L, volume = null, chapter = "1121", groups = emptyList(), day = "2026-12-30"),
+            )
     }
 }

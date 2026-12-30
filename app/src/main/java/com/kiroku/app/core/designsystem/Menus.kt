@@ -1,6 +1,7 @@
 package com.kiroku.app.core.designsystem
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -15,7 +16,12 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.kiroku.app.R
@@ -26,20 +32,24 @@ class MenuChoice(
     val onSelected: () -> Unit,
 )
 
-/** Something a menu offers apart from its choices, such as taking a choice back. */
+/** Something a menu does, such as taking a choice back. */
 class MenuAction(
     val text: String,
     @param:DrawableRes val iconRes: Int,
     val onSelected: () -> Unit,
 )
 
-/** A menu from which one thing is chosen. It closes with the choice, and a long one scrolls. */
+/**
+ * A menu from which one thing is chosen. It closes with the choice, and a long one scrolls. A
+ * [label] above the choices says what somebody should know before choosing.
+ */
 @Composable
 fun ChoiceMenu(
     isOpen: Boolean,
     choices: List<MenuChoice>,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    label: String? = null,
     action: MenuAction? = null,
 ) {
     DropdownMenuPopup(expanded = isOpen, onDismissRequest = onClose, modifier = modifier) {
@@ -48,6 +58,7 @@ fun ChoiceMenu(
             shapes = MenuDefaults.groupShape(index = 0, count = groupCount),
             modifier = Modifier.heightIn(max = MAX_MENU_HEIGHT).verticalScroll(rememberScrollState()),
         ) {
+            if (label != null) MenuDefaults.DropdownMenuGroupLabel { Text(label) }
             choices.forEachIndexed { index, choice ->
                 SelectableDropdownMenuItem(
                     selected = choice.isSelected,
@@ -66,18 +77,52 @@ fun ChoiceMenu(
         if (action != null) {
             Spacer(Modifier.height(MenuDefaults.GroupSpacing))
             DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = groupCount)) {
-                DropdownMenuItem(
-                    onClick = {
-                        onClose()
-                        action.onSelected()
-                    },
-                    text = { Text(action.text) },
-                    shape = MenuDefaults.standaloneItemShape,
-                    leadingIcon = { MenuIcon(action.iconRes) },
-                )
+                ActionItem(action = action, shape = MenuDefaults.standaloneItemShape, onClose = onClose)
             }
         }
     }
+}
+
+/** A button in a bar that opens a menu, for what is done too seldom to have a button of its own. */
+@Composable
+fun BarMenu(
+    label: String,
+    actions: List<MenuAction>,
+    modifier: Modifier = Modifier,
+) {
+    var isOpen by remember { mutableStateOf(false) }
+    // The box anchors the menu to the button.
+    Box(modifier = modifier) {
+        BarButton(iconRes = R.drawable.ic_more, label = label, onClick = { isOpen = true })
+        DropdownMenuPopup(expanded = isOpen, onDismissRequest = { isOpen = false }) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
+                actions.forEachIndexed { index, action ->
+                    ActionItem(
+                        action = action,
+                        shape = MenuDefaults.itemShape(index = index, count = actions.size).shape,
+                        onClose = { isOpen = false },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActionItem(
+    action: MenuAction,
+    shape: Shape,
+    onClose: () -> Unit,
+) {
+    DropdownMenuItem(
+        onClick = {
+            onClose()
+            action.onSelected()
+        },
+        text = { Text(action.text) },
+        shape = shape,
+        leadingIcon = { MenuIcon(action.iconRes) },
+    )
 }
 
 @Composable

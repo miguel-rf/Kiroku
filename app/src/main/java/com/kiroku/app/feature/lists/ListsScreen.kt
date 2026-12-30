@@ -3,22 +3,18 @@ package com.kiroku.app.feature.lists
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,17 +22,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.kiroku.app.R
 import com.kiroku.app.core.common.SectionState
-import com.kiroku.app.core.designsystem.BarButton
+import com.kiroku.app.core.designsystem.ButtonChoice
+import com.kiroku.app.core.designsystem.ChoiceButtons
 import com.kiroku.app.core.designsystem.DetailRow
 import com.kiroku.app.core.designsystem.ErrorPane
 import com.kiroku.app.core.designsystem.InlineErrorBanner
@@ -53,9 +48,10 @@ import com.kiroku.app.core.designsystem.RefreshButton
 import com.kiroku.app.core.designsystem.SeriesRow
 import com.kiroku.app.core.designsystem.SettingsButton
 import com.kiroku.app.core.designsystem.TabTopBar
-import com.kiroku.app.core.designsystem.raised
 import com.kiroku.app.core.designsystem.rememberPageScrollState
 import com.kiroku.app.core.model.ListEntry
+import com.kiroku.app.core.model.ListKind
+import com.kiroku.app.core.model.ListSort
 import com.kiroku.app.core.model.ReadingList
 import com.kiroku.app.core.model.contentRestriction
 import com.kiroku.app.data.repository.AccountState
@@ -64,6 +60,11 @@ import kotlinx.coroutines.delay
 class ListsActions(
     val onSignIn: () -> Unit = {},
     val onListSelected: (Long) -> Unit = {},
+    val onSortSelected: (ListSort) -> Unit = {},
+    val onSearchChanged: (String?) -> Unit = {},
+    val onListCreated: (String, ListKind) -> Unit = { _, _ -> },
+    val onListRenamed: (String) -> Unit = {},
+    val onListDeleted: () -> Unit = {},
     val onSeriesSelected: (Long) -> Unit = {},
     val onCoverMissing: (Long) -> Unit = {},
     val onChapterChanged: (ListEntry, Int) -> Unit = { _, _ -> },
@@ -74,7 +75,10 @@ class ListsActions(
     val onOpenSettings: () -> Unit = {},
 )
 
-/** The reading lists of a MangaUpdates account, or the way to sign in to one. */
+/**
+ * The reading lists of a MangaUpdates account, or the way to sign in to one. [searchText] is what
+ * somebody looks for in the open list, or null while nobody does.
+ */
 @Composable
 fun ListsScreen(
     state: ListsUiState,
@@ -82,6 +86,7 @@ fun ListsScreen(
     selectedSeriesId: Long?,
     actions: ListsActions,
     modifier: Modifier = Modifier,
+    searchText: String? = null,
     scrollState: PageScrollState = rememberPageScrollState(),
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(scrollState.topBar)
@@ -100,15 +105,9 @@ fun ListsScreen(
                 scrollBehavior = scrollBehavior,
                 subtitle = account?.let { stringResource(R.string.lists_account, it.username) },
                 actions = {
-                    if (account != null) {
-                        BarButton(
-                            iconRes = R.drawable.ic_playlist_add,
-                            label = stringResource(R.string.import_title),
-                            onClick = actions.onImport,
-                        )
-                        RefreshButton(onClick = actions.onRefresh, isEnabled = !isRefreshing)
-                    }
+                    if (account != null) RefreshButton(onClick = actions.onRefresh, isEnabled = !isRefreshing)
                     SettingsButton(onClick = actions.onOpenSettings)
+                    if (account != null) ListsMenu(selectedList = state.selectedList, actions = actions)
                 },
             )
         },
@@ -138,12 +137,13 @@ fun ListsScreen(
                             state = state,
                             lists = state.lists.value,
                             entries = entries,
+                            searchText = searchText,
                             selectedSeriesId = selectedSeriesId,
                             isRefreshing = isRefreshing,
                             actions = actions,
                             topBar = scrollBehavior.nestedScrollConnection,
                             scrollState = scrollState,
-                            modifier = contentModifier,
+                            modifier = contentModifier.consumeWindowInsets(contentPadding).imePadding(),
                         )
                     }
                 }
@@ -172,6 +172,7 @@ private fun ListsContent(
     state: ListsUiState,
     lists: List<ReadingList>,
     entries: LazyPagingItems<ListEntry>,
+    searchText: String?,
     selectedSeriesId: Long?,
     isRefreshing: Boolean,
     actions: ListsActions,
@@ -180,11 +181,29 @@ private fun ListsContent(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        ListPicker(
-            lists = lists,
-            selectedListId = state.selectedListId,
-            onListSelected = actions.onListSelected,
+        ChoiceButtons(
+            choices =
+            lists.map { list ->
+                ButtonChoice(
+                    key = list.id,
+                    text = list.title,
+                    isSelected = list.id == state.selectedListId,
+                    onSelected = { actions.onListSelected(list.id) },
+                )
+            },
         )
+        ListTools(
+            sort = state.selectedList?.sort,
+            canSort = state.selectedList != null && !state.isChangingLists,
+            searchText = searchText,
+            onSortSelected = actions.onSortSelected,
+            onSearchChanged = actions.onSearchChanged,
+        )
+        if (state.isChangingLists) {
+            LinearWavyProgressIndicator(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = PAGE_PADDING, vertical = 4.dp),
+            )
+        }
         if (state.changeError != null) {
             InlineErrorBanner(
                 error = state.changeError,
@@ -199,8 +218,8 @@ private fun ListsContent(
             texts =
             PagedListTexts(
                 loadingRes = R.string.lists_loading,
-                emptyRes = R.string.lists_empty,
-                emptyIconRes = R.drawable.ic_bookmarks,
+                emptyRes = if (searchText.isNullOrBlank()) R.string.lists_empty else R.string.credits_nothing_found,
+                emptyIconRes = if (searchText.isNullOrBlank()) R.drawable.ic_bookmarks else R.drawable.ic_search_off,
             ),
             topBar = topBar,
             modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -234,37 +253,6 @@ private fun ListsContent(
                     shapes = shapes,
                     leadingIconRes = R.drawable.ic_visibility_off,
                 )
-            }
-        }
-    }
-}
-
-/** The lists as one row of buttons, of which one is always pressed. */
-@Composable
-private fun ListPicker(
-    lists: List<ReadingList>,
-    selectedListId: Long?,
-    onListSelected: (Long) -> Unit,
-) {
-    LazyRow(
-        modifier = Modifier.selectableGroup(),
-        contentPadding = PaddingValues(horizontal = PAGE_PADDING),
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-    ) {
-        itemsIndexed(lists, key = { _, list -> list.id }) { index, list ->
-            ToggleButton(
-                checked = list.id == selectedListId,
-                onCheckedChange = { onListSelected(list.id) },
-                modifier = Modifier.semantics { role = Role.RadioButton },
-                shapes =
-                when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    lists.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
-                colors = ToggleButtonDefaults.colors(containerColor = MaterialTheme.colorScheme.raised),
-            ) {
-                Text(list.title)
             }
         }
     }

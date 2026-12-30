@@ -23,12 +23,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kiroku.app.R
 
@@ -65,8 +67,9 @@ private fun CarouselItemScope.CarouselCover(
     onClick: () -> Unit,
 ) {
     val scrim = MaterialTheme.colorScheme.scrim
+    val badge = stringResource(R.string.mark_badge).takeIf { item.isOnList }
     val description =
-        listOfNotNull(item.title, item.supportingText).joinToString(stringResource(R.string.list_separator))
+        listOfNotNull(item.title, item.supportingText, badge).joinToString(stringResource(R.string.list_separator))
     Box(
         modifier =
         Modifier
@@ -81,6 +84,20 @@ private fun CarouselItemScope.CarouselCover(
             modifier = Modifier.fillMaxSize(),
             shape = RectangleShape,
         )
+        if (item.isOnList) {
+            val isLeftToRight = LocalLayoutDirection.current == LayoutDirection.Ltr
+            ListMarkBadge(
+                modifier =
+                Modifier
+                    .padding(BADGE_MARGIN)
+                    // Stays at the visible edge while the cover is cut off there.
+                    .graphicsLayer {
+                        val cover = carouselItemDrawInfo
+                        translationX = if (isLeftToRight) cover.maskRect.left else cover.maskRect.right - cover.maxSize
+                    }
+                    .clearAndSetSemantics {},
+            )
+        }
         Column(
             modifier =
             Modifier

@@ -39,6 +39,7 @@ import com.kiroku.app.core.designsystem.CoverCardItem
 import com.kiroku.app.core.designsystem.CoverCarousel
 import com.kiroku.app.core.designsystem.CoverRow
 import com.kiroku.app.core.designsystem.CoverRowPlaceholder
+import com.kiroku.app.core.designsystem.DetailRow
 import com.kiroku.app.core.designsystem.LocalIsMotionReduced
 import com.kiroku.app.core.designsystem.OfflineBanner
 import com.kiroku.app.core.designsystem.PAGE_PADDING
@@ -47,6 +48,7 @@ import com.kiroku.app.core.designsystem.PageScrollState
 import com.kiroku.app.core.designsystem.ReconnectEffect
 import com.kiroku.app.core.designsystem.RefreshBox
 import com.kiroku.app.core.designsystem.RefreshButton
+import com.kiroku.app.core.designsystem.RowGroup
 import com.kiroku.app.core.designsystem.Section
 import com.kiroku.app.core.designsystem.SectionError
 import com.kiroku.app.core.designsystem.SectionHeading
@@ -58,10 +60,12 @@ import com.kiroku.app.core.designsystem.pagePadding
 import com.kiroku.app.core.designsystem.raisedFieldColors
 import com.kiroku.app.core.designsystem.rememberPageScrollState
 import com.kiroku.app.core.model.Genres
+import com.kiroku.app.core.model.ListMark
 import com.kiroku.app.core.model.SeriesChart
 import com.kiroku.app.core.model.SeriesSummary
 
 class DiscoverActions(
+    val onNewReleasesOpened: () -> Unit = {},
     val onChartVisible: (SeriesChart) -> Unit = {},
     val onChartOpened: (SeriesChart) -> Unit = {},
     val onSeriesSelected: (Long) -> Unit = {},
@@ -82,6 +86,7 @@ fun DiscoverScreen(
     tagSuggestions: TagSuggestions,
     actions: DiscoverActions,
     modifier: Modifier = Modifier,
+    marks: Map<Long, ListMark> = emptyMap(),
     scrollState: PageScrollState = rememberPageScrollState(),
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(scrollState.topBar)
@@ -120,8 +125,9 @@ fun DiscoverScreen(
                 if (state.isOffline) {
                     item(key = "offline") { OfflineBanner(modifier = Modifier.padding(horizontal = PAGE_PADDING)) }
                 }
+                item(key = "new-releases") { NewReleasesEntry(onOpened = actions.onNewReleasesOpened) }
                 items(state.charts, key = { it.chart.name }) { chart ->
-                    ChartSection(state = chart, actions = actions)
+                    ChartSection(state = chart, marks = marks, actions = actions)
                 }
                 item(key = "genres") {
                     GenreSection(
@@ -144,9 +150,26 @@ fun DiscoverScreen(
     }
 }
 
+/** What brings many people to MangaUpdates every day, so it stands above everything else. */
+@Composable
+private fun NewReleasesEntry(onOpened: () -> Unit) {
+    RowGroup(modifier = Modifier.padding(horizontal = PAGE_PADDING)) {
+        row { shapes ->
+            DetailRow(
+                title = stringResource(R.string.releases_title),
+                shapes = shapes,
+                supportingText = stringResource(R.string.releases_description),
+                leadingIconRes = R.drawable.ic_today,
+                onClick = onOpened,
+            )
+        }
+    }
+}
+
 @Composable
 private fun ChartSection(
     state: ChartUiState,
+    marks: Map<Long, ListMark>,
     actions: DiscoverActions,
 ) {
     // Rows further down are loaded only once the user scrolls to them.
@@ -161,7 +184,7 @@ private fun ChartSection(
         )
         when {
             state.series.isNotEmpty() -> {
-                val covers = state.series.map { it.toCoverCardItem() }
+                val covers = state.series.map { it.toCoverCardItem(isOnList = it.id in marks) }
                 // Only the first ranking makes an entrance. Covers that change
                 // their size all the time are too much for whoever turned
                 // animations off.
@@ -199,7 +222,7 @@ private fun SeeAllButton(
 }
 
 @Composable
-private fun SeriesSummary.toCoverCardItem(): CoverCardItem {
+private fun SeriesSummary.toCoverCardItem(isOnList: Boolean): CoverCardItem {
     // Zero means "no votes yet", not a real score.
     val shownRating = rating?.takeIf { it > 0.0 }?.let { stringResource(R.string.rating_value, it) }
     return CoverCardItem(
@@ -210,6 +233,7 @@ private fun SeriesSummary.toCoverCardItem(): CoverCardItem {
         listOfNotNull(type, shownRating?.let { stringResource(R.string.rating_star, it) })
             .joinToString(stringResource(R.string.metadata_separator))
             .ifEmpty { null },
+        isOnList = isOnList,
     )
 }
 

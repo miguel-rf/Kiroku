@@ -161,6 +161,7 @@ private fun CountRow(
 internal fun MoreSection(
     onHistoryOpened: () -> Unit,
     onReviewsOpened: () -> Unit,
+    onCommentsOpened: () -> Unit,
 ) {
     Section(title = stringResource(R.string.series_more)) {
         RowGroup {
@@ -180,6 +181,15 @@ internal fun MoreSection(
                     supportingText = stringResource(R.string.series_reviews_description),
                     leadingIconRes = R.drawable.ic_rate_review,
                     onClick = onReviewsOpened,
+                )
+            }
+            row { shapes ->
+                DetailRow(
+                    title = stringResource(R.string.series_comments),
+                    shapes = shapes,
+                    supportingText = stringResource(R.string.series_comments_description),
+                    leadingIconRes = R.drawable.ic_forum,
+                    onClick = onCommentsOpened,
                 )
             }
         }

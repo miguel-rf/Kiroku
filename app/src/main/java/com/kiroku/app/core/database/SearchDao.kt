@@ -66,6 +66,13 @@ interface SearchDao {
         excludedCacheKey: String,
     ): Int
 
+    /**
+     * Lets the next look at saved results load them again, because no result is used for a whole
+     * day. They stay for when the device is offline.
+     */
+    @Query(MAKE_QUERIES_A_DAY_OLDER)
+    suspend fun makeQueriesADayOlder()
+
     @Upsert
     suspend fun insertRemoteKey(key: SearchRemoteKeyEntity)
 
@@ -103,3 +110,6 @@ interface SearchDao {
     @Query("DELETE FROM recent_searches")
     suspend fun clearRecentSearches()
 }
+
+internal const val MAKE_QUERIES_A_DAY_OLDER =
+    "UPDATE search_queries SET updatedAtEpochMillis = updatedAtEpochMillis - 86400000"

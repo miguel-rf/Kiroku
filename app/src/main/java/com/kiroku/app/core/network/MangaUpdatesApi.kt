@@ -3,13 +3,19 @@ package com.kiroku.app.core.network
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
+/**
+ * The parts of the API that work without an account. Two of them also take the session of a
+ * member. The answer then says which of the series are on the member's lists.
+ */
 interface MangaUpdatesApi {
     @POST("series/search")
     suspend fun searchSeries(
+        @Header("Authorization") authorization: String?,
         @Body request: SeriesSearchRequestDto,
     ): Response<SeriesSearchResponseDto>
 
@@ -62,6 +68,13 @@ interface MangaUpdatesApi {
         @Path("id") reviewId: Long,
     ): Response<ReviewDto>
 
+    /** What members wrote about a series in a few lines. The answer holds the whole texts. */
+    @POST("series/{id}/comments/search")
+    suspend fun searchComments(
+        @Path("id") seriesId: Long,
+        @Body request: CommentSearchRequestDto,
+    ): Response<CommentListDto>
+
     @GET("series/{id}/ratingrainbow")
     suspend fun getScoreVotes(
         @Path("id") seriesId: Long,
@@ -70,6 +83,7 @@ interface MangaUpdatesApi {
     /** Every release of two days, newest first. Page 1 holds today and yesterday. */
     @GET("releases/days")
     suspend fun getReleaseDays(
+        @Header("Authorization") authorization: String?,
         @Query("page") page: Int,
         @Query("include_metadata") includeMetadata: Boolean = true,
     ): Response<ReleaseListDto>

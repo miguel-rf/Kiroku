@@ -10,6 +10,7 @@ import androidx.paging.RemoteMediator
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.kiroku.app.core.database.KirokuDatabase
+import com.kiroku.app.core.database.ListMarkEntity
 import com.kiroku.app.core.database.SeriesSummaryEntity
 import com.kiroku.app.core.model.Genres
 import com.kiroku.app.core.model.SearchSort
@@ -24,6 +25,7 @@ import com.kiroku.app.core.network.createMangaUpdatesApi
 import com.kiroku.app.core.network.createNetworkJson
 import com.kiroku.app.core.network.createOkHttpClient
 import com.kiroku.app.test.MutableTestClock
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -251,6 +253,47 @@ class SeriesSearchRemoteMediatorTest {
         assertEquals(listOf(1L), loadCachedPage().data.map { it.seriesId })
     }
 
+    @Test
+    fun answer_saysWhichOfItsSeriesAreOnAList() = runTest {
+        val elsewhere = ListMarkEntity(seriesId = 90L, listId = 1L, chapter = null)
+        database.listMarkDao().save(listOf(ListMarkEntity(seriesId = 2L, listId = 0L, chapter = 5), elsewhere))
+        server.enqueue(
+            jsonResponse(
+                """
+                {
+                  "total_hits": 3, "page": 1, "per_page": 25,
+                  "results": [
+                    {
+                      "record": {"series_id": 1, "title": "On a list"},
+                      "metadata": {
+                        "user_list": {
+                          "series": {"id": 1, "title": "On a list"}, "list_id": 0, "list_type": "read",
+                          "status": {"volume": 2, "chapter": 12}, "priority": 3
+                        },
+                        "user_genre_highlights": []
+                      }
+                    },
+                    {
+                      "record": {"series_id": 2, "title": "Removed on the website"},
+                      "metadata": {"user_list": {"list_type": null, "list_icon": null, "status": {"volume": null, "chapter": null}}}
+                    },
+                    {"record": {"series_id": 3, "title": "Described in another way"}, "metadata": {"user_list": []}}
+                  ]
+                }
+                """.trimIndent(),
+            ),
+        )
+
+        val refresh = mediator().load(LoadType.REFRESH, emptyPagingState())
+
+        assertTrue(refresh is RemoteMediator.MediatorResult.Success)
+        assertEquals(listOf(1L, 2L, 3L), loadCachedPage().data.map { it.seriesId })
+        assertEquals(
+            setOf(ListMarkEntity(seriesId = 1L, listId = 0L, chapter = 12), elsewhere),
+            database.listMarkDao().observeMarks().first().toSet(),
+        )
+    }
+
     private fun excludedGenres(): List<String> = requestBody().getValue("exclude_genre").jsonArray.map { it.jsonPrimitive.content }
 
     private fun requestBody() = json.parseToJsonElement(checkNotNull(server.takeRequest().body).utf8()).jsonObject
@@ -307,13 +350,15 @@ class SeriesSearchRemoteMediatorTest {
                 perPage = SeriesSearchRemoteMediator.NETWORK_PAGE_SIZE,
                 results = records.map { record -> SeriesSearchResultDto(record = record) },
             )
-        return MockResponse
-            .Builder()
-            .code(200)
-            .addHeader("Content-Type", "application/json")
-            .body(json.encodeToString(response))
-            .build()
+        return jsonResponse(json.encodeToString(response))
     }
+
+    private fun jsonResponse(body: String): MockResponse = MockResponse
+        .Builder()
+        .code(200)
+        .addHeader("Content-Type", "application/json")
+        .body(body)
+        .build()
 
     private companion object {
         const val HALF_AN_HOUR_MILLIS = 30L * 60L * 1_000L

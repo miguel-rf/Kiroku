@@ -7,6 +7,7 @@ import androidx.paging.cachedIn
 import com.kiroku.app.core.common.SectionState
 import com.kiroku.app.core.common.loadSection
 import com.kiroku.app.core.model.Review
+import com.kiroku.app.core.model.TextPart
 import com.kiroku.app.data.repository.OnlineCatalogue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,12 +20,12 @@ class ReviewsViewModel(
     seriesId: Long,
     private val catalogue: OnlineCatalogue,
 ) : ViewModel() {
-    private val mutableTexts = MutableStateFlow<Map<Long, SectionState<String>>>(emptyMap())
+    private val mutableTexts = MutableStateFlow<Map<Long, SectionState<List<TextPart>>>>(emptyMap())
 
     val reviews: Flow<PagingData<Review>> = catalogue.reviews(seriesId).cachedIn(viewModelScope)
 
     /** The whole texts that were asked for, by review. The list itself only holds the first lines. */
-    val texts: StateFlow<Map<Long, SectionState<String>>> = mutableTexts.asStateFlow()
+    val texts: StateFlow<Map<Long, SectionState<List<TextPart>>>> = mutableTexts.asStateFlow()
 
     fun loadText(reviewId: Long) {
         val current = texts.value[reviewId]

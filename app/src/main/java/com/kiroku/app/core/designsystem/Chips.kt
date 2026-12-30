@@ -2,9 +2,12 @@ package com.kiroku.app.core.designsystem
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -42,6 +45,7 @@ fun OpeningChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     @DrawableRes iconRes: Int? = null,
+    isEnabled: Boolean = true,
 ) {
     FilterChip(
         selected = selected,
@@ -49,8 +53,30 @@ fun OpeningChip(
         label = { Text(label) },
         shapes = FilterChipDefaults.shapes(),
         modifier = modifier,
+        enabled = isEnabled,
         leadingIcon = iconRes?.let { { ChipIcon(it) } },
         trailingIcon = { ChipIcon(R.drawable.ic_expand) },
+    )
+}
+
+/** Starts something. Next to the other chips it looks like one of them that is not selected. */
+@Composable
+fun ActionChip(
+    label: String,
+    @DrawableRes iconRes: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AssistChip(
+        onClick = onClick,
+        label = { Text(label) },
+        modifier = modifier,
+        leadingIcon = { ChipIcon(iconRes) },
+        colors =
+        AssistChipDefaults.assistChipColors(
+            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            leadingIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
     )
 }
 
